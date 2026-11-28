@@ -50,5 +50,11 @@
     "create_repository_failed": {
       "message": "Não foi possível criar o repositório {name}: {error}"
     }
+  },
+  "issues": {
+    "legacy_dashboard_install": {
+      "title": "{name} ainda registado como entrada de painel no Marketplace",
+      "description": "O {name} continua registado no Marketplace como repositório de **Painel**, como antes de se tornar uma integração. O Marketplace transfere para ele o arquivo da integração, por isso as instalações e atualizações falham com «{error}». Desinstalar e voltar a instalar não resolve: a entrada continua a ser de Painel.\n\n1. Em **Definições → Marketplace**, desinstale a entrada {name} do tipo **Painel** se estiver instalada.\n2. Abra **Adicionar a partir de ligação** e remova {repositories} em **Adicionados a partir de ligações**.\n3. Adicione de novo `{url}` com o tipo **Integração**, atualize-o a partir daí e reinicie.\n\nOs seus painéis continuam a funcionar: a integração fornece os mesmos cartões."
+    }
   }
 }
