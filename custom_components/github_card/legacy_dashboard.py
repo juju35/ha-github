@@ -1,9 +1,9 @@
-"""Repair while the Marketplace still holds this repository as the Dashboard entry it was before it became an integration.
+"""Repair while the Marketplace still holds this repository as its old Dashboard entry.
 
-That entry downloads the integration's github_card.zip as a dashboard plugin, so its installs and updates fail
-("The installed content has no github_card.zip"). Seen from its files in www/community/, or from its record in the
-Marketplace's storage when nothing was written (an install that failed, or one uninstalled and added again: the
-repository stays under Add from link with its category).
+The repository was a dashboard plugin before it became an integration. That entry downloads github_card.zip as a
+dashboard plugin, so its installs and updates fail ("The installed content has no github_card.zip"). Seen from its files
+in www/community/, or from its record in the Marketplace's storage when nothing was written (an install that
+failed, or one uninstalled and added again: the repository stays under Add from link with its category).
 """
 
 from __future__ import annotations
@@ -23,10 +23,10 @@ ISSUE_LEGACY_DASHBOARD = "legacy_dashboard_install"
 # The Marketplace's records, keyed by GitHub repository id
 MARKETPLACE_STORE = "marketplace.repositories"
 REPOSITORY_ID = "1450780713"
-REPOSITORY_NAMES = ('juju35/ha-github', 'juju35/ha-github-card')
+REPOSITORY_NAMES = ("juju35/ha-github", "juju35/ha-github-card")
 REPOSITORY_URL = "https://github.com/juju35/ha-github"
 # Folders under www/community/ where the old dashboard plugin lives (before and after the repository was renamed)
-PLUGIN_DIRS = ('ha-github-card', 'ha-github')
+PLUGIN_DIRS = ("ha-github-card", "ha-github")
 PLUGIN_FILE = "github-card.js"
 PLACEHOLDERS = {
     "name": "GitHub Card",
