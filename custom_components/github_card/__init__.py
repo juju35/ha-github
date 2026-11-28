@@ -17,6 +17,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import BADGE_URL, CARD_URL, DEFAULTS, DOMAIN, LEGACY_CARD_PATH, PANEL_PATH, PANEL_URL, VERSION
 from .items import ItemsPoller
+from .legacy_dashboard import async_check_legacy_dashboard
 from .notify import NewItemNotifier
 from .panel import async_register_panel
 from .services import async_register_services
@@ -46,6 +47,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Add the sidebar panel, load the card on every dashboard, and watch for new issues / pull requests."""
+    await async_check_legacy_dashboard(hass)
     await async_register_panel(hass)
 
     # The sidebar badge module, loaded on every page (once), so the open issues / pull requests count shows on the
