@@ -17,15 +17,13 @@ updates:
       dev-dependencies:
         dependency-type: development
         patterns: ["*"]
-  # Hooks of .pre-commit-config.yaml. Biome stays pinned by hand: its version must move together in the
-  # hook's rev, its additional_dependencies and biome.json ($schema), so Dependabot leaves it alone.
-  # The Lint workflow reads it from the hook and fails when the three disagree.
+  # Hooks of .pre-commit-config.yaml, Biome included: Dependabot bumps the hook's rev and its
+  # additional_dependencies together, and biome.json carries no versioned $schema. The Lint workflow
+  # reads the Biome version from the hook and fails when the two disagree.
   - package-ecosystem: pre-commit
     directory: /
     schedule:
       interval: monthly
-    ignore:
-      - dependency-name: "*biomejs*"
     groups:
       pre-commit-hooks:
         patterns: ["*"]
