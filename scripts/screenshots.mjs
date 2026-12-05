@@ -135,9 +135,12 @@ const panelMock = {
     repo_protect_branch: true, repo_protect_tags: true, repo_rulesets_from: "", branch_age_days: 7 } },
 };
 
-const browser = await chromium.launch(
-  process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
-);
+// --disable-partial-raster: a repaint redraws whole tiles. With partial raster, only the changed area of a tile is
+// redrawn over its previous content, so an anti-aliased edge depended on the frames drawn before (CI timing).
+const browser = await chromium.launch({
+  args: ["--disable-partial-raster"],
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+});
 // Mounts shot `s` on a fresh page (the card's script declares classes and custom elements once per page), settles
 // it and clears the focus ring; returns the page ready to capture.
 async function openCard(s) {
@@ -270,8 +273,15 @@ const GIFS = [
 const freeze = (page, frac) =>
   page.evaluate(
     async ({ f, loop }) => {
-      const walk = (node) => [...node.querySelectorAll("*")].flatMap((el) => [...el.getAnimations(), ...(el.shadowRoot ? walk(el.shadowRoot) : [])]);
-      const anims = walk(document);
+      // Each root's getAnimations() (the document's and every shadow root's) includes the animations of ::before /
+      // ::after, which Element.getAnimations() leaves out: they kept running and were caught at any phase.
+      const set = new Set();
+      const walk = (root) => {
+        for (const a of root.getAnimations()) set.add(a);
+        for (const el of root.querySelectorAll("*")) if (el.shadowRoot) walk(el.shadowRoot);
+      };
+      walk(document);
+      const anims = [...set];
       for (const a of anims) {
         const d = a.effect.getTiming().duration;
         a.pause();
