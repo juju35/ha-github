@@ -74,6 +74,7 @@ async def test_config_flow_single_entry(hass):
         "owned_notify_issues": False,
         "owned_notify_pulls": False,
         "owned_notify_releases": False,
+        "owned_hide_archived": False,
         "hide_toolbar": "off",
         "branch_age_days": 1,
         **REPO_DEFAULTS,

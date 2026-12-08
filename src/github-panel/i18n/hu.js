@@ -40,4 +40,5 @@ export default [
   "Még {n} a GitHubon",
   "Ki", "Háttérbetöltés", "Ilyen időközönként a háttérben betölti a tárolóit (Ki: csak a lap megnyitásakor). Az alábbi értesítésekhez szükséges.", "Értesítés a tárolói minden új hibajegyéről, pull requestjéről vagy kiadásáról, a háttérbetöltéskor.",
   "Tároló hozzáadása", "tulajdonos/tároló vagy GitHub-cím", "Nem tárolónév: tulajdonos/tároló vagy egy github.com-cím.", "A tároló nem található (vagy privát, és a GitHub-integráció fiókjával nem olvasható).", "A(z) {repo} már követve van.", "{repo} követve.",
+  "Archivált tárolók elrejtése", "Az archivált tárolók nem jelennek meg a Saját tárolók között és az összesítésekben.",
 ];

@@ -48,6 +48,7 @@ from .const import (
     CONF_NOTIFY_ISSUES,
     CONF_NOTIFY_PULLS,
     CONF_NOTIFY_RELEASES,
+    CONF_OWNED_HIDE_ARCHIVED,
     CONF_OWNED_NOTIFY_ISSUES,
     CONF_OWNED_NOTIFY_PULLS,
     CONF_OWNED_NOTIFY_RELEASES,
@@ -378,6 +379,7 @@ async def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConn
             vol.Coerce(int), vol.Range(min=MIN_REFRESH_MINUTES, max=MAX_REFRESH_MINUTES)
         ),
         vol.Optional(CONF_OWNED_REFRESH_MINUTES): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_REFRESH_MINUTES)),
+        vol.Optional(CONF_OWNED_HIDE_ARCHIVED): bool,
         vol.Optional(CONF_OWNED_NOTIFY_ISSUES): bool,
         vol.Optional(CONF_OWNED_NOTIFY_PULLS): bool,
         vol.Optional(CONF_OWNED_NOTIFY_RELEASES): bool,

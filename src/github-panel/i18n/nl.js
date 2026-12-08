@@ -40,4 +40,5 @@ export default [
   "Nog {n} op GitHub",
   "Uit", "Laden op de achtergrond", "Laadt je repositories op de achtergrond met dit interval (Uit: alleen bij het openen van het tabblad). Nodig voor de meldingen hieronder.", "Een melding voor elke nieuwe issue, pull request of release van je repositories, bij het laden op de achtergrond.",
   "Repository toevoegen", "eigenaar/repository of GitHub-adres", "Geen repositorynaam: eigenaar/repository of een github.com-adres.", "Repository niet gevonden (of privé en niet leesbaar met het account van de GitHub-integratie).", "{repo} wordt al gevolgd.", "{repo} gevolgd.",
+  "Gearchiveerde repositories verbergen", "Gearchiveerde repositories verschijnen niet meer in Mijn repositories en de totalen.",
 ];

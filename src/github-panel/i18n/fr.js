@@ -40,4 +40,5 @@ export default [
   "{n} de plus sur GitHub",
   "Désactivé", "Chargement en arrière-plan", "Charge vos dépôts en arrière-plan à cet intervalle (Désactivé : seulement à l’ouverture de l’onglet). Nécessaire aux notifications ci-dessous.", "Une notification pour chaque nouvelle issue, pull request ou release de vos dépôts, lors du chargement en arrière-plan.",
   "Ajouter un dépôt", "propriétaire/dépôt ou adresse GitHub", "Ce n’est pas un nom de dépôt : propriétaire/dépôt ou une adresse github.com.", "Dépôt introuvable (ou privé et illisible avec le compte de l’intégration GitHub).", "{repo} est déjà suivi.", "{repo} suivi.",
+  "Masquer les dépôts archivés", "Les dépôts archivés n’apparaissent plus dans Mes dépôts ni dans ses totaux.",
 ];

@@ -40,4 +40,5 @@ export default [
   "Încă {n} pe GitHub",
   "Dezactivat", "Încărcare în fundal", "Încarcă depozitele dvs. în fundal la acest interval (Dezactivat: doar la deschiderea filei). Necesar pentru notificările de mai jos.", "O notificare pentru fiecare issue, pull request sau versiune nouă a depozitelor dvs., la încărcarea în fundal.",
   "Adaugă un depozit", "proprietar/depozit sau adresă GitHub", "Nu este un nume de depozit: proprietar/depozit sau o adresă github.com.", "Depozit negăsit (sau privat și ilizibil cu contul integrării GitHub).", "{repo} este deja urmărit.", "{repo} urmărit.",
+  "Ascunde depozitele arhivate", "Depozitele arhivate nu mai apar în Depozitele mele și nici în totaluri.",
 ];

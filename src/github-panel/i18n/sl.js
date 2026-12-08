@@ -40,4 +40,5 @@ export default [
   "Še {n} na GitHubu",
   "Izklopljeno", "Nalaganje v ozadju", "Nalaga vaše repozitorije v ozadju v tem intervalu (Izklopljeno: le ob odprtju zavihka). Potrebno za spodnja obvestila.", "Obvestilo za vsako novo težavo, pull request ali izdajo vaših repozitorijev, ob nalaganju v ozadju.",
   "Dodaj repozitorij", "lastnik/repozitorij ali naslov GitHub", "To ni ime repozitorija: lastnik/repozitorij ali naslov github.com.", "Repozitorija ni mogoče najti (ali je zaseben in neberljiv z računom integracije GitHub).", "{repo} se že spremlja.", "{repo} se spremlja.",
+  "Skrij arhivirane repozitorije", "Arhivirani repozitoriji se ne prikazujejo v Moji repozitoriji niti v seštevkih.",
 ];
