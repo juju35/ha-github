@@ -37,4 +37,6 @@ export default [
   "Branch", "{n} più vecchi di {days} g", "{n} repository", "Nessun branch più vecchio di {days} giorni, a parte i branch predefiniti.", "Seleziona tutti", "Elimina ({n})", "Eliminare {n} branch? Non si può annullare.", "{n} branch eliminati.", "{n} non è stato possibile eliminarli:", "Pull request aperta #{number}", "{n} g", "branch predefinito", "nome non valido", "Branch", "Età minima dei branch (giorni)", "La scheda Branch elenca i branch dei tuoi repository, a parte quelli predefiniti, il cui ultimo commit è più vecchio. 0: tutti.",
   "GitHub CLI", "Accesso come {login}.", "gh non trovato sull'host di Home Assistant.", "gh non ha effettuato l'accesso: {error}", "Serve alla scheda Nuovo repository e per eliminare i branch. Su Home Assistant OS, metti gh in /config/.gh/bin ed effettua l'accesso dall'add-on Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "I miei repository", "Privato", "Fork", "Archiviato", "Ultimo push",
+  "Altri {n} su GitHub",
+  "Disattivato", "Caricamento in background", "Carica i tuoi repository in background con questo intervallo (Disattivato: solo all’apertura della scheda). Necessario per le notifiche qui sotto.", "Una notifica per ogni nuova issue, pull request o release dei tuoi repository, dal caricamento in background.",
 ];

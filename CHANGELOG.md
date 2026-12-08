@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.22.0 - 2026-12-08
+
+### Features
+
+- My repositories: an unfolded repository lists its open pull requests and issues (review state, labels, comments, age), followed or not — at most 50 of each, with a link to the rest on GitHub. Loaded when it unfolds (`github_card/repo_items`, cached 5 minutes per repository); Refresh asks GitHub again
+- My repositories in the background: **Settings → My repositories → Background fetch** (Off by default, 15 min, 1 h, 6 h or any number of minutes) fetches them on that interval; the panel shows that result and updates when a fetch lands (`github_card/subscribe_owned`)
+- Notifications for My repositories: a Home Assistant notification for each new issue, pull request or release of any of your repositories, followed or not (three switches, off by default; needs the background fetch — the first fetch after a start only takes note)
+- Panel: the Issues and Pull requests tabs are hidden while no repository is followed (an address to them opens Repositories)
+
 ## 2.21.0 - 2026-12-08
 
 ### Features

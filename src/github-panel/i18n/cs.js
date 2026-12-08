@@ -37,4 +37,6 @@ export default [
   "Větve", "{n} starších než {days} d", "{n} repozitářů", "Žádná větev starší než {days} dní, kromě výchozích.", "Vybrat vše", "Smazat ({n})", "Smazat {n} větví? Nelze to vrátit.", "Smazané větve: {n}.", "Nepodařilo se smazat: {n}:", "Otevřený pull request #{number}", "{n} d", "výchozí větev", "neplatný název", "Větve", "Minimální stáří větví (dny)", "Karta Větve zobrazuje větve vašich repozitářů, kromě výchozích, jejichž poslední commit je starší. 0: všechny.",
   "GitHub CLI", "Přihlášen jako {login}.", "gh nebylo na hostiteli Home Assistant nalezeno.", "gh není přihlášeno: {error}", "Potřebné pro kartu Nový repozitář a mazání větví. V Home Assistant OS vložte gh do /config/.gh/bin a přihlaste ho z doplňku Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Moje repozitáře", "Soukromé", "Fork", "Archivováno", "Poslední push",
+  "Dalších {n} na GitHubu",
+  "Vypnuto", "Načítání na pozadí", "Načítá vaše repozitáře na pozadí v tomto intervalu (Vypnuto: jen při otevření karty). Nutné pro oznámení níže.", "Oznámení o každém novém problému, pull requestu nebo vydání vašich repozitářů, při načítání na pozadí.",
 ];

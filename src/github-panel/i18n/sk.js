@@ -37,4 +37,6 @@ export default [
   "Vetvy", "{n} starších ako {days} d", "{n} repozitárov", "Žiadna vetva staršia ako {days} dní, okrem predvolených.", "Vybrať všetky", "Zmazať ({n})", "Zmazať {n} vetiev? Nedá sa to vrátiť.", "Zmazané vetvy: {n}.", "Nepodarilo sa zmazať: {n}:", "Otvorený pull request #{number}", "{n} d", "predvolená vetva", "neplatný názov", "Vetvy", "Minimálny vek vetiev (dni)", "Karta Vetvy zobrazuje vetvy vašich repozitárov, okrem predvolených, ktorých posledný commit je starší. 0: všetky.",
   "GitHub CLI", "Prihlásený ako {login}.", "gh sa nenašlo na hostiteľovi Home Assistant.", "gh nie je prihlásené: {error}", "Potrebné pre kartu Nový repozitár a mazanie vetiev. V Home Assistant OS vložte gh do /config/.gh/bin a prihláste ho z doplnku Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Moje repozitáre", "Súkromné", "Fork", "Archivované", "Posledný push",
+  "Ďalších {n} na GitHube",
+  "Vypnuté", "Načítanie na pozadí", "Načítava vaše repozitáre na pozadí v tomto intervale (Vypnuté: len pri otvorení karty). Potrebné pre upozornenia nižšie.", "Upozornenie na každý nový problém, pull request alebo vydanie vašich repozitárov, pri načítaní na pozadí.",
 ];

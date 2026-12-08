@@ -115,3 +115,152 @@ async def test_owned_errors(hass, aioclient_mock: AiohttpClientMocker):
     MockConfigEntry(domain="github", data={"access_token": "x"}).add_to_hass(hass)
     aioclient_mock.post(GRAPHQL_URL, status=403)
     assert (await owned.async_owned(hass, refresh=True)).error == "http_403"
+
+
+async def test_repo_items_one_repository_cached(hass, github, aioclient_mock: AiohttpClientMocker):
+    from custom_components.github_card import items
+
+    node = {
+        "number": 3,
+        "title": "T",
+        "url": "u",
+        "createdAt": None,
+        "updatedAt": "2026-12-01T00:00:00Z",
+        "author": {"login": "juju35"},
+        "comments": {"totalCount": 0},
+        "labels": {"nodes": []},
+    }
+    body = {
+        "data": {
+            "viewer": {"login": "juju35"},
+            "r0": {
+                "nameWithOwner": "juju35/ha-a",
+                "issues": {"totalCount": 1, "nodes": [node]},
+                "pullRequests": {
+                    "totalCount": 1,
+                    "nodes": [{**node, "number": 4, "isDraft": False, "reviewDecision": None}],
+                },
+            },
+        }
+    }
+    aioclient_mock.post(GRAPHQL_URL, json=body)
+    result = await items.async_repo_items(hass, "juju35/ha-a")
+    # Its own pull requests are kept (the repository's full list)
+    assert result.error is None and [p["number"] for p in result.pulls] == [4]
+    assert result.totals == {"juju35/ha-a": {"issues": 1, "pulls": 1}}
+    await items.async_repo_items(hass, "JUJU35/ha-a")
+    assert aioclient_mock.call_count == 1
+    await items.async_repo_items(hass, "juju35/ha-a", refresh=True)
+    assert aioclient_mock.call_count == 2
+    assert (await items.async_repo_items(hass, "not a repo")).error == "invalid"
+
+
+async def test_repo_items_missing_repository(hass, github, aioclient_mock: AiohttpClientMocker):
+    from custom_components.github_card import items
+
+    aioclient_mock.post(
+        GRAPHQL_URL,
+        json={"data": {"viewer": {"login": "juju35"}, "r0": None}, "errors": [{"message": "Could not resolve"}]},
+    )
+    assert (await items.async_repo_items(hass, "juju35/gone")).error == "graphql: Could not resolve"
+
+
+def _repo_with(name, issue=None, pull=None, tag=None):
+    latest = {}
+    if issue:
+        latest["latest_issue"] = {
+            "state": f"Issue {issue}",
+            "number": issue,
+            "url": f"https://github.com/juju35/{name}/issues/{issue}",
+        }
+    if pull:
+        latest["latest_pull_request"] = {"state": f"PR {pull}", "number": pull, "url": "https://x"}
+    if tag:
+        latest["latest_release"] = {"state": "", "tag": tag, "url": "https://r"}
+    return {"name": f"juju35/{name}", "latest": latest}
+
+
+def test_news_higher_numbers_and_new_tags_only():
+    before = owned.marks([_repo_with("a", issue=5, pull=3, tag="v1"), _repo_with("b", issue=2)])
+    after = [
+        _repo_with("a", issue=6, pull=3, tag="v2"),
+        # A lower number (an issue moved away) is not new; a kind seen for the first time is not new
+        _repo_with("b", issue=1, pull=9),
+        # A repository not seen before says nothing
+        _repo_with("c", issue=40),
+    ]
+    assert [(k, r) for k, r, _ in owned.news(before, after)] == [
+        ("latest_issue", "juju35/a"),
+        ("latest_release", "juju35/a"),
+    ]
+
+
+async def test_owned_poller_notifies_what_is_new(hass, github, aioclient_mock: AiohttpClientMocker):
+    from unittest.mock import patch
+
+    from custom_components.github_card import owned as mod
+
+    answers = [
+        mod.Owned([_repo_with("a", issue=5, tag="v1")], "juju35", 1.0),
+        mod.Owned([_repo_with("a", issue=6, tag="v2")], "juju35", 2.0),
+        mod.Owned(error="http_403"),
+        mod.Owned([_repo_with("a", issue=7, tag="v2")], "juju35", 3.0),
+    ]
+    options = {"owned_refresh_minutes": 30, "owned_notify_issues": True, "owned_notify_releases": False}
+    poller = mod.OwnedPoller(hass, lambda: options)
+    assert poller._interval() == 30
+    with (
+        patch.object(mod, "async_owned", side_effect=answers),
+        patch.object(mod, "async_notify") as notify,
+    ):
+        await poller._fetch()  # the first fetch only takes note
+        assert notify.call_count == 0
+        await poller._fetch()
+        # The issue only: the release notification is off
+        assert notify.call_count == 1
+        assert notify.call_args.args[1:] == (
+            "latest_issue",
+            "juju35/a",
+            "#6 Issue 6",
+            "https://github.com/juju35/a/issues/6",
+        )
+        await poller._fetch()  # a failed fetch keeps the previous marks
+        await poller._fetch()
+        assert notify.call_count == 2 and notify.call_args.args[3] == "#7 Issue 7"
+
+
+def test_owned_interval_bounds():
+    assert owned.owned_interval({}) == 0
+    assert owned.owned_interval({"owned_refresh_minutes": "x"}) == 0
+    assert owned.owned_interval({"owned_refresh_minutes": 99999}) == 1440
+
+
+async def test_settings_and_subscription(hass, github, hass_ws_client):
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+
+    from custom_components.github_card.const import DOMAIN, SIGNAL_OWNED_UPDATED
+
+    from .test_init import _setup, _ws
+
+    entry = MockConfigEntry(domain=DOMAIN, data={}, options={})
+    entry.add_to_hass(hass)
+    await _setup(hass, entry)
+    msg = await _ws(
+        hass,
+        hass_ws_client,
+        {"type": f"{DOMAIN}/update_settings", "owned_refresh_minutes": 60, "owned_notify_pulls": True},
+    )
+    assert msg["result"]["ok"] and msg["result"]["settings"]["owned_refresh_minutes"] == 60
+    await hass.async_block_till_done()
+    assert hass.data[DOMAIN]["owned_poller"].minutes == 60
+    bad = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings", "owned_refresh_minutes": -1})
+    assert bad["success"] is False
+    # Subscribed: each background fetch pushes the cached list
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe_owned"})
+    assert (await client.receive_json())["success"] is True
+    hass.data[DOMAIN][owned.CACHE] = owned.Owned([], "juju35", 1.0)
+    async_dispatcher_send(hass, SIGNAL_OWNED_UPDATED)
+    event = await client.receive_json()
+    assert event["event"]["login"] == "juju35"
+    await hass.config_entries.async_unload(entry.entry_id)

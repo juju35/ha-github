@@ -37,4 +37,6 @@ export default [
   "Branches", "{n} older than {days} d", "{n} repositories", "No branch older than {days} days, apart from the default branches.", "Select all shown", "Delete ({n})", "Delete {n} branches? This cannot be undone.", "{n} branches deleted.", "{n} could not be deleted:", "Open pull request #{number}", "{n} d", "default branch", "invalid name", "Branches", "Minimum age of the branches (days)", "The Branches tab lists the branches of your repositories, apart from the default ones, whose last commit is older than this. 0: all of them.",
   "GitHub CLI", "Signed in as {login}.", "gh is not found on the Home Assistant host.", "gh is not signed in: {error}", "Needed by the New repository tab and to delete branches. On Home Assistant OS, put gh in /config/.gh/bin and sign it in from the Terminal & SSH add-on: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "My repositories", "Private", "Fork", "Archived", "Last push",
+  "{n} more on GitHub",
+  "Off", "Background fetch", "Fetch your repositories in the background on this interval (Off: only when the tab opens). Needed by the notifications below.", "A notification for each new issue, pull request or release of your repositories, from the background fetch.",
 ];

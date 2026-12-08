@@ -1,7 +1,7 @@
 """Constants for the GitHub Card integration."""
 
 DOMAIN = "github_card"
-VERSION = "2.21.0"
+VERSION = "2.22.0"
 
 # The core GitHub integration, whose repositories the panel follows and unfollows
 GITHUB_DOMAIN = "github"
@@ -79,6 +79,13 @@ MAX_BRANCH_AGE_DAYS = 3650
 DEFAULT_REFRESH_MINUTES = 15
 MIN_REFRESH_MINUTES = 1
 MAX_REFRESH_MINUTES = 1440
+# My repositories fetched in the background every this many minutes (0: off, only when the tab opens), and a
+# notification for each new issue, pull request or release of them (needs the background fetch)
+CONF_OWNED_REFRESH_MINUTES = "owned_refresh_minutes"
+DEFAULT_OWNED_REFRESH_MINUTES = 0
+CONF_OWNED_NOTIFY_ISSUES = "owned_notify_issues"
+CONF_OWNED_NOTIFY_PULLS = "owned_notify_pulls"
+CONF_OWNED_NOTIFY_RELEASES = "owned_notify_releases"
 DEFAULTS = {
     CONF_FILTER: "",
     CONF_INCLUDE_STARRED: False,
@@ -87,6 +94,10 @@ DEFAULTS = {
     CONF_NOTIFY_PULLS: False,
     CONF_NOTIFY_RELEASES: False,
     CONF_REFRESH_MINUTES: DEFAULT_REFRESH_MINUTES,
+    CONF_OWNED_REFRESH_MINUTES: DEFAULT_OWNED_REFRESH_MINUTES,
+    CONF_OWNED_NOTIFY_ISSUES: False,
+    CONF_OWNED_NOTIFY_PULLS: False,
+    CONF_OWNED_NOTIFY_RELEASES: False,
     CONF_HIDE_TOOLBAR: HIDE_TOOLBAR_OFF,
     CONF_BRANCH_AGE_DAYS: DEFAULT_BRANCH_AGE_DAYS,
     **REPO_DEFAULTS,
@@ -95,3 +106,5 @@ MAX_FILTER_LENGTH = 500
 
 # Dispatcher signal sent after the background poller refreshes the items, so open panels update
 SIGNAL_ITEMS_UPDATED = f"{DOMAIN}_items_updated"
+# Sent after the background fetch of My repositories, so open panels update
+SIGNAL_OWNED_UPDATED = f"{DOMAIN}_owned_updated"

@@ -57,6 +57,7 @@ const panel = (calls = []) => {
     },
   };
   p._overview = { configured: true, state: "loaded", followed: ["juju35/ha-parcel"], offered: ["juju35/ha-iptv", "juju35/ha-uv-card"] };
+  p._overviewOk = true;
   return p;
 };
 
@@ -690,4 +691,75 @@ test("My repositories: every repository with the Repositories tab's counters, so
   await p._loadOwned(true);
   assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { type: "github_card/owned", refresh: true });
   assert.equal(p._owned.login, "juju35");
+});
+
+test("My repositories: an unfolded repository lists its open pull requests and issues, loaded on unfolding", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const repo = "juju35/ha-zeta";
+  // Before the answer: loading
+  assert.match(p._repoItemsHtml(repo), /Chargement/);
+  p._hass.callWS = async (msg) => {
+    calls.push(msg);
+    return {
+      pulls: [{ repo, number: 7, title: "Add <x>", url: "https://github.com/juju35/ha-zeta/pull/7", author: "octo", updated: "2026-12-01T00:00:00Z", review: "APPROVED", labels: [] }],
+      issues: [],
+      totals: { [repo]: { pulls: 60, issues: 0 } },
+      fetched_at: 1,
+    };
+  };
+  p._ownedOpen = repo;
+  await p._loadRepoItems(repo);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { type: "github_card/repo_items", repo, refresh: false });
+  // Loaded once: unfolding again asks nothing, unless refreshed
+  await p._loadRepoItems(repo);
+  assert.equal(calls.length, 1);
+  const html = p._repoItemsHtml(repo);
+  assert.match(html, /Add &lt;x&gt;/);
+  // The repository is not repeated on its own items, the number is
+  assert.match(html, /<span class="s">#7 ·/);
+  // 60 open, 1 listed: a link to the 59 others; no issue: the empty note
+  assert.match(html, /href="https:\/\/github\.com\/juju35\/ha-zeta\/pulls"[^>]*>59/);
+  assert.match(html, /· 0<\/h3>[\s\S]*class="note"/);
+  // An error is shown
+  p._hass.callWS = async () => {
+    throw new Error("boom");
+  };
+  await p._loadRepoItems(repo, true);
+  assert.match(p._repoItemsHtml(repo), /boom/);
+});
+
+test("Issues and Pull requests: hidden without followed repositories, an address to them goes to Repositories", async () => {
+  const p = panel();
+  p._overviewOk = false;
+  // Repositories not known yet: not in the row, but an address to them is kept
+  assert.ok(!p._tabs().includes("issues"));
+  assert.ok(p._tabShown("issues"));
+  p._hass.callWS = async () => ({ configured: true, state: "loaded", followed: [], offered: ["juju35/ha-iptv"] });
+  p._tab = "pulls";
+  await p._load();
+  assert.ok(!p._tabs().includes("issues") && !p._tabs().includes("pulls"));
+  assert.ok(!p._tabShown("pulls"));
+  assert.equal(p._tab, "repos");
+  p._hass.callWS = async () => ({ configured: true, state: "loaded", followed: ["juju35/ha-iptv"], offered: [] });
+  await p._load();
+  assert.ok(p._tabs().includes("issues") && p._tabs().includes("pulls"));
+});
+
+test("Settings: the background fetch of My repositories and its notifications are saved", async () => {
+  const calls = [];
+  const p = panel(calls);
+  p._settings = { filter: "", owned_refresh_minutes: 0, owned_notify_issues: false };
+  p._draft = { owned_refresh_minutes: 99999, owned_notify_issues: true };
+  p._hass.callWS = async (msg) => {
+    calls.push(msg);
+    return msg.type === "github_card/update_settings" ? { ok: true, settings: { ...p._settings, ...msg } } : { configured: true, followed: [], offered: [] };
+  };
+  await p._save();
+  const sent = calls.find((c) => c.type === "github_card/update_settings");
+  assert.equal(sent.owned_refresh_minutes, 1440);
+  assert.equal(sent.owned_notify_issues, true);
+  const html = p._ownedSettingsHtml((key) => `<i data-key="${key}"></i>`);
+  assert.match(html, /data-owned-refresh="0"[^>]*>Désactivé/);
+  assert.match(html, /data-key="owned_notify_releases"/);
 });

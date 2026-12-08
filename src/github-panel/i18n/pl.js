@@ -37,4 +37,6 @@ export default [
   "Gałęzie", "{n} starszych niż {days} d.", "{n} repozytoriów", "Brak gałęzi starszych niż {days} dni, poza domyślnymi.", "Zaznacz wszystkie", "Usuń ({n})", "Usunąć {n} gałęzi? Tego nie można cofnąć.", "Usunięto gałęzie: {n}.", "Nie udało się usunąć: {n}:", "Otwarty pull request #{number}", "{n} d.", "gałąź domyślna", "nieprawidłowa nazwa", "Gałęzie", "Minimalny wiek gałęzi (dni)", "Karta Gałęzie pokazuje gałęzie twoich repozytoriów, poza domyślnymi, których ostatni commit jest starszy. 0: wszystkie.",
   "GitHub CLI", "Zalogowano jako {login}.", "Nie znaleziono gh na hoście Home Assistant.", "gh nie jest zalogowane: {error}", "Potrzebne dla karty Nowe repozytorium i do usuwania gałęzi. W Home Assistant OS umieść gh w /config/.gh/bin i zaloguj z dodatku Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Moje repozytoria", "Prywatne", "Fork", "Zarchiwizowane", "Ostatni push",
+  "{n} więcej na GitHubie",
+  "Wyłączone", "Pobieranie w tle", "Pobiera Twoje repozytoria w tle w tym odstępie (Wyłączone: tylko po otwarciu karty). Potrzebne do powiadomień poniżej.", "Powiadomienie o każdym nowym zgłoszeniu, pull requeście lub wydaniu Twoich repozytoriów, z pobierania w tle.",
 ];

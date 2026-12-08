@@ -37,4 +37,6 @@ export default [
   "Veje", "{n} starejših od {days} d", "{n} repozitorijev", "Ni vej, starejših od {days} dni, razen privzetih.", "Izberi vse", "Izbriši ({n})", "Izbrišem {n} vej? Tega ni mogoče razveljaviti.", "Izbrisanih vej: {n}.", "Ni bilo mogoče izbrisati: {n}:", "Odprt pull request #{number}", "{n} d", "privzeta veja", "neveljavno ime", "Veje", "Najmanjša starost vej (dnevi)", "Zavihek Veje prikaže veje vaših repozitorijev, razen privzetih, katerih zadnji commit je starejši. 0: vse.",
   "GitHub CLI", "Prijavljen kot {login}.", "gh ni bil najden na gostitelju Home Assistant.", "gh ni prijavljen: {error}", "Potreben za zavihek Nov repozitorij in brisanje vej. V Home Assistant OS postavite gh v /config/.gh/bin in ga prijavite iz dodatka Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Moji repozitoriji", "Zasebno", "Fork", "Arhivirano", "Zadnji push",
+  "Še {n} na GitHubu",
+  "Izklopljeno", "Nalaganje v ozadju", "Nalaga vaše repozitorije v ozadju v tem intervalu (Izklopljeno: le ob odprtju zavihka). Potrebno za spodnja obvestila.", "Obvestilo za vsako novo težavo, pull request ali izdajo vaših repozitorijev, ob nalaganju v ozadju.",
 ];

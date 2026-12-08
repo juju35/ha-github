@@ -37,4 +37,6 @@ export default [
   "Ramas", "{n} de más de {days} d", "{n} repositorios", "Ninguna rama de más de {days} días, aparte de las ramas predeterminadas.", "Seleccionar todas", "Eliminar ({n})", "¿Eliminar {n} ramas? No se puede deshacer.", "{n} ramas eliminadas.", "{n} no se pudieron eliminar:", "Pull request abierta #{number}", "{n} d", "rama predeterminada", "nombre no válido", "Ramas", "Antigüedad mínima de las ramas (días)", "La pestaña Ramas lista las ramas de tus repositorios, aparte de las predeterminadas, cuyo último commit es más antiguo. 0: todas.",
   "GitHub CLI", "Sesión iniciada como {login}.", "No se encuentra gh en el host de Home Assistant.", "gh no ha iniciado sesión: {error}", "Necesario para la pestaña Nuevo repositorio y para eliminar ramas. En Home Assistant OS, coloca gh en /config/.gh/bin e inicia sesión desde el complemento Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Mis repositorios", "Privado", "Fork", "Archivado", "Último push",
+  "{n} más en GitHub",
+  "Desactivado", "Carga en segundo plano", "Carga sus repositorios en segundo plano con este intervalo (Desactivado: solo al abrir la pestaña). Necesario para las notificaciones de abajo.", "Una notificación por cada nueva issue, pull request o versión de sus repositorios, en la carga en segundo plano.",
 ];

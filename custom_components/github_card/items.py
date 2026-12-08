@@ -120,6 +120,20 @@ def parse(
     return sorted(issues, key=_newest, reverse=True), sorted(pulls, key=_newest, reverse=True), totals
 
 
+async def _graphql(session: aiohttp.ClientSession, token: str, query: str) -> dict[str, Any] | str:
+    """One GraphQL query with the GitHub integration's token: its answer, or ``http_401`` / ``http_403``."""
+    async with session.post(
+        GRAPHQL_URL,
+        json={"query": query},
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+        timeout=aiohttp.ClientTimeout(total=30),
+    ) as resp:
+        if resp.status in (401, 403):
+            return f"http_{resp.status}"
+        resp.raise_for_status()
+        return await resp.json()
+
+
 @dataclass
 class Items:
     issues: list[dict] = field(default_factory=list)
@@ -161,16 +175,7 @@ async def async_items(hass: HomeAssistant, refresh: bool = False) -> Items:
     seen: set[str] = set()
 
     async def _query(names: list[str]) -> dict[str, Any] | str:
-        async with session.post(
-            GRAPHQL_URL,
-            json={"query": build_query(names)},
-            headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
-            timeout=aiohttp.ClientTimeout(total=30),
-        ) as resp:
-            if resp.status in (401, 403):
-                return f"http_{resp.status}"
-            resp.raise_for_status()
-            return await resp.json()
+        return await _graphql(session, token, build_query(names))
 
     # The queries of 20 repositories each run side by side (they waited for one another), parsed in order
     try:
@@ -271,20 +276,12 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
     now = time.time()
     if not refresh and cached and now - cached.fetched_at < CACHE_SECONDS:
         return cached
-    session = async_get_clientsession(hass)
     try:
-        async with session.post(
-            GRAPHQL_URL,
-            json={"query": MINE_QUERY},
-            headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
-            timeout=aiohttp.ClientTimeout(total=30),
-        ) as resp:
-            if resp.status in (401, 403):
-                return Mine(error=f"http_{resp.status}")
-            resp.raise_for_status()
-            body = await resp.json()
+        body = await _graphql(async_get_clientsession(hass), token, MINE_QUERY)
     except (aiohttp.ClientError, TimeoutError, ValueError, KeyError) as err:
         return Mine(error=type(err).__name__)
+    if isinstance(body, str):
+        return Mine(error=body)
     data = body.get("data") or {}
     # A query GitHub refuses (invalid, or a field the token may not read) comes back as HTTP 200 with `errors` and
     # no search: reported as an error rather than shown as "no pull requests", and not cached.
@@ -299,17 +296,51 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
     return mine
 
 
+# ── The open items of one repository (My repositories tab) ────────────────────────────────────────────────────
+# A repository unfolded in My repositories shows its open issues and pull requests, followed or not: one query
+# for that repository (at most 50 of each, most recently updated first), kept a few minutes per repository. Its own
+# pull requests are kept: this is the repository's full list, not the Pull requests tab.
+REPO_CACHE = "repo_items"
+
+
+async def async_repo_items(hass: HomeAssistant, repo: str, refresh: bool = False) -> Items:
+    """The open issues and pull requests of one repository, from the cache unless stale or `refresh`."""
+    if not _NAME.match(repo):
+        return Items(error="invalid")
+    entry = github_entry(hass)
+    if entry is None:
+        return Items(error="github_not_configured")
+    token = entry.data.get(CONF_ACCESS_TOKEN)
+    if not token:
+        return Items(error="no_token")
+    cache = hass.data.setdefault(DOMAIN, {}).setdefault(REPO_CACHE, {})
+    key = repo.casefold()
+    cached: Items | None = cache.get(key)
+    now = time.time()
+    if not refresh and cached and cached.fetched_at and now - cached.fetched_at < CACHE_SECONDS:
+        return cached
+    try:
+        body = await _graphql(async_get_clientsession(hass), token, build_query([repo]))
+    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError) as err:
+        return Items(error=type(err).__name__)
+    if isinstance(body, str):
+        return Items(error=body)
+    data = body.get("data") or {}
+    if not data.get("r0"):
+        errors = body.get("errors") or []
+        return Items(error=f"graphql: {(errors[0] or {}).get('message') or 'error'}" if errors else "not_found")
+    issues, pulls, totals = parse(data)
+    items = cache[key] = Items(issues, pulls, totals, now)
+    return items
+
+
 # The first fetch after Home Assistant starts, and a fetch after the followed repositories change, are deferred
 # by a few seconds rather than run at once, so startup is not blocked and bursts of follows coalesce.
 FIRST_FETCH_DELAY = 8
 
 
-class ItemsPoller:
-    """Fetches the open issues and pull requests in the background, on the configured interval.
-
-    The panel no longer queries GitHub when its Issues or Pull requests tab opens; it reads the cache this poller
-    fills (``current_items``) and listens for ``SIGNAL_ITEMS_UPDATED`` to refresh what it shows.
-    """
+class IntervalPoller:
+    """Runs ``_fetch`` in the background every ``_interval()`` minutes (0: never), and a few seconds after start."""
 
     def __init__(self, hass: HomeAssistant, options: Callable[[], dict[str, Any]]) -> None:
         self._hass = hass
@@ -319,17 +350,17 @@ class ItemsPoller:
         self._minutes: int | None = None
 
     def _interval(self) -> int:
-        try:
-            minutes = int(self._options().get(CONF_REFRESH_MINUTES, DEFAULT_REFRESH_MINUTES))
-        except (TypeError, ValueError):
-            minutes = DEFAULT_REFRESH_MINUTES
-        return max(MIN_REFRESH_MINUTES, min(MAX_REFRESH_MINUTES, minutes))
+        raise NotImplementedError
+
+    async def _fetch(self) -> None:
+        raise NotImplementedError
 
     @callback
     def async_start(self) -> Callable[[], None]:
         """Schedule the recurring fetch and a first one shortly after startup; returns a callback that stops them."""
         self._schedule()
-        self.async_refresh_soon()
+        if self._minutes:
+            self.async_refresh_soon()
 
         @callback
         def _stop() -> None:
@@ -346,7 +377,10 @@ class ItemsPoller:
     def async_reschedule(self) -> None:
         """Re-arm the timer when the interval setting changed (called after the settings are saved)."""
         if self._interval() != self._minutes:
+            off = not self._minutes
             self._schedule()
+            if off and self._minutes:
+                self.async_refresh_soon()
 
     @callback
     def async_refresh_soon(self) -> None:
@@ -359,14 +393,33 @@ class ItemsPoller:
     def _schedule(self) -> None:
         if self._unsub:
             self._unsub()
+            self._unsub = None
         self._minutes = self._interval()
-        self._unsub = async_track_time_interval(self._hass, self._poll, timedelta(minutes=self._minutes))
+        if self._minutes:
+            self._unsub = async_track_time_interval(self._hass, self._poll, timedelta(minutes=self._minutes))
 
     async def _poll(self, _now: Any = None) -> None:
         self._soon = None
         try:
-            await async_items(self._hass, refresh=True)
+            await self._fetch()
         except Exception:  # noqa: BLE001 - a scheduled fetch must never break the integration
-            _LOGGER.exception("GitHub Card: could not refresh the open issues and pull requests")
-            return
+            _LOGGER.exception("GitHub Card: a background fetch failed")
+
+
+class ItemsPoller(IntervalPoller):
+    """Fetches the open issues and pull requests in the background, on the configured interval.
+
+    The panel no longer queries GitHub when its Issues or Pull requests tab opens; it reads the cache this poller
+    fills (``current_items``) and listens for ``SIGNAL_ITEMS_UPDATED`` to refresh what it shows.
+    """
+
+    def _interval(self) -> int:
+        try:
+            minutes = int(self._options().get(CONF_REFRESH_MINUTES, DEFAULT_REFRESH_MINUTES))
+        except (TypeError, ValueError):
+            minutes = DEFAULT_REFRESH_MINUTES
+        return max(MIN_REFRESH_MINUTES, min(MAX_REFRESH_MINUTES, minutes))
+
+    async def _fetch(self) -> None:
+        await async_items(self._hass, refresh=True)
         async_dispatcher_send(self._hass, SIGNAL_ITEMS_UPDATED)

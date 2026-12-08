@@ -37,4 +37,6 @@ export default [
   "Zari", "{n} vecāki par {days} d", "{n} repozitoriji", "Nav zaru, kas vecāki par {days} dienām, izņemot noklusējuma zarus.", "Atlasīt visus", "Dzēst ({n})", "Dzēst {n} zarus? To nevar atsaukt.", "Izdzēsti zari: {n}.", "Neizdevās izdzēst: {n}:", "Atvērts pull request #{number}", "{n} d", "noklusējuma zars", "nederīgs nosaukums", "Zari", "Zaru minimālais vecums (dienas)", "Cilne Zari parāda jūsu repozitoriju zarus, izņemot noklusējuma zarus, kuru pēdējais commit ir vecāks. 0: visi.",
   "GitHub CLI", "Pieteicies kā {login}.", "gh nav atrasts Home Assistant resursdatorā.", "gh nav pieteicies: {error}", "Nepieciešams cilnei Jauns repozitorijs un zaru dzēšanai. Home Assistant OS ievietojiet gh mapē /config/.gh/bin un piesakieties no papildinājuma Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Mani repozitoriji", "Privāts", "Fork", "Arhivēts", "Pēdējais push",
+  "Vēl {n} GitHub",
+  "Izslēgts", "Ielāde fonā", "Ielādē jūsu repozitorijus fonā ar šo intervālu (Izslēgts: tikai atverot cilni). Nepieciešams tālāk esošajiem paziņojumiem.", "Paziņojums par katru jaunu problēmu, pull pieprasījumu vai laidienu jūsu repozitorijos, ielādējot fonā.",
 ];

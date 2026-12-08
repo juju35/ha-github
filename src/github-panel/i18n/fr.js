@@ -37,4 +37,6 @@ export default [
   "Branches", "{n} de plus de {days} j", "{n} dépôts", "Aucune branche de plus de {days} jours, hors branches par défaut.", "Tout sélectionner", "Supprimer ({n})", "Supprimer {n} branches ? C'est irréversible.", "{n} branches supprimées.", "{n} n'ont pas pu être supprimées :", "Pull request ouverte #{number}", "{n} j", "branche par défaut", "nom invalide", "Branches", "Âge minimal des branches (jours)", "L'onglet Branches liste les branches de vos dépôts, hors branches par défaut, dont le dernier commit est plus ancien. 0 : toutes.",
   "GitHub CLI", "Connecté en tant que {login}.", "gh est introuvable sur l'hôte Home Assistant.", "gh n'est pas connecté : {error}", "Nécessaire à l'onglet Nouveau dépôt et à la suppression des branches. Sur Home Assistant OS, mettez gh dans /config/.gh/bin et connectez-le depuis l'add-on Terminal & SSH : GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Mes dépôts", "Privé", "Fork", "Archivé", "Dernier push",
+  "{n} de plus sur GitHub",
+  "Désactivé", "Chargement en arrière-plan", "Charge vos dépôts en arrière-plan à cet intervalle (Désactivé : seulement à l’ouverture de l’onglet). Nécessaire aux notifications ci-dessous.", "Une notification pour chaque nouvelle issue, pull request ou release de vos dépôts, lors du chargement en arrière-plan.",
 ];

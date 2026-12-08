@@ -37,4 +37,6 @@ export default [
   "Grenar", "{n} äldre än {days} d", "{n} repositoryn", "Ingen gren äldre än {days} dagar, förutom standardgrenarna.", "Markera alla visade", "Ta bort ({n})", "Ta bort {n} grenar? Det går inte att ångra.", "{n} grenar borttagna.", "{n} kunde inte tas bort:", "Öppen pull request #{number}", "{n} d", "standardgren", "ogiltigt namn", "Grenar", "Minsta ålder för grenar (dagar)", "Fliken Grenar visar grenarna i dina repositoryn, förutom standardgrenarna, vars senaste commit är äldre. 0: alla.",
   "GitHub CLI", "Inloggad som {login}.", "gh hittades inte på Home Assistant-värden.", "gh är inte inloggat: {error}", "Behövs för fliken Nytt repository och för att ta bort grenar. På Home Assistant OS: lägg gh i /config/.gh/bin och logga in från tillägget Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Mina repositorier", "Privat", "Fork", "Arkiverad", "Senaste push",
+  "{n} till på GitHub",
+  "Av", "Hämtning i bakgrunden", "Hämtar dina repositorier i bakgrunden med detta intervall (Av: bara när fliken öppnas). Krävs för aviseringarna nedan.", "En avisering för varje nytt ärende, pull request eller version i dina repositorier, från hämtningen i bakgrunden.",
 ];

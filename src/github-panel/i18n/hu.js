@@ -37,4 +37,6 @@ export default [
   "Ágak", "{n} régebbi, mint {days} nap", "{n} tároló", "Nincs {days} napnál régebbi ág, az alapértelmezetteken kívül.", "Az összes kijelölése", "Törlés ({n})", "Törlöd a(z) {n} ágat? Nem vonható vissza.", "{n} ág törölve.", "{n} nem törölhető:", "Nyitott pull request #{number}", "{n} nap", "alapértelmezett ág", "érvénytelen név", "Ágak", "Az ágak minimális kora (nap)", "Az Ágak lap a tárolóid ágait mutatja, az alapértelmezetteken kívül, amelyek utolsó commitja régebbi. 0: mind.",
   "GitHub CLI", "Bejelentkezve: {login}.", "A gh nem található a Home Assistant gazdagépen.", "A gh nincs bejelentkezve: {error}", "Az Új tároló laphoz és az ágak törléséhez kell. Home Assistant OS alatt tedd a gh-t a /config/.gh/bin mappába, és jelentkezz be a Terminal & SSH bővítményből: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Saját tárolók", "Privát", "Fork", "Archivált", "Utolsó push",
+  "Még {n} a GitHubon",
+  "Ki", "Háttérbetöltés", "Ilyen időközönként a háttérben betölti a tárolóit (Ki: csak a lap megnyitásakor). Az alábbi értesítésekhez szükséges.", "Értesítés a tárolói minden új hibajegyéről, pull requestjéről vagy kiadásáról, a háttérbetöltéskor.",
 ];

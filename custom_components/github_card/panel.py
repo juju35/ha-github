@@ -17,6 +17,9 @@ Issues and Pull requests (open ones of the followed repositories) and Settings. 
   topics, visibility, protections — the defaults of Settings unless given);
 - ``github_card/owned``: every repository the token's user owns, followed or not, with its counters and latest
   activity (GitHub GraphQL API, cached for 5 minutes; ``refresh`` asks GitHub again);
+- ``github_card/subscribe_owned``: My repositories pushed after each background fetch (Settings: an interval);
+- ``github_card/repo_items``: the open issues and pull requests of one repository, followed or not (a repository
+  unfolded in My repositories; cached for 5 minutes per repository, ``refresh`` asks GitHub again);
 - ``github_card/branches``: the branches of the token user's own repositories (default ones left out), cached 5
   minutes, ``refresh`` asks GitHub again; ``github_card/delete_branches`` deletes the chosen ones;
 - ``github_card/settings`` / ``github_card/update_settings``: the settings (options of the entry), among them
@@ -44,6 +47,10 @@ from .const import (
     CONF_NOTIFY_ISSUES,
     CONF_NOTIFY_PULLS,
     CONF_NOTIFY_RELEASES,
+    CONF_OWNED_NOTIFY_ISSUES,
+    CONF_OWNED_NOTIFY_PULLS,
+    CONF_OWNED_NOTIFY_RELEASES,
+    CONF_OWNED_REFRESH_MINUTES,
     CONF_REFRESH_MINUTES,
     CONF_REPO_HOMEPAGE,
     CONF_REPO_RULESETS_FROM,
@@ -61,11 +68,12 @@ from .const import (
     PANEL_URL,
     REPO_PROTECTIONS,
     SIGNAL_ITEMS_UPDATED,
+    SIGNAL_OWNED_UPDATED,
     VERSION,
 )
 from .gh_cli import MAX_DESCRIPTION, MAX_HOMEPAGE, MAX_TOPICS, VISIBILITIES, async_create, async_status
-from .items import async_items, async_mine, current_items
-from .owned import async_owned
+from .items import async_items, async_mine, async_repo_items, current_items
+from .owned import async_owned, current_owned
 from .repositories import async_apply, async_overview
 
 MAX_REPOSITORIES = 500
@@ -96,6 +104,8 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         _ws_subscribe_items,
         _ws_mine,
         _ws_owned,
+        _ws_subscribe_owned,
+        _ws_repo_items,
         _ws_branches,
         _ws_delete_branches,
         _ws_gh_status,
@@ -218,6 +228,36 @@ async def _ws_owned(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     connection.send_result(msg["id"], (await async_owned(hass, refresh=msg["refresh"])).as_dict())
 
 
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_owned"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_subscribe_owned(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Push My repositories to the panel after each background fetch (nothing is fetched here)."""
+
+    @callback
+    def _forward() -> None:
+        if (owned := current_owned(hass)) is not None:
+            connection.send_message(websocket_api.event_message(msg["id"], owned.as_dict()))
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_OWNED_UPDATED, _forward)
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/repo_items",
+        vol.Required("repo"): vol.All(str, vol.Length(min=3, max=200)),
+        vol.Optional("refresh", default=False): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_repo_items(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """The open issues and pull requests of one repository (unfolded in My repositories)."""
+    items = await async_repo_items(hass, msg["repo"], refresh=msg["refresh"])
+    connection.send_result(msg["id"], items.as_dict())
+
+
 @websocket_api.websocket_command(
     {vol.Required("type"): f"{DOMAIN}/branches", vol.Optional("refresh", default=False): bool}
 )
@@ -314,6 +354,10 @@ async def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConn
         vol.Optional(CONF_REFRESH_MINUTES): vol.All(
             vol.Coerce(int), vol.Range(min=MIN_REFRESH_MINUTES, max=MAX_REFRESH_MINUTES)
         ),
+        vol.Optional(CONF_OWNED_REFRESH_MINUTES): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_REFRESH_MINUTES)),
+        vol.Optional(CONF_OWNED_NOTIFY_ISSUES): bool,
+        vol.Optional(CONF_OWNED_NOTIFY_PULLS): bool,
+        vol.Optional(CONF_OWNED_NOTIFY_RELEASES): bool,
         vol.Optional(CONF_BRANCH_AGE_DAYS): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_BRANCH_AGE_DAYS)),
         # Defaults of the New repository tab
         vol.Optional(CONF_REPO_VISIBILITY): vol.In(VISIBILITIES),

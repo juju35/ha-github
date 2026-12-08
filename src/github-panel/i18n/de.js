@@ -37,4 +37,6 @@ export default [
   "Branches", "{n} älter als {days} T.", "{n} Repositorys", "Kein Branch älter als {days} Tage, außer den Standard-Branches.", "Alle angezeigten auswählen", "Löschen ({n})", "{n} Branches löschen? Das lässt sich nicht rückgängig machen.", "{n} Branches gelöscht.", "{n} konnten nicht gelöscht werden:", "Offener Pull Request #{number}", "{n} T.", "Standard-Branch", "ungültiger Name", "Branches", "Mindestalter der Branches (Tage)", "Der Tab Branches listet die Branches deiner Repositorys außer den Standard-Branches, deren letzter Commit älter ist. 0: alle.",
   "GitHub CLI", "Angemeldet als {login}.", "gh wurde auf dem Home-Assistant-Host nicht gefunden.", "gh ist nicht angemeldet: {error}", "Nötig für den Tab Neues Repository und zum Löschen von Branches. Unter Home Assistant OS gh nach /config/.gh/bin legen und im Add-on Terminal & SSH anmelden: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Meine Repositories", "Privat", "Fork", "Archiviert", "Letzter Push",
+  "{n} weitere auf GitHub",
+  "Aus", "Laden im Hintergrund", "Lädt Ihre Repositories in diesem Intervall im Hintergrund (Aus: nur beim Öffnen des Tabs). Für die Benachrichtigungen unten nötig.", "Eine Benachrichtigung für jedes neue Issue, jeden Pull Request oder jedes Release Ihrer Repositories, beim Laden im Hintergrund.",
 ];

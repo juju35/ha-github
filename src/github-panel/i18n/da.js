@@ -37,4 +37,6 @@ export default [
   "Grene", "{n} ældre end {days} d", "{n} repositories", "Ingen gren ældre end {days} dage, bortset fra standardgrenene.", "Vælg alle viste", "Slet ({n})", "Slet {n} grene? Det kan ikke fortrydes.", "{n} grene slettet.", "{n} kunne ikke slettes:", "Åben pull request #{number}", "{n} d", "standardgren", "ugyldigt navn", "Grene", "Mindste alder for grene (dage)", "Fanen Grene viser grenene i dine repositories, bortset fra standardgrenene, hvis seneste commit er ældre. 0: alle.",
   "GitHub CLI", "Logget ind som {login}.", "gh blev ikke fundet på Home Assistant-værten.", "gh er ikke logget ind: {error}", "Kræves af fanen Nyt repository og til at slette grene. På Home Assistant OS: læg gh i /config/.gh/bin og log ind fra tilføjelsen Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Mine repositories", "Privat", "Fork", "Arkiveret", "Seneste push",
+  "{n} mere på GitHub",
+  "Fra", "Hentning i baggrunden", "Henter dine repositories i baggrunden med dette interval (Fra: kun når fanen åbnes). Kræves af notifikationerne nedenfor.", "En notifikation for hver ny issue, pull request eller udgivelse i dine repositories, fra hentningen i baggrunden.",
 ];

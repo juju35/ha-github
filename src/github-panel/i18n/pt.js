@@ -37,4 +37,6 @@ export default [
   "Ramos", "{n} com mais de {days} d", "{n} repositórios", "Nenhum ramo com mais de {days} dias, além dos ramos predefinidos.", "Selecionar todos", "Eliminar ({n})", "Eliminar {n} ramos? Não é possível anular.", "{n} ramos eliminados.", "{n} não puderam ser eliminados:", "Pull request aberto #{number}", "{n} d", "ramo predefinido", "nome inválido", "Ramos", "Idade mínima dos ramos (dias)", "O separador Ramos lista os ramos dos seus repositórios, além dos predefinidos, cujo último commit é mais antigo. 0: todos.",
   "GitHub CLI", "Sessão iniciada como {login}.", "O gh não foi encontrado no anfitrião do Home Assistant.", "O gh não tem sessão iniciada: {error}", "Necessário para o separador Novo repositório e para eliminar ramos. No Home Assistant OS, coloque o gh em /config/.gh/bin e inicie sessão a partir do add-on Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Os meus repositórios", "Privado", "Fork", "Arquivado", "Último push",
+  "Mais {n} no GitHub",
+  "Desligado", "Carregamento em segundo plano", "Carrega os seus repositórios em segundo plano com este intervalo (Desligado: só ao abrir o separador). Necessário para as notificações abaixo.", "Uma notificação por cada nova issue, pull request ou versão dos seus repositórios, no carregamento em segundo plano.",
 ];

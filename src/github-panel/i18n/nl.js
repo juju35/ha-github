@@ -37,4 +37,6 @@ export default [
   "Branches", "{n} ouder dan {days} d", "{n} repository's", "Geen branch ouder dan {days} dagen, behalve de standaardbranches.", "Alle getoonde selecteren", "Verwijderen ({n})", "{n} branches verwijderen? Dit kan niet ongedaan worden gemaakt.", "{n} branches verwijderd.", "{n} konden niet worden verwijderd:", "Open pull request #{number}", "{n} d", "standaardbranch", "ongeldige naam", "Branches", "Minimale leeftijd van de branches (dagen)", "Het tabblad Branches toont de branches van je repository's, behalve de standaardbranches, waarvan de laatste commit ouder is. 0: alle.",
   "GitHub CLI", "Aangemeld als {login}.", "gh niet gevonden op de Home Assistant-host.", "gh is niet aangemeld: {error}", "Nodig voor het tabblad Nieuwe repository en om branches te verwijderen. Zet op Home Assistant OS gh in /config/.gh/bin en meld het aan vanuit de add-on Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Mijn repositories", "Privé", "Fork", "Gearchiveerd", "Laatste push",
+  "Nog {n} op GitHub",
+  "Uit", "Laden op de achtergrond", "Laadt je repositories op de achtergrond met dit interval (Uit: alleen bij het openen van het tabblad). Nodig voor de meldingen hieronder.", "Een melding voor elke nieuwe issue, pull request of release van je repositories, bij het laden op de achtergrond.",
 ];

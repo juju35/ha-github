@@ -37,4 +37,6 @@ export default [
   "Ramuri", "{n} mai vechi de {days} z", "{n} depozite", "Nicio ramură mai veche de {days} zile, în afara celor implicite.", "Selectează tot", "Șterge ({n})", "Ștergi {n} ramuri? Acțiunea este ireversibilă.", "{n} ramuri șterse.", "{n} nu au putut fi șterse:", "Pull request deschis #{number}", "{n} z", "ramură implicită", "nume nevalid", "Ramuri", "Vechimea minimă a ramurilor (zile)", "Fila Ramuri listează ramurile depozitelor dvs., în afara celor implicite, al căror ultim commit este mai vechi. 0: toate.",
   "GitHub CLI", "Conectat ca {login}.", "gh nu a fost găsit pe gazda Home Assistant.", "gh nu este conectat: {error}", "Necesar pentru fila Depozit nou și pentru ștergerea ramurilor. Pe Home Assistant OS, puneți gh în /config/.gh/bin și conectați-l din add-on-ul Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Depozitele mele", "Privat", "Fork", "Arhivat", "Ultimul push",
+  "Încă {n} pe GitHub",
+  "Dezactivat", "Încărcare în fundal", "Încarcă depozitele dvs. în fundal la acest interval (Dezactivat: doar la deschiderea filei). Necesar pentru notificările de mai jos.", "O notificare pentru fiecare issue, pull request sau versiune nouă a depozitelor dvs., la încărcarea în fundal.",
 ];

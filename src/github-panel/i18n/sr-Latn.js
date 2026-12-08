@@ -37,4 +37,6 @@ export default [
   "Grane", "{n} starijih od {days} d", "{n} repozitorijuma", "Nema grana starijih od {days} dana, osim podrazumevanih.", "Izaberi sve", "Obriši ({n})", "Obrisati {n} grana? Ovo se ne može poništiti.", "Obrisano grana: {n}.", "Nije moglo da se obriše: {n}:", "Otvoren pull request #{number}", "{n} d", "podrazumevana grana", "nevažeći naziv", "Grane", "Minimalna starost grana (dani)", "Kartica Grane prikazuje grane vaših repozitorijuma, osim podrazumevanih, čiji je poslednji commit stariji. 0: sve.",
   "GitHub CLI", "Prijavljen kao {login}.", "gh nije pronađen na Home Assistant hostu.", "gh nije prijavljen: {error}", "Potreban za karticu Novi repozitorijum i brisanje grana. Na Home Assistant OS stavite gh u /config/.gh/bin i prijavite ga iz dodatka Terminal & SSH: GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login",
   "Moja spremišta", "Privatno", "Fork", "Arhivirano", "Poslednji push",
+  "Još {n} na GitHub-u",
+  "Isključeno", "Učitavanje u pozadini", "Učitava vaša spremišta u pozadini u ovom intervalu (Isključeno: samo pri otvaranju kartice). Potrebno za obaveštenja ispod.", "Obaveštenje za svaki novi problem, pull zahtev ili izdanje vaših spremišta, pri učitavanju u pozadini.",
 ];
