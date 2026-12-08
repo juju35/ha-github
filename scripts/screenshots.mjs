@@ -55,14 +55,14 @@ const page_html = (theme, width) => `<!doctype html><html><head><meta charset="u
 </style></head><body><div id="root"></div></body></html>`;
 
 
-// Answers of the panel's commands: the card's three mock repositories followed, a few more of the account offered.
+// Answers of the panel's commands: the card's three mock repositories followed, starred repositories of other accounts suggested.
 const panelMock = {
   "github_card/repositories": {
     configured: true,
     state: "loaded",
     login: "juju35",
     followed: ["home-assistant/core", "juju35/ha-parcel", "juju35/ha-weather-card"],
-    offered: ["juju35/ha-alarm-card", "juju35/ha-calendar-card", "juju35/ha-energy-card", "juju35/ha-iptv", "juju35/ha-mower-card"],
+    offered: ["esphome/esphome", "home-assistant/frontend", "music-assistant/server", "zigbee2mqtt/zigbee2mqtt"],
     offered_error: false,
     // The account's counters (sensor.<login>_<key>)
     account: Object.fromEntries(
@@ -176,7 +176,7 @@ const panelMock = {
   },
   // The GitHub CLI signed in on the Home Assistant host: the New repository tab shows
   "github_card/gh_status": { installed: true, authenticated: true, login: "juju35", error: null },
-  "github_card/settings": { settings: { filter: "juju35/ha-*", include_starred: true, ignore_archived: true, notify_issues: true, notify_pulls: false, notify_releases: false, refresh_minutes: 15, hide_toolbar: false,
+  "github_card/settings": { settings: { filter: "", suggest_starred: true, ignore_archived: true, notify_issues: true, notify_pulls: false, notify_releases: false, refresh_minutes: 15, hide_toolbar: false,
     repo_visibility: "public", repo_homepage: "https://example.org/projects/{name}/", repo_topics: "home-assistant", repo_empty_commit: true,
     repo_squash_only: true, repo_squash_pr: true, repo_delete_branch: true, repo_auto_merge: false, repo_no_wiki: true,
     repo_protect_branch: true, repo_protect_tags: true, repo_rulesets_from: "", branch_age_days: 7 } },

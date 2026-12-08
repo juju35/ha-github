@@ -763,3 +763,54 @@ test("Settings: the background fetch of My repositories and its notifications ar
   assert.match(html, /data-owned-refresh="0"[^>]*>Désactivé/);
   assert.match(html, /data-key="owned_notify_releases"/);
 });
+
+test("Repositories: other accounts' repositories only; one added by its name or address", async () => {
+  const calls = [];
+  const p = panel(calls);
+  p._overview = { configured: true, state: "loaded", login: "juju35", followed: ["juju35/ha-parcel", "esphome/esphome"], offered: ["home-assistant/core"] };
+  // Your followed repositories are in My repositories, not here
+  assert.deepEqual(JSON.parse(JSON.stringify(p._rows().map((r) => [r.name, r.followed]))), [["esphome/esphome", true], ["home-assistant/core", false]]);
+  assert.deepEqual([...p._followedOthers()], ["esphome/esphome"]);
+  p._hass.callWS = async (msg) => {
+    calls.push(msg);
+    if (msg.type === "github_card/add_repository") return msg.repo.includes("gone") ? { ok: false, error: "not_found" } : { ok: true, repo: "music-assistant/server", added: ["music-assistant/server"] };
+    return p._overview;
+  };
+  p._addText = " https://github.com/music-assistant/server ";
+  await p._addRepo();
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.find((c) => c.type === "github_card/add_repository"))), { type: "github_card/add_repository", repo: "https://github.com/music-assistant/server" });
+  assert.equal(p._addText, "");
+  assert.match(p._addRepoHtml(), /music-assistant\/server suivi/);
+  p._addText = "esphome/gone";
+  await p._addRepo();
+  assert.equal(p._addText, "esphome/gone");
+  assert.match(p._addRepoHtml(), /class="note bad"[^>]*>Dépôt introuvable/);
+});
+
+test("My repositories: follow one, stop following after a confirmation", async () => {
+  const calls = [];
+  const p = panel(calls);
+  p._overview = { configured: true, state: "loaded", login: "juju35", followed: ["juju35/ha-parcel"], offered: [] };
+  const repo = (name) => ({ name, stats: {}, latest: {} });
+  assert.match(p._ownedRowHtml(repo("juju35/ha-iptv")), /data-action="owned-follow"/);
+  assert.match(p._ownedRowHtml(repo("juju35/ha-parcel")), /data-action="owned-unfollow"/);
+  await p._ownedFollowAction("owned-follow", "juju35/ha-iptv");
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.find((c) => c.type === "github_card/follow"))), { type: "github_card/follow", add: ["juju35/ha-iptv"], remove: [] });
+  await p._ownedFollowAction("owned-unfollow", "juju35/ha-parcel");
+  assert.match(p._ownedRowHtml(repo("juju35/ha-parcel")), /owned-unfollow-confirmed/);
+  await p._ownedFollowAction("owned-unfollow-confirmed", "juju35/ha-parcel");
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.filter((c) => c.type === "github_card/follow").at(-1))), { type: "github_card/follow", add: [], remove: ["juju35/ha-parcel"] });
+});
+
+test("My repositories: an older answer for a repository's items, arriving last, is dropped", async () => {
+  const p = panel();
+  const resolvers = [];
+  p._hass.callWS = () => new Promise((resolve) => resolvers.push(resolve));
+  const first = p._loadRepoItems("juju35/ha-a");
+  const second = p._loadRepoItems("juju35/ha-a", true);
+  resolvers[1]({ pulls: [], issues: [{ repo: "juju35/ha-a", number: 2, title: "new", url: "https://github.com/x" }], totals: {} });
+  await second;
+  resolvers[0]({ pulls: [], issues: [{ repo: "juju35/ha-a", number: 1, title: "old", url: "https://github.com/x" }], totals: {} });
+  await first;
+  assert.equal(p._repoItems.get("juju35/ha-a").issues[0].title, "new");
+});

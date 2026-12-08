@@ -7,6 +7,8 @@ Issues and Pull requests (open ones of the followed repositories) and Settings. 
 - ``github_card/repositories``: the GitHub integration's state, the followed repositories and the ones
   it offers that pass the settings;
 - ``github_card/follow``: follows and unfollows repositories, with a single reload of the GitHub entry;
+- ``github_card/add_repository``: follows a repository of another account given by its name or address, once
+  GitHub confirms it exists and the token can read it;
 - ``github_card/items``: the open issues and pull requests of the followed repositories (GitHub GraphQL API,
   with the GitHub integration's token, cached for 5 minutes; ``refresh`` asks GitHub again);
 - ``github_card/mine``: the open pull requests authored by the token's user, in any repository (GitHub search,
@@ -43,7 +45,6 @@ from .const import (
     CONF_FILTER,
     CONF_HIDE_TOOLBAR,
     CONF_IGNORE_ARCHIVED,
-    CONF_INCLUDE_STARRED,
     CONF_NOTIFY_ISSUES,
     CONF_NOTIFY_PULLS,
     CONF_NOTIFY_RELEASES,
@@ -56,6 +57,7 @@ from .const import (
     CONF_REPO_RULESETS_FROM,
     CONF_REPO_TOPICS,
     CONF_REPO_VISIBILITY,
+    CONF_SUGGEST_STARRED,
     DEFAULTS,
     DOMAIN,
     HIDE_TOOLBAR_CHOICES,
@@ -74,7 +76,7 @@ from .const import (
 from .gh_cli import MAX_DESCRIPTION, MAX_HOMEPAGE, MAX_TOPICS, VISIBILITIES, async_create, async_status
 from .items import async_items, async_mine, async_repo_items, current_items
 from .owned import async_owned, current_owned
-from .repositories import async_apply, async_overview
+from .repositories import async_add_repository, async_apply, async_overview
 
 MAX_REPOSITORIES = 500
 
@@ -100,6 +102,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
     for command in (
         _ws_repositories,
         _ws_follow,
+        _ws_add_repository,
         _ws_items,
         _ws_subscribe_items,
         _ws_mine,
@@ -171,10 +174,30 @@ async def _ws_follow(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     except ValueError as err:
         connection.send_result(msg["id"], {"ok": False, "error": str(err)})
         return
-    # The followed repositories changed: fetch their issues and pull requests now, out of the poller's cycle.
+    _refresh_items_soon(hass)
+    connection.send_result(msg["id"], {"ok": True, **result})
+
+
+def _refresh_items_soon(hass: HomeAssistant) -> None:
+    """The followed repositories changed: fetch their issues and pull requests now, out of the poller's cycle."""
     if poller := hass.data.get(DOMAIN, {}).get("poller"):
         poller.async_refresh_soon()
-    connection.send_result(msg["id"], {"ok": True, **result})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/add_repository", vol.Required("repo"): vol.All(str, vol.Length(min=3, max=300))}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_add_repository(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Follow a repository of another account, given by its name or address (checked on GitHub first)."""
+    try:
+        result = await async_add_repository(hass, msg["repo"])
+    except ValueError as err:
+        result = {"ok": False, "error": str(err)}
+    if result.get("added"):
+        _refresh_items_soon(hass)
+    connection.send_result(msg["id"], result)
 
 
 @websocket_api.websocket_command(
@@ -345,7 +368,7 @@ async def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConn
     {
         vol.Required("type"): f"{DOMAIN}/update_settings",
         vol.Optional(CONF_FILTER): vol.All(str, vol.Length(max=MAX_FILTER_LENGTH)),
-        vol.Optional(CONF_INCLUDE_STARRED): bool,
+        vol.Optional(CONF_SUGGEST_STARRED): bool,
         vol.Optional(CONF_IGNORE_ARCHIVED): bool,
         vol.Optional(CONF_NOTIFY_ISSUES): bool,
         vol.Optional(CONF_NOTIFY_PULLS): bool,

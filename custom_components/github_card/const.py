@@ -21,7 +21,8 @@ LEGACY_CARD_PATH = "/ha-github-card/github-card.js"
 
 # Settings (options of the config entry), edited in the panel
 CONF_FILTER = "filter"
-CONF_INCLUDE_STARRED = "include_starred"
+# Repositories tab: the starred repositories of other accounts suggested to follow (your own are in My repositories)
+CONF_SUGGEST_STARRED = "suggest_starred"
 CONF_IGNORE_ARCHIVED = "ignore_archived"
 CONF_NOTIFY_ISSUES = "notify_issues"
 CONF_NOTIFY_PULLS = "notify_pulls"
@@ -88,7 +89,7 @@ CONF_OWNED_NOTIFY_PULLS = "owned_notify_pulls"
 CONF_OWNED_NOTIFY_RELEASES = "owned_notify_releases"
 DEFAULTS = {
     CONF_FILTER: "",
-    CONF_INCLUDE_STARRED: False,
+    CONF_SUGGEST_STARRED: True,
     CONF_IGNORE_ARCHIVED: False,
     CONF_NOTIFY_ISSUES: False,
     CONF_NOTIFY_PULLS: False,

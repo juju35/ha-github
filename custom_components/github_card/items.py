@@ -381,6 +381,10 @@ class IntervalPoller:
             self._schedule()
             if off and self._minutes:
                 self.async_refresh_soon()
+            elif not self._minutes and self._soon:
+                # Turned off before the first fetch ran: it no longer runs
+                self._soon()
+                self._soon = None
 
     @callback
     def async_refresh_soon(self) -> None:

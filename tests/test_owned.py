@@ -264,3 +264,17 @@ async def test_settings_and_subscription(hass, github, hass_ws_client):
     event = await client.receive_json()
     assert event["event"]["login"] == "juju35"
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_turned_off_before_the_first_fetch_runs(hass):
+    options = {"owned_refresh_minutes": 0}
+    poller = owned.OwnedPoller(hass, lambda: options)
+    stop = poller.async_start()
+    assert poller._soon is None and poller._unsub is None
+    options["owned_refresh_minutes"] = 15
+    poller.async_reschedule()
+    assert poller._soon is not None and poller.minutes == 15
+    options["owned_refresh_minutes"] = 0
+    poller.async_reschedule()
+    assert poller._soon is None and poller._unsub is None
+    stop()
