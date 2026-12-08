@@ -221,9 +221,22 @@ export class GitHubPanel extends HTMLElement {
     .lbl { font-size:11px; font-weight:500; padding:1px 8px; border-radius:10px; border:1px solid color-mix(in srgb, var(--c) 60%, transparent);
            color:color-mix(in srgb, var(--c) 55%, var(--primary-text-color)); background:color-mix(in srgb, var(--c) 14%, transparent); }
     .rev { font-size:11px; font-weight:500; padding:1px 8px; border-radius:10px; }
+    /* Repositories: a repository of another account added by its name or address */
+    .addrepo { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .addrepo .ctl-l { font-size:13px; flex-basis:100%; color:var(--secondary-text-color); }
+    .addrepo .field { flex:1 1 260px; display:flex; align-items:center; gap:6px; }
+    .addrepo .field .i { width:16px; height:16px; color:var(--secondary-text-color); flex:none; }
+    .addrepo .note { flex-basis:100%; }
     /* My repositories: a row's flags (followed, private, fork, archived), an archived repository dimmed */
     .row .flag { flex:none; white-space:nowrap; }
     .row.dim .who { opacity:.7; }
+    /* An unfolded repository of My repositories: its open pull requests and issues under its details */
+    .ritems { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+    .rsec { display:flex; flex-direction:column; gap:6px; }
+    .rhead { display:flex; align-items:center; gap:6px; margin:0; font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--secondary-text-color); }
+    .rhead .i { width:16px; height:16px; }
+    .more-gh { align-self:flex-start; font-size:12.5px; color:var(--gh-accent); text-decoration:none; }
+    .more-gh:hover { text-decoration:underline; }
     @media (max-width: 600px) { .row .flag.muted { display:none; } }
     .rev.good { color:color-mix(in srgb, var(--tone-good) 50%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-good) 15%, transparent); }
     .rev.warn { color:color-mix(in srgb, var(--tone-warn) 50%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-warn) 15%, transparent); }
@@ -378,6 +391,9 @@ export class GitHubPanel extends HTMLElement {
     input.sw:focus-visible { outline:2px solid var(--gh-accent); outline-offset:2px; }
     .interval { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
     .interval .field { width:110px; flex:none; }
+    .interval .ctl-l { font-size:13px; flex-basis:100%; }
+    /* Notifications of My repositories without the background fetch: shown dimmed and locked */
+    .rows.off .row.toggle { opacity:.55; }
     .interval small.note { flex:1 1 220px; font-size:12px; }
     .field { border:0; border-radius:10px; background:var(--gh-sec); min-height:44px; align-items:center; }
     .field:focus-within { box-shadow:inset 0 0 0 2px var(--gh-accent); }
@@ -420,6 +436,7 @@ export class GitHubPanel extends HTMLElement {
     this._ownedQuery = "";
     this._ownedSort = "name";
     this._ownedOpen = null; // the unfolded repository of the My repositories tab
+    this._repoItems = new Map(); // open issues and pull requests of the repositories unfolded there: name → answer
     this._branchesBusy = false;
     this._branchBusy = false; // deleting
     this._branchSel = new Set(); // ticked branches, "owner/repo\nbranch"
@@ -507,6 +524,10 @@ export class GitHubPanel extends HTMLElement {
       this._itemsUnsub.then((off) => off()).catch(() => {});
       this._itemsUnsub = null;
     }
+    if (this._ownedUnsub) {
+      this._ownedUnsub.then((off) => off()).catch(() => {});
+      this._ownedUnsub = null;
+    }
   }
 
 
@@ -575,6 +596,22 @@ export class GitHubPanel extends HTMLElement {
       )
       .catch(() => () => {});
     this._subscribeItems();
+    this._subscribeOwned();
+  }
+
+  // My repositories: pushed after each background fetch (when an interval is set in Settings)
+  _subscribeOwned() {
+    if (this._ownedUnsub || !this._hass?.connection) return;
+    this._ownedUnsub = this._hass.connection
+      .subscribeMessage(
+        (owned) => {
+          if (!owned || (owned.error && this._owned?.repositories?.length)) return;
+          this._owned = owned;
+          this._renderOwned();
+        },
+        { type: "github_card/subscribe_owned" },
+      )
+      .catch(() => () => {});
   }
 
   // The open issues and pull requests: pushed by the background poller (the current snapshot at once, then after
@@ -599,6 +636,8 @@ export class GitHubPanel extends HTMLElement {
   async _load() {
     try {
       this._overview = await this._hass.callWS({ type: "github_card/repositories" });
+      // Known: Issues and Pull requests follow the followed repositories from now on
+      this._overviewOk = true;
       // The error of a failed load goes once a load succeeds (a retry, the connection back).
       if (this._message && this._message === this._loadError) this._message = null;
     } catch (err) {
@@ -607,6 +646,7 @@ export class GitHubPanel extends HTMLElement {
       this._overview = this._overview || { configured: true, followed: [], offered: [], offered_error: true };
       this._loadFailed = true;
     }
+    this._syncTabs();
     this._renderRepos();
     // My repositories flags the followed ones
     if (this._owned) this._renderOwned();
@@ -616,7 +656,7 @@ export class GitHubPanel extends HTMLElement {
     try {
       this._settings = (await this._hass.callWS({ type: "github_card/settings" })).settings;
     } catch (_err) {
-      this._settings = this._settings || { filter: "", include_starred: false, ignore_archived: false, notify_issues: false, notify_pulls: false, notify_releases: false, refresh_minutes: 15 };
+      this._settings = this._settings || { filter: "", suggest_starred: true, ignore_archived: false, notify_issues: false, notify_pulls: false, notify_releases: false, refresh_minutes: 15 };
       this._loadFailed = true;
     }
     this._syncBare();
@@ -627,14 +667,36 @@ export class GitHubPanel extends HTMLElement {
 
   // ── Tabs ──
 
-  /** The New repository tab only when gh is signed in (until its status arrives, an address to it is kept). */
+  /** Whether a tab may open (an address to it): New repository only when gh is signed in, Issues and Pull requests
+   * only with followed repositories — until the status or the repositories arrive, an address to them is kept. */
   _tabShown(tab) {
-    return tab !== "create" || !this._gh || Boolean(this._gh.authenticated);
+    if (tab === "create") return !this._gh || Boolean(this._gh.authenticated);
+    if (tab === "issues" || tab === "pulls") return !this._overviewOk || this._hasFollowed();
+    return true;
   }
 
-  /** The tabs in the row: New repository only once gh is known to be signed in. */
+  /** The tabs in the row: New repository once gh is known to be signed in, Issues and Pull requests once followed
+   * repositories are known (they list only the followed repositories' items). */
   _tabs() {
-    return GITHUB_PANEL_TABS.filter((tab) => tab !== "create" || Boolean(this._gh?.authenticated));
+    return GITHUB_PANEL_TABS.filter((tab) => {
+      if (tab === "create") return Boolean(this._gh?.authenticated);
+      if (tab === "issues" || tab === "pulls") return Boolean(this._overviewOk) && this._hasFollowed();
+      return true;
+    });
+  }
+
+  _hasFollowed() {
+    return Boolean(this._overview?.followed?.length);
+  }
+
+  /** The row's tabs shown or hidden as `_tabs()` says; an open tab that is no longer offered goes back to Repositories. */
+  _syncTabs() {
+    const shown = this._tabs();
+    for (const tab of GITHUB_PANEL_TABS) {
+      const button = this.shadowRoot?.getElementById?.(`tabbtn-${tab}`);
+      if (button) button.hidden = !shown.includes(tab);
+    }
+    if (!this._tabShown(this._tab)) this._goTab("repos");
   }
 
   _goTab(tab, focus) {
@@ -760,7 +822,7 @@ export class GitHubPanel extends HTMLElement {
   _rows() {
     const o = this._overview;
     const q = this._query.trim().toLowerCase();
-    const rows = [...o.followed.map((name) => ({ name, followed: true })), ...o.offered.map((name) => ({ name, followed: false }))]
+    const rows = [...this._followedOthers().map((name) => ({ name, followed: true })), ...o.offered.map((name) => ({ name, followed: false }))]
       .filter((r) => !q || r.name.toLowerCase().includes(q));
     const byName = (a, b) => a.name.localeCompare(b.name);
     const key = { stars: "stargazers_count", issues: "issues_count", pulls: "pulls_count" }[this._sort];
@@ -770,6 +832,17 @@ export class GitHubPanel extends HTMLElement {
       return rows.sort((a, b) => n(b) - n(a) || Number(b.followed) - Number(a.followed) || byName(a, b));
     }
     return rows.sort((a, b) => Number(b.followed) - Number(a.followed) || byName(a, b));
+  }
+
+  /** Whether `name` is a repository of the GitHub integration's account (followed from My repositories). */
+  _isMine(name) {
+    const login = this._overview?.login || this._owned?.login;
+    return Boolean(login) && String(name).split("/")[0].toLowerCase() === login.toLowerCase();
+  }
+
+  /** The followed repositories of other accounts: the ones the Repositories tab lists (yours are in My repositories). */
+  _followedOthers() {
+    return (this._overview?.followed || []).filter((name) => !this._isMine(name));
   }
 
   /** A live counter of a followed repository (its GitHub sensor), or null. */
@@ -825,7 +898,7 @@ export class GitHubPanel extends HTMLElement {
 
   /** The sum of a live counter over the followed repositories, or null when none is known. */
   _sum(key) {
-    const values = (this._overview?.followed || []).map((r) => this._number(r, key)).filter((v) => v !== null);
+    const values = this._followedOthers().map((r) => this._number(r, key)).filter((v) => v !== null);
     return values.length ? values.reduce((a, b) => a + b, 0) : null;
   }
 
@@ -926,20 +999,57 @@ export class GitHubPanel extends HTMLElement {
       ${top(null, "", `<div class="kpis">${this._kpisHtml()}</div>${notes.join("")}`)}
       <div id="handle">${this._handleHtml()}</div>
       <div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("followed_head"))} · ${o.followed.length}</h2>
+        <div class="lhead"><h2 class="lname">${esc(this._t("followed_head"))} · ${this._followedOthers().length}</h2>
           <div class="seg" role="group" aria-label="${esc(this._t("sort_label"))}">${sorts}</div></div>
-        <div class="rows">${followedRows.length ? followedRows.map(rowHtml).join("") : loadFailed ? "" : `<div class="note">${esc(this._t(o.followed.length ? "empty" : "no_followed"))}</div>`}</div>
+        <div class="rows">${followedRows.length ? followedRows.map(rowHtml).join("") : loadFailed ? "" : `<div class="note">${esc(this._t(this._followedOthers().length ? "empty" : "no_followed"))}</div>`}</div>
       </div>
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("to_follow"))} · ${o.offered.length}</h2>
           <label class="search">${githubPanelIcon("search")}<input type="search" placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._query)}"></label>
           <span class="pick-acts">${this._pickActsHtml(selected.length, toFollow.length)}</span>
         </div>
+        ${this._addRepoHtml()}
         <div class="rows">${offeredRows.length ? offeredRows.map(rowHtml).join("") : `<div class="note">${esc(this._t("empty"))}</div>`}</div>
       </div>
       <div class="card list account-card"${account ? "" : " hidden"}><div class="account-slot">${account}</div></div>`;
     this._bindRepos(host);
     this._renderHead();
+  }
+
+  /** Add a repository of another account by its name or address (checked on GitHub, then followed). */
+  _addRepoHtml() {
+    const esc = githubPanelEsc;
+    const r = this._addResult;
+    const note = r
+      ? `<div class="note ${r.ok ? "good" : r.error === "already" ? "warn" : "bad"}" role="status">${esc(
+          r.ok
+            ? this._t("add_done", { repo: r.repo })
+            : ["invalid", "not_found", "already"].includes(r.error)
+              ? this._t(`add_err_${r.error}`, { repo: r.repo || "" })
+              : this._t("error", { error: r.error }),
+        )}</div>`
+      : "";
+    const busy = this._busy || this._adding ? " disabled" : "";
+    return `<form class="addrepo" data-action="add-repo"><span class="ctl-l">${esc(this._t("add_repo"))}</span>
+        <label class="field">${githubPanelIcon("plus")}<input type="text" data-add-repo placeholder="${esc(this._t("add_repo_hint"))}" aria-label="${esc(this._t("add_repo"))}" value="${esc(this._addText || "")}" spellcheck="false" autocomplete="off" autocapitalize="off"></label>
+        <button class="act" type="submit"${busy}>${esc(this._t("follow"))}</button>${note}</form>`;
+  }
+
+  /** Follows the repository typed in the Add field, then lists again (it moves to Followed). */
+  async _addRepo() {
+    const text = (this._addText || "").trim();
+    if (!text || this._adding || this._busy) return;
+    this._adding = true;
+    this._addResult = null;
+    this._renderRepos();
+    try {
+      this._addResult = await this._hass.callWS({ type: "github_card/add_repository", repo: text });
+    } catch (err) {
+      this._addResult = { ok: false, error: err?.message || String(err) };
+    }
+    this._adding = false;
+    if (this._addResult.ok) this._addText = "";
+    await this._load();
   }
 
   /** Follow the selection / Follow all, redrawn alone when a box is ticked. */
@@ -1107,7 +1217,7 @@ export class GitHubPanel extends HTMLElement {
 
   /** Total downloads of the followed repositories, shown at the foot of the Repositories tab. */
   _downloadsTotalHtml() {
-    const values = (this._overview?.followed || [])
+    const values = this._followedOthers()
       .map((r) => this._number(r, "latest_release_downloads"))
       .filter((v) => v !== null);
     if (!values.length) return "";
@@ -1136,6 +1246,14 @@ export class GitHubPanel extends HTMLElement {
   }
 
   _bindRepos(host) {
+    const add = host.querySelector("form[data-action=add-repo]");
+    add?.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      this._addRepo();
+    });
+    add?.querySelector("input[data-add-repo]")?.addEventListener("input", (ev) => {
+      this._addText = ev.target.value;
+    });
     for (const button of host.querySelectorAll("[data-sort]")) button.addEventListener("click", () => {
       this._sort = GITHUB_PANEL_SORTS.includes(button.dataset.sort) ? button.dataset.sort : "followed";
       // Remembered in this browser only, like the panel's other display choices
@@ -1229,6 +1347,7 @@ export class GitHubPanel extends HTMLElement {
     this._busy = true;
     this._message = null;
     this._renderRepos();
+    this._renderOwned();
     try {
       const res = await this._hass.callWS({ type: "github_card/follow", add, remove });
       if (!res.ok) this._message = { tone: "bad", text: this._t("error", { error: res.error }) };
@@ -1322,10 +1441,10 @@ export class GitHubPanel extends HTMLElement {
 
   // `hideAuthor`: the My pull requests tab, where every pull request is the viewer's own, so "by me" is noise.
 
-  _itemHtml(item, kind, hideAuthor = false) {
+  _itemHtml(item, kind, hideAuthor = false, hideRepo = false) {
     const esc = githubPanelEsc;
     const meta = [
-      `${esc(item.repo)} #${esc(item.number)}`,
+      hideRepo ? `#${esc(item.number)}` : `${esc(item.repo)} #${esc(item.number)}`,
       item.author && !hideAuthor ? esc(this._t("by", { author: item.author })) : "",
       item.updated ? esc(this._t("updated", { when: this._ago(item.updated) })) : "",
     ].filter(Boolean);
@@ -1552,7 +1671,41 @@ export class GitHubPanel extends HTMLElement {
   _ownedDetailHtml(r) {
     const tiles = this._statTilesHtml(GITHUB_PANEL_REPO_STATS, (key) => ({ v: r.stats?.[key] ?? null }));
     const latest = GITHUB_PANEL_LATEST.map(([key, icon]) => [key, icon, r.latest?.[key] || null]);
-    return this._detailBodyHtml(tiles, latest);
+    return `${this._detailBodyHtml(tiles, latest)}${this._repoItemsHtml(r.name)}`;
+  }
+
+  /** The open pull requests, then the open issues, of a repository unfolded in My repositories (loaded on unfolding). */
+  _repoItemsHtml(repo) {
+    const esc = githubPanelEsc;
+    const data = this._repoItems.get(repo);
+    if (!data || data.busy) return `<div class="ritems"><div class="note" role="status">${esc(this._t("loading"))}</div></div>`;
+    if (data.error) return `<div class="ritems"><div class="note bad" role="status">${esc(this._t("items_error", { error: data.error }))}</div></div>`;
+    const total = data.totals?.[Object.keys(data.totals || {})[0]] || {};
+    const section = (kind, list, n, none) => {
+      const more = n > list.length ? `<a class="more-gh" href="https://github.com/${esc(repo)}/${kind === "pulls" ? "pulls" : "issues"}" target="_blank" rel="noopener noreferrer">${esc(this._t("o_more", { n: n - list.length }))}</a>` : "";
+      return `<div class="rsec"><h3 class="rhead">${githubPanelIcon(kind === "pulls" ? "pr" : "issue")}${esc(this._t(kind))} · ${esc(n)}</h3>
+        <div class="rows">${list.length ? list.map((i) => this._itemHtml(i, kind, false, true)).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>${more}</div>`;
+    };
+    const pulls = data.pulls || [];
+    const issues = data.issues || [];
+    return `<div class="ritems">${section("pulls", pulls, total.pulls ?? pulls.length, "no_pulls")}${section("issues", issues, total.issues ?? issues.length, "no_issues")}</div>`;
+  }
+
+  /** Load the open items of `repo` (once, unless `refresh`), then redraw its details if still unfolded. */
+  async _loadRepoItems(repo, refresh = false) {
+    if (!this._hass || (!refresh && this._repoItems.has(repo))) return;
+    // Only the latest request of a repository is kept: an older answer arriving last (a Refresh while loading) is dropped
+    const seq = (this._repoItemsSeq = (this._repoItemsSeq || 0) + 1);
+    this._repoItems.set(repo, { busy: true, seq });
+    let data;
+    try {
+      data = await this._hass.callWS({ type: "github_card/repo_items", repo, refresh });
+    } catch (err) {
+      data = { error: err?.message || String(err) };
+    }
+    if (this._repoItems.get(repo)?.seq !== seq) return;
+    this._repoItems.set(repo, data);
+    if (this._ownedOpen === repo) this._renderOwned();
   }
 
   _ownedRowHtml(r) {
@@ -1569,18 +1722,48 @@ export class GitHubPanel extends HTMLElement {
       .join("");
     const link = `<a class="link" href="https://github.com/${esc(r.name)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t("open_github"))}" aria-label="${esc(this._t("open_github"))}">${githubPanelIcon("open")}</a>`;
     const details = esc(this._t("details"));
+    // Your repositories are followed (or no longer) from here; stopping asks first, as in Repositories
+    const followed = Boolean(this._overview?.followed?.includes(r.name));
+    const disabled = this._busy || !this._overview?.configured ? " disabled" : "";
+    if (this._ownedConfirm === r.name)
+      return `<div class="row confirm"><div class="note">${esc(this._t("confirm_unfollow", { repo: r.name }))}</div>
+          <div class="b"><button class="act quiet" data-action="owned-cancel">${esc(this._t("cancel"))}</button>
+          <button class="act bad" data-action="owned-unfollow-confirmed" data-repo="${esc(r.name)}"${disabled}>${esc(this._t("unfollow"))}</button></div></div>`;
+    const follow = followed
+      ? `<button class="act quiet" data-action="owned-unfollow" data-repo="${esc(r.name)}"${disabled}>${esc(this._t("unfollow"))}</button>`
+      : `<button class="act" data-action="owned-follow" data-repo="${esc(r.name)}"${disabled}>${githubPanelIcon("plus")}${esc(this._t("follow"))}</button>`;
     return `<div class="row${open ? " open" : ""}${r.archived ? " dim" : ""}">
         <button class="chev" data-action="owned-expand" data-repo="${esc(r.name)}" aria-expanded="${open}" title="${details}" aria-label="${details}">${githubPanelIcon("chevron")}</button>
         <span class="ic${r.archived ? "" : " acc"}">${githubPanelIcon("code")}</span>
         <button class="who fold" data-action="owned-expand" data-repo="${esc(r.name)}" aria-expanded="${open}" title="${esc(r.description || this._t("details"))}">${this._repoWho(r.name)}</button>
-        ${flags}<span class="info">${this._countsHtml((key) => this._ownedValue(r, key))}</span>${link}</div>
+        ${flags}<span class="info">${this._countsHtml((key) => this._ownedValue(r, key))}</span>${link}${follow}</div>
       ${open ? `<div class="detail" data-repo="${esc(r.name)}">${this._ownedDetailHtml(r)}</div>` : ""}`;
+  }
+
+  /** Follow, or stop following after a confirmation, one of my repositories (one reload of the GitHub integration). */
+  async _ownedFollowAction(action, repo) {
+    if (action === "owned-follow") return this._follow([repo], []);
+    if (action === "owned-unfollow") this._ownedConfirm = repo;
+    if (action === "owned-cancel") this._ownedConfirm = null;
+    if (action === "owned-unfollow-confirmed") {
+      this._ownedConfirm = null;
+      return this._follow([], [repo]);
+    }
+    this._renderOwned();
   }
 
   _renderOwned() {
     const host = this.shadowRoot?.getElementById?.("owned");
     if (!host) return;
+    // A redraw that does not come from typing (an unfolded repository's items, a background fetch) keeps the
+    // search field's focus and caret: githubPanelKeepView leaves search fields alone
+    const search = host.querySelector?.("input[data-owned-search]");
+    const typing = search && host.getRootNode?.()?.activeElement === search ? [search.selectionStart, search.selectionEnd] : null;
     githubPanelKeepView(host, () => this._drawOwned(host));
+    if (!typing) return;
+    const again = host.querySelector?.("input[data-owned-search]");
+    again?.focus?.({ preventScroll: true });
+    again?.setSelectionRange?.(...typing);
   }
 
   _drawOwned(host) {
@@ -1611,15 +1794,16 @@ export class GitHubPanel extends HTMLElement {
           <div class="seg" role="group" aria-label="${esc(this._t("sort_label"))}">${sorts}</div></div>
         <div class="rows">${rows.length ? rows.map((r) => this._ownedRowHtml(r)).join("") : `<div class="note">${esc(this._t("empty"))}</div>`}</div>
       </div>`;
-    host.querySelector("[data-action=owned-refresh]")?.addEventListener("click", () => this._loadOwned(true));
+    host.querySelector("[data-action=owned-refresh]")?.addEventListener("click", () => {
+      // The open items of the other repositories are asked again when they are unfolded next
+      this._repoItems.clear();
+      this._loadOwned(true);
+      if (this._ownedOpen) this._loadRepoItems(this._ownedOpen, true);
+    });
     const search = host.querySelector("input[data-owned-search]");
     search?.addEventListener("input", () => {
       this._ownedQuery = search.value;
-      const at = search.selectionStart;
       this._renderOwned();
-      const again = host.querySelector("input[data-owned-search]");
-      again?.focus({ preventScroll: true });
-      again?.setSelectionRange(at, at);
     });
     for (const button of host.querySelectorAll("[data-owned-sort]"))
       button.addEventListener("click", () => {
@@ -1631,10 +1815,13 @@ export class GitHubPanel extends HTMLElement {
         }
         this._renderOwned();
       });
+    for (const button of host.querySelectorAll("[data-action^=owned-]:not([data-action=owned-expand]):not([data-action=owned-refresh])"))
+      button.addEventListener("click", () => this._ownedFollowAction(button.dataset.action, button.dataset.repo));
     for (const button of host.querySelectorAll("[data-action=owned-expand]"))
       button.addEventListener("click", () => {
         // One repository unfolded at a time; its name again folds it
         this._ownedOpen = this._ownedOpen === button.dataset.repo ? null : button.dataset.repo;
+        if (this._ownedOpen) this._loadRepoItems(this._ownedOpen);
         this._renderOwned();
       });
   }
@@ -1822,9 +2009,7 @@ export class GitHubPanel extends HTMLElement {
       // An older integration, or the connection gone: no tab (it comes back with the next load)
       this._gh = { installed: false, authenticated: false, login: null, error: null };
     }
-    const button = this.shadowRoot?.getElementById?.("tabbtn-create");
-    if (button) button.hidden = !this._gh.authenticated;
-    if (this._tab === "create" && !this._gh.authenticated) this._goTab("repos");
+    this._syncTabs();
     this._renderCreate();
     this._renderSettings();
     this._renderBranches();
@@ -2075,6 +2260,26 @@ export class GitHubPanel extends HTMLElement {
     return `<div class="sethead">${this._banner("cog", this._t("settings"), { tone: changed ? "warn" : "good", text: this._t(changed ? "unsaved" : "up_to_date") }, patterns, "#7a8594")}</div>`;
   }
 
+  /** Settings of My repositories: the background fetch interval (Off by default) and its notifications. */
+  _ownedSettingsHtml(toggle) {
+    const esc = githubPanelEsc;
+    const minutes = Number(this._value("owned_refresh_minutes") ?? 0);
+    const presets = [0, 15, 60, 360];
+    const other = this._ownedOther || !presets.includes(minutes);
+    const label = (m) => (m === 0 ? this._t("off") : m < 60 ? `${m} min` : `${m / 60} h`);
+    const seg = presets.map((m) => `<button data-owned-refresh="${m}" aria-pressed="${!other && m === minutes}">${esc(label(m))}</button>`).join("");
+    const field = other
+      ? `<label class="field" title="${esc(this._t("s_owned_refresh"))}"><input type="number" inputmode="numeric" data-key="owned_refresh_minutes" aria-label="${esc(this._t("s_owned_refresh"))}" min="0" max="${GITHUB_PANEL_MAX_REFRESH}" step="1" value="${esc(String(minutes))}"></label>`
+      : "";
+    return `<div class="card list">
+        <div class="lhead"><h2 class="lname">${esc(this._t("owned"))}</h2></div>
+        <div class="interval"><span class="ctl-l">${esc(this._t("s_owned_refresh"))}</span>
+          <div class="seg" role="group" aria-label="${esc(this._t("s_owned_refresh"))}">${seg}<button data-owned-refresh="other" aria-pressed="${other}">${esc(this._t("other"))}</button></div>
+          ${field}<small class="note">${esc(this._t("s_owned_refresh_hint"))}</small></div>
+        <div class="rows${minutes ? "" : " off"}">${toggle("owned_notify_issues", "s_notify_issues", "s_owned_notify_hint", !minutes)}${toggle("owned_notify_pulls", "s_notify_pulls", "", !minutes)}${toggle("owned_notify_releases", "s_notify_releases", "", !minutes)}</div>
+      </div>`;
+  }
+
   _renderSettings() {
     const host = this.shadowRoot.getElementById?.("settings");
     if (!host) return;
@@ -2083,8 +2288,8 @@ export class GitHubPanel extends HTMLElement {
       host.innerHTML = `<div class="card top">${this._banner("cog", this._t("settings"), null, this._t("loading"), "#7a8594")}</div>`;
       return;
     }
-    const toggle = (key, label, hint) => `<label class="row toggle"><div class="who"><span class="n">${esc(this._t(label))}</span>${hint ? `<small>${esc(this._t(hint))}</small>` : ""}</div>
-        <input type="checkbox" class="sw" role="switch" data-key="${key}"${this._value(key) ? " checked" : ""}></label>`;
+    const toggle = (key, label, hint, off = false) => `<label class="row toggle"><div class="who"><span class="n">${esc(this._t(label))}</span>${hint ? `<small>${esc(this._t(hint))}</small>` : ""}</div>
+        <input type="checkbox" class="sw" role="switch" data-key="${key}"${this._value(key) ? " checked" : ""}${off ? " disabled" : ""}></label>`;
     const minutes = Number(this._value("refresh_minutes") ?? 15);
     const presets = [5, 15, 30, 60];
     const other = this._refreshOther || !presets.includes(minutes);
@@ -2099,7 +2304,7 @@ export class GitHubPanel extends HTMLElement {
         <label class="ctl"><span>${esc(this._t("s_patterns"))}</span>
           <div class="field"><input type="text" data-key="filter" value="${esc(this._value("filter"))}" placeholder="juju35/ha-*" spellcheck="false"></div>
           <small>${esc(this._t("s_filter_hint"))}</small></label>
-        <div class="rows">${toggle("include_starred", "s_starred", "s_starred_hint")}${toggle("ignore_archived", "s_archived", "s_archived_hint")}</div>
+        <div class="rows">${toggle("suggest_starred", "s_starred", "s_starred_hint")}${toggle("ignore_archived", "s_archived", "s_archived_hint")}</div>
       </div>
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("s_group_notify"))}</h2></div>
@@ -2113,6 +2318,7 @@ export class GitHubPanel extends HTMLElement {
           <small class="note">${esc(this._t("s_refresh_hint"))}</small>
         </div>
       </div>
+      ${this._ownedSettingsHtml(toggle)}
       ${this._ghSettingsHtml()}
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("s_group_branches"))}</h2></div>
@@ -2162,6 +2368,16 @@ export class GitHubPanel extends HTMLElement {
         }
         this._renderSettings();
       });
+    for (const button of host.querySelectorAll("[data-owned-refresh]"))
+      button.addEventListener("click", () => {
+        if (button.dataset.ownedRefresh === "other") this._ownedOther = true;
+        else {
+          this._ownedOther = false;
+          this._draft.owned_refresh_minutes = Number(button.dataset.ownedRefresh);
+          this._saved = false;
+        }
+        this._renderSettings();
+      });
     for (const button of host.querySelectorAll("[data-repo-visibility]"))
       button.addEventListener("click", () => {
         this._draft.repo_visibility = button.dataset.repoVisibility;
@@ -2187,6 +2403,7 @@ export class GitHubPanel extends HTMLElement {
     host.querySelector("[data-action=revert]")?.addEventListener("click", () => {
       this._draft = {};
       this._refreshOther = false;
+      this._ownedOther = false;
       this._renderSettings();
     });
   }
@@ -2198,6 +2415,10 @@ export class GitHubPanel extends HTMLElement {
       draft.refresh_minutes = Number.isFinite(n)
         ? Math.min(GITHUB_PANEL_MAX_REFRESH, Math.max(GITHUB_PANEL_MIN_REFRESH, n))
         : this._settings.refresh_minutes;
+    }
+    if ("owned_refresh_minutes" in draft) {
+      const n = Math.round(Number(draft.owned_refresh_minutes));
+      draft.owned_refresh_minutes = Number.isFinite(n) ? Math.min(GITHUB_PANEL_MAX_REFRESH, Math.max(0, n)) : this._settings.owned_refresh_minutes;
     }
     if ("branch_age_days" in draft) {
       const n = Math.round(Number(draft.branch_age_days));

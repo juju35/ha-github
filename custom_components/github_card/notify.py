@@ -236,14 +236,22 @@ class NewItemNotifier:
         entry = er.async_get(self._hass).async_get(entity_id)
         device = dr.async_get(self._hass).async_get(entry.device_id) if entry and entry.device_id else None
         repo = device.name if device and device.name else entity_id
-        lang = message_language(self._hass.config.language)
-        title = MESSAGES[lang][kind].format(repo=repo)
-        url = state.attributes.get("url")
-        persistent_notification.async_create(
-            self._hass,
-            f"[{_md_text(text)}]({_md_url(url)})"
-            if isinstance(url, str) and url.startswith("https://")
-            else _md_text(text),
-            title=title,
-            notification_id=f"{DOMAIN}_{kind}_{repo}",
-        )
+        async_notify(self._hass, kind, repo, text, state.attributes.get("url"))
+
+
+@callback
+def async_notify(hass: HomeAssistant, kind: str, repo: str, text: str, url: Any) -> None:
+    """The persistent notification of a new issue / pull request / release (``kind``, a key of ``KINDS``) of ``repo``.
+
+    One per repository and kind: a newer one replaces it (and the same item seen by the followed repositories'
+    sensors and by My repositories' background fetch shows once).
+    """
+    title = MESSAGES[message_language(hass.config.language)][kind].format(repo=repo)
+    persistent_notification.async_create(
+        hass,
+        f"[{_md_text(text)}]({_md_url(url)})"
+        if isinstance(url, str) and url.startswith("https://")
+        else _md_text(text),
+        title=title,
+        notification_id=f"{DOMAIN}_{kind}_{repo}",
+    )

@@ -64,12 +64,16 @@ async def test_config_flow_single_entry(hass):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["options"] == {
         "filter": "",
-        "include_starred": False,
+        "suggest_starred": True,
         "ignore_archived": False,
         "notify_issues": False,
         "notify_pulls": False,
         "notify_releases": False,
         "refresh_minutes": 15,
+        "owned_refresh_minutes": 0,
+        "owned_notify_issues": False,
+        "owned_notify_pulls": False,
+        "owned_notify_releases": False,
         "hide_toolbar": "off",
         "branch_age_days": 1,
         **REPO_DEFAULTS,
@@ -124,44 +128,47 @@ async def test_repositories_without_github(hass, entry, hass_ws_client):
     assert msg["result"]["configured"] is False
 
 
-async def test_repositories_own_then_starred_then_filter(hass, entry, github, hass_ws_client):
+async def test_repositories_suggest_other_accounts_only(hass, entry, github, hass_ws_client):
+    """Repositories suggests the starred repositories of other accounts (yours are in My repositories)."""
     await _setup(hass, entry)
     github.mock_state(hass, ConfigEntryState.LOADED)
-    offered = [n for n in OWN + STARRED if n != "juju35/ha-parcel"]
+    starred = [*STARRED, "esphome/esphome", "esphome/archived-thing"]
+    offered = [n for n in OWN + starred if n != "juju35/ha-parcel"]
     with patch("custom_components.github_card.repositories.async_offered", return_value=offered):
         msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/repositories"})
         r = msg["result"]
         assert r["login"] == "juju35"
+        # A followed repository of yours stays listed as followed; yours are never suggested
         assert r["followed"] == ["juju35/ha-parcel"]
-        assert r["offered"] == ["juju35/aaos-parcel", "juju35/ha-weather-card"]
+        assert r["offered"] == ["esphome/archived-thing", "esphome/esphome", "home-assistant/core"]
         assert r["offered_error"] is False
 
         msg = await _ws(
-            hass,
-            hass_ws_client,
-            {
-                "type": f"{DOMAIN}/update_settings",
-                "include_starred": True,
-                "filter": " juju35/ha-* ,, home-assistant/* ",
-            },
+            hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings", "filter": " esphome/* ,, home-assistant/* "}
         )
-        assert msg["result"]["settings"]["filter"] == "juju35/ha-*, home-assistant/*"
-        assert entry.options["include_starred"] is True
+        assert msg["result"]["settings"]["filter"] == "esphome/*, home-assistant/*"
+        msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings", "filter": "esphome/*"})
         msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/repositories"})
-        assert msg["result"]["offered"] == ["home-assistant/core", "juju35/ha-weather-card"]
+        assert msg["result"]["offered"] == ["esphome/archived-thing", "esphome/esphome"]
 
-        # Archived repositories ignored: hidden from the offered ones, the followed ones still listed
-        archived = AsyncMock(return_value={"home-assistant/core"})
+        # Archived repositories ignored: hidden from the suggested ones, the followed ones still listed
+        archived = AsyncMock(return_value={"esphome/archived-thing"})
         with patch("custom_components.github_card.repositories.async_archived", archived):
-            msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings", "ignore_archived": True})
+            await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings", "ignore_archived": True})
             assert entry.options["ignore_archived"] is True
             msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/repositories"})
-            assert msg["result"]["offered"] == ["juju35/ha-weather-card"]
+            assert msg["result"]["offered"] == ["esphome/esphome"]
             assert msg["result"]["followed"] == ["juju35/ha-parcel"]
             # GitHub could not say: nothing hidden
             archived.return_value = None
             msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/repositories"})
-            assert msg["result"]["offered"] == ["home-assistant/core", "juju35/ha-weather-card"]
+            assert msg["result"]["offered"] == ["esphome/archived-thing", "esphome/esphome"]
+
+        # Starred repositories not suggested: only the add field remains
+        msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings", "suggest_starred": False})
+        assert entry.options["suggest_starred"] is False
+        msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/repositories"})
+        assert msg["result"]["offered"] == []
 
 
 async def test_hide_toolbar_setting(hass, entry, hass_ws_client):

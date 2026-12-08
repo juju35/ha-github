@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.22.0 - 2026-12-08
+
+### Features
+
+- My repositories: an unfolded repository lists its open pull requests and issues (review state, labels, comments, age), followed or not — at most 50 of each, with a link to the rest on GitHub. Loaded when it unfolds (`github_card/repo_items`, cached 5 minutes per repository); Refresh asks GitHub again
+- My repositories in the background: **Settings → My repositories → Background fetch** (Off by default, 15 min, 1 h, 6 h or any number of minutes) fetches them on that interval; the panel shows that result and updates when a fetch lands (`github_card/subscribe_owned`)
+- Notifications for My repositories: a Home Assistant notification for each new issue, pull request or release of any of your repositories, followed or not (three switches, off by default; needs the background fetch — the first fetch after a start only takes note)
+- Panel: the Issues and Pull requests tabs are hidden while no repository is followed (an address to them opens Repositories)
+- Repositories is now for the repositories of **other accounts**: your starred ones are suggested, and **Add a repository** follows any other one by its name or GitHub address, checked on GitHub first (`github_card/add_repository`). Your own repositories are followed (or no longer) from **My repositories**, and no longer suggested in Repositories
+- Settings: **Suggested repositories** — **Suggest starred repositories** (on by default; replaces *Include starred repositories*), name patterns and archived repositories now apply to the suggestions of other accounts
+- My repositories: the notification switches are locked while the background fetch is off
+
+### Fixes
+
+- My repositories: the search field keeps its focus when the list is redrawn by a background fetch or a repository's items arriving
+- My repositories: an older answer for a repository's items, arriving after a newer one (Refresh while loading), no longer replaces it
+- A background fetch turned off right after being turned on no longer runs once
+
 ## 2.21.0 - 2026-12-08
 
 ### Features

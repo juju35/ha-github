@@ -111,3 +111,51 @@ async def test_offered_cached_shares_one_flow(hass):
         gate.set()
         assert await both == [["a/b"], ["a/b"]]
     assert len(calls) == 1
+
+
+def test_parse_repository_names_and_addresses():
+    from custom_components.github_card.repositories import parse_repository
+
+    assert parse_repository("home-assistant/core") == "home-assistant/core"
+    assert parse_repository(" https://github.com/esphome/esphome ") == "esphome/esphome"
+    assert parse_repository("https://github.com/esphome/esphome.git") == "esphome/esphome"
+    assert parse_repository("https://github.com/esphome/esphome/pull/12?x=1") == "esphome/esphome"
+    for bad in ("", "core", "a/b/c d", "https://gitlab.com/a/b", "-x/y", "a/..", "<script>/x"):
+        assert parse_repository(bad) is None, bad
+
+
+async def test_add_repository_checked_on_github_then_followed(hass, aioclient_mock):
+    from custom_components.github_card import repositories as repos
+
+    assert (await repos.async_add_repository(hass, "nope"))["error"] == "invalid"
+    assert (await repos.async_add_repository(hass, "esphome/esphome"))["error"] == "github_not_configured"
+    gh = MockConfigEntry(
+        domain="github",
+        data={"access_token": "tok"},
+        subentries_data=[
+            {
+                "data": {"repository": "home-assistant/core"},
+                "subentry_type": "repository",
+                "title": "c",
+                "unique_id": "c",
+            }
+        ],
+    )
+    gh.add_to_hass(hass)
+    aioclient_mock.get(f"{repos.API_URL}/repos/esphome/esphome", json={"full_name": "esphome/esphome"})
+    aioclient_mock.get(f"{repos.API_URL}/repos/esphome/gone", status=404)
+    aioclient_mock.get(f"{repos.API_URL}/repos/HOME-ASSISTANT/core", json={"full_name": "home-assistant/core"})
+    applied = MagicMock()
+
+    async def _apply(hass, add=(), remove=(), verified=()):
+        applied(list(add), list(verified))
+        return {"added": list(add), "removed": [], "skipped": []}
+
+    with patch.object(repos, "async_apply", _apply):
+        # Its canonical name, followed without being offered by the GitHub integration
+        result = await repos.async_add_repository(hass, "https://github.com/esphome/esphome/issues")
+        assert result["ok"] and result["repo"] == "esphome/esphome" and result["added"] == ["esphome/esphome"]
+        applied.assert_called_once_with(["esphome/esphome"], ["esphome/esphome"])
+        assert (await repos.async_add_repository(hass, "esphome/gone"))["error"] == "not_found"
+        assert (await repos.async_add_repository(hass, "HOME-ASSISTANT/core"))["error"] == "already"
+    assert applied.call_count == 1

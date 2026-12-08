@@ -19,6 +19,7 @@ from .const import BADGE_URL, CARD_URL, DEFAULTS, DOMAIN, LEGACY_CARD_PATH, PANE
 from .items import ItemsPoller
 from .legacy_dashboard import async_check_legacy_dashboard
 from .notify import NewItemNotifier
+from .owned import OwnedPoller
 from .panel import async_register_panel
 from .services import async_register_services
 
@@ -74,8 +75,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})["poller"] = poller
     entry.async_on_unload(poller.async_start())
 
+    # My repositories in the background, when an interval is set (and their new issues / pull requests / releases)
+    owned_poller = OwnedPoller(hass, lambda: {**DEFAULTS, **entry.options})
+    hass.data[DOMAIN]["owned_poller"] = owned_poller
+    entry.async_on_unload(owned_poller.async_start())
+
     def _forget_poller() -> None:
         hass.data.get(DOMAIN, {}).pop("poller", None)
+        hass.data.get(DOMAIN, {}).pop("owned_poller", None)
 
     entry.async_on_unload(_forget_poller)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
@@ -83,9 +90,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Re-arm the background poller when the refresh interval changes."""
-    if poller := hass.data.get(DOMAIN, {}).get("poller"):
-        poller.async_reschedule()
+    """Re-arm the background pollers when a refresh interval changes."""
+    for key in ("poller", "owned_poller"):
+        if poller := hass.data.get(DOMAIN, {}).get(key):
+            poller.async_reschedule()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

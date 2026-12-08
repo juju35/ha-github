@@ -14,24 +14,28 @@ from __future__ import annotations
 import asyncio
 import fnmatch
 import logging
+import re
 import time
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
+import aiohttp
 from homeassistant.config_entries import SOURCE_USER, ConfigEntry, ConfigEntryState, ConfigSubentry
+from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .archived import async_archived
 from .const import (
     CONF_FILTER,
     CONF_IGNORE_ARCHIVED,
-    CONF_INCLUDE_STARRED,
     CONF_REPOSITORY,
+    CONF_SUGGEST_STARRED,
     DEFAULTS,
     DOMAIN,
     GITHUB_DOMAIN,
@@ -211,8 +215,9 @@ class Overview:
 
 
 async def async_overview(hass: HomeAssistant, options: dict[str, Any]) -> Overview:
-    """Followed repositories, and the ones offered that pass the settings (own only, unless starred are included;
-    name patterns; not archived, if chosen). The followed ones are always listed, whatever the settings."""
+    """Followed repositories, and the repositories of other accounts suggested to follow: the starred ones the
+    GitHub integration offers (if chosen), passing the name patterns and not archived (if chosen). The followed ones
+    are always listed, whatever the settings; your own repositories are not suggested (My repositories)."""
     entry = github_entry(hass)
     if entry is None:
         return Overview(configured=False)
@@ -220,8 +225,9 @@ async def async_overview(hass: HomeAssistant, options: dict[str, Any]) -> Overvi
     owner = login(hass, entry)
     offered = await async_offered_cached(hass, entry) if entry.state is ConfigEntryState.LOADED else None
     names = []
-    for name in offered or []:
-        if not settings[CONF_INCLUDE_STARRED] and owner and name.split("/")[0].lower() != owner.lower():
+    for name in offered or [] if settings[CONF_SUGGEST_STARRED] else []:
+        # Other accounts' repositories only: your own are listed (and followed) in My repositories
+        if owner and name.split("/")[0].casefold() == owner.casefold():
             continue
         if matches(name, settings[CONF_FILTER]):
             names.append(name)
@@ -241,8 +247,11 @@ async def async_overview(hass: HomeAssistant, options: dict[str, Any]) -> Overvi
     )
 
 
-async def async_apply(hass: HomeAssistant, add: Iterable[str] = (), remove: Iterable[str] = ()) -> dict[str, list[str]]:
-    """Follow the repositories of `add` the integration offers, stop following those of `remove`.
+async def async_apply(
+    hass: HomeAssistant, add: Iterable[str] = (), remove: Iterable[str] = (), verified: Iterable[str] = ()
+) -> dict[str, list[str]]:
+    """Follow the repositories of `add` the integration offers (or checked on GitHub: `verified`), stop following
+    those of `remove`.
 
     One reload of the GitHub entry for the whole change. Returns what was done, and what was skipped:
     a name the integration does not offer (nor already follows), or one it does not follow.
@@ -254,11 +263,15 @@ async def async_apply(hass: HomeAssistant, add: Iterable[str] = (), remove: Iter
     add = [n for n in dict.fromkeys(add) if n not in current]
     remove_ids = {n: current[n] for n in dict.fromkeys(remove) if n in current}
     skipped = [n for n in remove if n not in current]
-    if add:
+    checked = {n.casefold(): n for n in verified}
+    if add and not all(n.casefold() in checked for n in add):
         offered = await async_offered(hass, entry)
         if offered is None:
             raise ValueError("offered_unavailable")
-        allowed = {n.casefold(): n for n in offered}
+        allowed = {n.casefold(): n for n in offered} | checked
+    else:
+        allowed = checked
+    if add:
         skipped += [n for n in add if n.casefold() not in allowed]
         add = [allowed[n.casefold()] for n in add if n.casefold() in allowed]
     if not add and not remove_ids:
@@ -285,3 +298,57 @@ async def async_apply(hass: HomeAssistant, add: Iterable[str] = (), remove: Iter
         if loaded:
             await hass.config_entries.async_setup(entry.entry_id)
     return {"added": add, "removed": list(remove_ids), "skipped": skipped}
+
+
+# A repository of another account, added by its name or address: checked on GitHub with the GitHub integration's
+# token (it exists and the token can read it), then followed under its canonical name.
+_OWNER = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})"
+_REPO = r"[A-Za-z0-9_.-]{1,100}?"
+# owner/name alone, or a github.com address whose path starts with owner/name
+REPO_NAME = re.compile(rf"^({_OWNER})/({_REPO})(?:\.git)?$")
+REPO_URL = re.compile(rf"^https?://(?:www\.)?github\.com/({_OWNER})/({_REPO})(?:\.git)?(?:[/?#].*)?$")
+API_URL = "https://api.github.com"
+
+
+def parse_repository(text: str) -> str | None:
+    """owner/name from ``owner/name`` or a GitHub address (``https://github.com/owner/name/…``), or None."""
+    text = (text or "").strip()
+    match = REPO_URL.match(text) if text.lower().startswith(("http://", "https://")) else REPO_NAME.match(text)
+    if not match or match.group(2) in (".", ".."):
+        return None
+    return f"{match.group(1)}/{match.group(2)}"
+
+
+async def async_add_repository(hass: HomeAssistant, text: str) -> dict[str, Any]:
+    """Follow a repository given by its name or address, after checking it on GitHub.
+
+    ``{"ok": True, "repo": canonical name, "added": [...], ...}``, or ``{"ok": False, "error": ...}``: ``invalid``
+    (not a repository name), ``not_found`` (absent, or private and not readable with the token), ``already``
+    (followed already), ``github_not_configured``, ``no_token`` or an HTTP / connection error.
+    """
+    name = parse_repository(text)
+    if name is None:
+        return {"ok": False, "error": "invalid"}
+    entry = github_entry(hass)
+    if entry is None:
+        return {"ok": False, "error": "github_not_configured"}
+    token = entry.data.get(CONF_ACCESS_TOKEN)
+    if not token:
+        return {"ok": False, "error": "no_token"}
+    try:
+        async with async_get_clientsession(hass).get(
+            f"{API_URL}/repos/{name}",
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+            timeout=aiohttp.ClientTimeout(total=20),
+        ) as resp:
+            if resp.status == 404:
+                return {"ok": False, "error": "not_found"}
+            if resp.status >= 400:
+                return {"ok": False, "error": f"http_{resp.status}"}
+            full = (await resp.json()).get("full_name") or name
+    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+        return {"ok": False, "error": type(err).__name__}
+    if full.casefold() in {n.casefold() for n in followed(entry)}:
+        return {"ok": False, "error": "already", "repo": full}
+    result = await async_apply(hass, add=[full], verified=[full])
+    return {"ok": True, "repo": full, **result}

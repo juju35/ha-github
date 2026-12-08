@@ -165,16 +165,17 @@ async def async_cached_viewer(
     refresh: bool,
     build: Callable[[list[dict[str, Any]], float], Any],
     failed: Callable[[str], Any],
+    max_age: float = CACHE_SECONDS,
 ) -> Any:
-    """The result kept under ``key`` unless stale or ``refresh``; else the pages of ``query`` made into a result by
-    ``build(pages, now)`` and kept, or ``failed(error)`` (not kept)."""
+    """The result kept under ``key`` unless older than ``max_age`` seconds or ``refresh``; else the pages of
+    ``query`` made into a result by ``build(pages, now)`` and kept, or ``failed(error)`` (not kept)."""
     token, error = _token(hass)
     if error:
         return failed(error)
     cache = hass.data.setdefault(DOMAIN, {})
     cached = cache.get(key)
     now = time.time()
-    if not refresh and cached and cached.fetched_at and now - cached.fetched_at < CACHE_SECONDS:
+    if not refresh and cached and cached.fetched_at and now - cached.fetched_at < max_age:
         return cached
     pages, error = await async_viewer_pages(hass, token, query)
     if error:
