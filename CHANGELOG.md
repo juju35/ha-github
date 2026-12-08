@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.24.0 - 2026-12-08
+
+### Features
+
+- My repositories: a **To handle** card under the head lists the latest open pull requests and issues of all your repositories, followed or not (up to 10, newest first; your own pull requests left out, they are in My pull requests), from one GitHub search (`github_card/owned_todo`, cached 5 minutes, refreshed by Refresh and by the background fetch)
+- **Copy the links** on the To handle cards of Repositories and My repositories: the links of the listed items, one per line
+
 ## 2.23.0 - 2026-12-08
 
 ### Features

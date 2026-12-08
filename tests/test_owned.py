@@ -212,6 +212,7 @@ async def test_owned_poller_notifies_what_is_new(hass, github, aioclient_mock: A
     with (
         patch.object(mod, "async_owned", side_effect=answers),
         patch.object(mod, "async_notify") as notify,
+        patch.object(mod, "async_owned_todo"),
     ):
         await poller._fetch()  # the first fetch only takes note
         assert notify.call_count == 0
@@ -278,3 +279,60 @@ async def test_turned_off_before_the_first_fetch_runs(hass):
     poller.async_reschedule()
     assert poller._soon is None and poller._unsub is None
     stop()
+
+
+def test_todo_query_and_parse_leave_out_my_pull_requests():
+    from custom_components.github_card import items
+
+    query = items.build_todo_query("juju35")
+    assert '"user:juju35 is:open archived:false sort:updated-desc"' in query
+    node = {
+        "title": "T",
+        "url": "u",
+        "updatedAt": "2026-12-01T00:00:00Z",
+        "comments": {"totalCount": 0},
+        "labels": {"nodes": []},
+    }
+    data = {
+        "viewer": {"login": "juju35"},
+        "search": {
+            "nodes": [
+                {**node, "number": 1, "author": {"login": "octo"}, "repository": {"nameWithOwner": "juju35/a"}},
+                {
+                    **node,
+                    "number": 2,
+                    "author": {"login": "octo"},
+                    "isDraft": False,
+                    "reviewDecision": None,
+                    "repository": {"nameWithOwner": "juju35/a"},
+                },
+                {
+                    **node,
+                    "number": 3,
+                    "author": {"login": "JUJU35"},
+                    "isDraft": False,
+                    "reviewDecision": None,
+                    "repository": {"nameWithOwner": "juju35/b"},
+                },
+                {},
+                None,
+            ]
+        },
+    }
+    issues, pulls = items.parse_todo(data)
+    assert [i["number"] for i in issues] == [1] and issues[0]["repo"] == "juju35/a"
+    assert [p["number"] for p in pulls] == [2]
+
+
+async def test_owned_todo_cached_and_login_from_github(hass, github, aioclient_mock: AiohttpClientMocker):
+    from custom_components.github_card import items
+
+    # No account device: the login is asked from GitHub first, then the search
+    aioclient_mock.post(GRAPHQL_URL, json={"data": {"viewer": {"login": "juju35"}, "search": {"nodes": []}}})
+    result = await items.async_owned_todo(hass)
+    assert result.error is None and result.issues == [] and aioclient_mock.call_count == 2
+    await items.async_owned_todo(hass)
+    assert aioclient_mock.call_count == 2
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(GRAPHQL_URL, status=401)
+    assert (await items.async_owned_todo(hass, refresh=True)).error == "http_401"

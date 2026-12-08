@@ -41,4 +41,5 @@ export default [
   "Fra", "Hentning i baggrunden", "Henter dine repositories i baggrunden med dette interval (Fra: kun når fanen åbnes). Kræves af notifikationerne nedenfor.", "En notifikation for hver ny issue, pull request eller udgivelse i dine repositories, fra hentningen i baggrunden.",
   "Tilføj et repository", "ejer/repository eller GitHub-adresse", "Ikke et repository-navn: ejer/repository eller en github.com-adresse.", "Repository ikke fundet (eller privat og ulæseligt med GitHub-integrationens konto).", "{repo} følges allerede.", "{repo} følges.",
   "Skjul arkiverede repositories", "Arkiverede repositories vises ikke længere under Mine repositories og i totalerne.",
+  "Intet at håndtere i dine repositories",
 ];
