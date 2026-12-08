@@ -73,6 +73,12 @@ def _first(node: dict[str, Any], key: str) -> dict[str, Any] | None:
     return nodes[0] if nodes and nodes[0] else None
 
 
+def _downloads(release: dict[str, Any]) -> int:
+    """Downloads of a release: the sum over its assets."""
+    assets = (release.get("releaseAssets") or {}).get("nodes") or []
+    return sum(int((a or {}).get("downloadCount") or 0) for a in assets)
+
+
 def _numbered(item: dict[str, Any] | None) -> dict[str, Any] | None:
     if not item:
         return None
@@ -93,11 +99,7 @@ def repository(node: dict[str, Any]) -> dict[str, Any]:
         "pulls_count": _total(node, "pullRequests"),
         "merged_pulls_count": _total(node, "merged"),
         "discussions_count": _total(node, "discussions"),
-        "latest_release_downloads": (
-            sum(int((a or {}).get("downloadCount") or 0) for a in (release.get("releaseAssets") or {}).get("nodes") or [])
-            if release
-            else None
-        ),
+        "latest_release_downloads": _downloads(release) if release else None,
     }
     latest: dict[str, dict[str, Any] | None] = {
         "latest_release": (
