@@ -33,6 +33,7 @@ from .const import (
     SIGNAL_ITEMS_UPDATED,
 )
 from .repositories import followed, github_entry
+from .repositories import login as account_login
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -296,6 +297,98 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
     return mine
 
 
+# ── To handle in My repositories ─────────────────────────────────────────────────────────────────────────────
+# The latest open issues and pull requests of all the token user's own repositories, followed or not: one GitHub
+# search (`user:<login> is:open`, most recently updated first), the pull requests the user authored left out (they
+# are in My pull requests). Kept a few minutes; the My repositories background fetch refreshes it too.
+TODO_CACHE = "owned_todo"
+TODO_FIRST = 30
+_LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
+
+
+def build_todo_query(login: str) -> str:
+    """The search of the open issues and pull requests of ``login``'s repositories (a validated login)."""
+    search = f"user:{login} is:open archived:false sort:updated-desc"
+    return (
+        "query { viewer { login } "
+        f"search(query: {json.dumps(search)}, type: ISSUE, first: {TODO_FIRST}) {{ nodes {{ "
+        f"... on Issue {{ {_FIELDS} repository {{ nameWithOwner }} }} "
+        f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision repository {{ nameWithOwner }} }} }} }} }}"
+    )
+
+
+def parse_todo(data: dict[str, Any]) -> tuple[list[dict], list[dict]]:
+    """Issues and pull requests of the search, the viewer's own pull requests left out, most recently updated first."""
+    viewer = ((data.get("viewer") or {}).get("login") or "").casefold()
+    issues, pulls = [], []
+    for node in (data.get("search") or {}).get("nodes") or []:
+        if not node or not node.get("number"):
+            continue
+        repo = (node.get("repository") or {}).get("nameWithOwner") or ""
+        if "isDraft" in node:
+            item = _item(repo, node, True)
+            if not viewer or (item["author"] or "").casefold() != viewer:
+                pulls.append(item)
+        else:
+            issues.append(_item(repo, node, False))
+    return sorted(issues, key=_newest, reverse=True), sorted(pulls, key=_newest, reverse=True)
+
+
+def _token(hass: HomeAssistant) -> tuple[str | None, Items | None]:
+    """The GitHub integration's token, or the Items error saying why there is none."""
+    entry = github_entry(hass)
+    if entry is None:
+        return None, Items(error="github_not_configured")
+    token = entry.data.get(CONF_ACCESS_TOKEN)
+    return (token, None) if token else (None, Items(error="no_token"))
+
+
+def _fresh(cached: Items | None, refresh: bool) -> bool:
+    return bool(not refresh and cached and cached.fetched_at and time.time() - cached.fetched_at < CACHE_SECONDS)
+
+
+async def _answer(hass: HomeAssistant, token: str, query: str) -> dict[str, Any] | Items:
+    """The ``data`` and ``errors`` of one GraphQL query, or the Items error of a failed one."""
+    try:
+        body = await _graphql(async_get_clientsession(hass), token, query)
+    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError) as err:
+        return Items(error=type(err).__name__)
+    return Items(error=body) if isinstance(body, str) else body
+
+
+def _graphql_error(body: dict[str, Any], default: str = "error") -> str:
+    errors = body.get("errors") or []
+    return f"graphql: {(errors[0] or {}).get('message') or 'error'}" if errors else default
+
+
+async def async_owned_todo(hass: HomeAssistant, refresh: bool = False) -> Items:
+    """To handle in My repositories, from the cache unless stale or `refresh`."""
+    token, failed = _token(hass)
+    if failed:
+        return failed
+    cache = hass.data.setdefault(DOMAIN, {})
+    if _fresh(cached := cache.get(TODO_CACHE), refresh):
+        return cached
+    owner = account_login(hass, github_entry(hass))
+    if not owner:
+        # The GitHub integration's account device not there yet: the token's login from GitHub
+        who = await _answer(hass, token, "query { viewer { login } }")
+        if isinstance(who, Items):
+            return who
+        owner = ((who.get("data") or {}).get("viewer") or {}).get("login")
+    if not owner or not _LOGIN.match(owner):
+        return Items(error="no_login")
+    body = await _answer(hass, token, build_todo_query(owner))
+    if isinstance(body, Items):
+        return body
+    data = body.get("data") or {}
+    if not data.get("search"):
+        return Items(error=_graphql_error(body))
+    issues, pulls = parse_todo(data)
+    items = cache[TODO_CACHE] = Items(issues, pulls, {}, time.time())
+    return items
+
+
 # ── The open items of one repository (My repositories tab) ────────────────────────────────────────────────────
 # A repository unfolded in My repositories shows its open issues and pull requests, followed or not: one query
 # for that repository (at most 50 of each, most recently updated first), kept a few minutes per repository. Its own
@@ -307,30 +400,21 @@ async def async_repo_items(hass: HomeAssistant, repo: str, refresh: bool = False
     """The open issues and pull requests of one repository, from the cache unless stale or `refresh`."""
     if not _NAME.match(repo):
         return Items(error="invalid")
-    entry = github_entry(hass)
-    if entry is None:
-        return Items(error="github_not_configured")
-    token = entry.data.get(CONF_ACCESS_TOKEN)
-    if not token:
-        return Items(error="no_token")
+    token, failed = _token(hass)
+    if failed:
+        return failed
     cache = hass.data.setdefault(DOMAIN, {}).setdefault(REPO_CACHE, {})
     key = repo.casefold()
-    cached: Items | None = cache.get(key)
-    now = time.time()
-    if not refresh and cached and cached.fetched_at and now - cached.fetched_at < CACHE_SECONDS:
+    if _fresh(cached := cache.get(key), refresh):
         return cached
-    try:
-        body = await _graphql(async_get_clientsession(hass), token, build_query([repo]))
-    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError) as err:
-        return Items(error=type(err).__name__)
-    if isinstance(body, str):
-        return Items(error=body)
+    body = await _answer(hass, token, build_query([repo]))
+    if isinstance(body, Items):
+        return body
     data = body.get("data") or {}
     if not data.get("r0"):
-        errors = body.get("errors") or []
-        return Items(error=f"graphql: {(errors[0] or {}).get('message') or 'error'}" if errors else "not_found")
+        return Items(error=_graphql_error(body, "not_found"))
     issues, pulls, totals = parse(data)
-    items = cache[key] = Items(issues, pulls, totals, now)
+    items = cache[key] = Items(issues, pulls, totals, time.time())
     return items
 
 

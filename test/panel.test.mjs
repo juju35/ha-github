@@ -824,3 +824,31 @@ test("My repositories: the archived ones hidden when Settings say so", () => {
   assert.deepEqual([...p._ownedRows().map((r) => r.name)], ["juju35/a"]);
   assert.match(p._ownedSettingsHtml((key) => `<i data-key="${key}"></i>`), /data-key="owned_hide_archived"/);
 });
+
+test("My repositories: To handle lists the latest open items of all my repositories, their links copied", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const item = (number, updated, kind) => ({ repo: "juju35/a", number, title: `T${number}`, url: `https://github.com/juju35/a/${kind}/${number}`, updated });
+  p._hass.callWS = async (msg) => {
+    calls.push(msg);
+    return {
+      issues: [item(1, "2026-12-01T00:00:00Z", "issues"), item(3, "2026-12-03T00:00:00Z", "issues")],
+      pulls: [item(2, "2026-12-02T00:00:00Z", "pull")],
+      fetched_at: 1,
+    };
+  };
+  assert.equal(p._ownedHandleHtml(), "");
+  await p._loadOwnedTodo(true);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { type: "github_card/owned_todo", refresh: true });
+  const html = p._ownedHandleHtml();
+  // Newest first, pull requests and issues together, the count and the copy button
+  assert.ok(html.indexOf("T3") < html.indexOf("T2") && html.indexOf("T2") < html.indexOf("T1"));
+  assert.match(html, /À traiter · 3/);
+  assert.match(html, /data-action="copy-owned-handle"/);
+  clipboard.length = 0;
+  await p._copyLinks(p._handleItems(p._ownedTodo, 10).map(([i]) => i), null);
+  assert.equal(clipboard.at(-1), "https://github.com/juju35/a/issues/3\nhttps://github.com/juju35/a/pull/2\nhttps://github.com/juju35/a/issues/1");
+  // Nothing open: the note, no copy button
+  p._ownedTodo = { issues: [], pulls: [], fetched_at: 1 };
+  assert.doesNotMatch(p._ownedHandleHtml(), /copy-owned-handle/);
+});

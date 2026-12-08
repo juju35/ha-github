@@ -41,4 +41,5 @@ export default [
   "Vypnuto", "Načítání na pozadí", "Načítá vaše repozitáře na pozadí v tomto intervalu (Vypnuto: jen při otevření karty). Nutné pro oznámení níže.", "Oznámení o každém novém problému, pull requestu nebo vydání vašich repozitářů, při načítání na pozadí.",
   "Přidat repozitář", "vlastník/repozitář nebo adresa GitHub", "Není to název repozitáře: vlastník/repozitář nebo adresa github.com.", "Repozitář nenalezen (nebo je soukromý a s účtem integrace GitHub nečitelný).", "{repo} se už sleduje.", "{repo} se sleduje.",
   "Skrýt archivované repozitáře", "Archivované repozitáře se nezobrazují v Moje repozitáře ani v součtech.",
+  "Ve vašich repozitářích není co řešit",
 ];

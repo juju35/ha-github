@@ -41,4 +41,5 @@ export default [
   "Av", "Hämtning i bakgrunden", "Hämtar dina repositorier i bakgrunden med detta intervall (Av: bara när fliken öppnas). Krävs för aviseringarna nedan.", "En avisering för varje nytt ärende, pull request eller version i dina repositorier, från hämtningen i bakgrunden.",
   "Lägg till ett repositorium", "ägare/repositorium eller GitHub-adress", "Inte ett repositorienamn: ägare/repositorium eller en github.com-adress.", "Repositoriet hittades inte (eller är privat och oläsbart med GitHub-integrationens konto).", "{repo} följs redan.", "{repo} följs.",
   "Dölj arkiverade repositorier", "Arkiverade repositorier visas inte längre under Mina repositorier och i summorna.",
+  "Inget att hantera i dina repositorier",
 ];

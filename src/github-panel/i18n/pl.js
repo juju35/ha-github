@@ -41,4 +41,5 @@ export default [
   "Wyłączone", "Pobieranie w tle", "Pobiera Twoje repozytoria w tle w tym odstępie (Wyłączone: tylko po otwarciu karty). Potrzebne do powiadomień poniżej.", "Powiadomienie o każdym nowym zgłoszeniu, pull requeście lub wydaniu Twoich repozytoriów, z pobierania w tle.",
   "Dodaj repozytorium", "właściciel/repozytorium lub adres GitHub", "To nie jest nazwa repozytorium: właściciel/repozytorium lub adres github.com.", "Nie znaleziono repozytorium (lub jest prywatne i nieczytelne dla konta integracji GitHub).", "{repo} jest już obserwowane.", "{repo} obserwowane.",
   "Ukryj zarchiwizowane repozytoria", "Zarchiwizowane repozytoria nie pojawiają się w Moje repozytoria ani w sumach.",
+  "Nic do zrobienia w Twoich repozytoriach",
 ];

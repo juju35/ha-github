@@ -1,5 +1,5 @@
 // ── End of the folded top bar ──
-import { GITHUB_PANEL_MAX_BRANCH_AGE, GITHUB_PANEL_MAX_REFRESH, GITHUB_PANEL_MAX_TOPICS, GITHUB_PANEL_MIN_REFRESH, GITHUB_PANEL_OWNED_SORTS, GITHUB_PANEL_PROTECTION_DEFAULTS, GITHUB_PANEL_PROTECTIONS, GITHUB_PANEL_SORTS, GITHUB_PANEL_TABS } from "./core.js";
+import { GITHUB_PANEL_MAX_BRANCH_AGE, GITHUB_PANEL_MAX_REFRESH, GITHUB_PANEL_MAX_TOPICS, GITHUB_PANEL_MIN_REFRESH, GITHUB_PANEL_OWNED_SORTS, GITHUB_PANEL_OWNED_TODO, GITHUB_PANEL_PROTECTION_DEFAULTS, GITHUB_PANEL_PROTECTIONS, GITHUB_PANEL_SORTS, GITHUB_PANEL_TABS } from "./core.js";
 import { GITHUB_PANEL_ICONS, GITHUB_PANEL_LATEST, GITHUB_PANEL_REPO_STATS, GITHUB_PANEL_SCENE, GITHUB_PANEL_STRINGS, GITHUB_PANEL_USER_STATS, githubPanelEsc, githubPanelHideMode, githubPanelIcon, githubPanelKeepView, githubPanelSetHtml } from "./helpers.js";
 import { githubPanelFold } from "./fold.js";
 
@@ -608,6 +608,8 @@ export class GitHubPanel extends HTMLElement {
           if (!owned || (owned.error && this._owned?.repositories?.length)) return;
           this._owned = owned;
           this._renderOwned();
+          // The background fetch refreshed To handle too: read it from the cache
+          this._loadOwnedTodo();
         },
         { type: "github_card/subscribe_owned" },
       )
@@ -1065,22 +1067,39 @@ export class GitHubPanel extends HTMLElement {
   /** To handle: the latest open pull requests and issues of the followed repositories (the Issues and Pull
    * requests tabs hold the full lists); nothing before the items load or without followed repositories. */
   _handleHtml() {
-    const esc = githubPanelEsc;
     const items = this._items;
     if (!items || items.pending || items.error || !this._overview?.followed?.length) return "";
-    const pending = [...(items.pulls || []).map((i) => [i, "pulls"]), ...(items.issues || []).map((i) => [i, "issues"])]
-      .sort((a, b) => String(b[0].updated || "").localeCompare(String(a[0].updated || "")))
-      .slice(0, 6);
+    return this._handleCardHtml(items, 6, "copy-handle", "nothing_to_handle");
+  }
+
+  /** The latest open pull requests and issues of `items` (at most `limit`), newest first, with the button that copies
+   * their links (`action`). */
+  _handleCardHtml(items, limit, action, none) {
+    const esc = githubPanelEsc;
+    const pending = this._handleItems(items, limit);
+    const copy = pending.length
+      ? `<button class="act quiet" data-action="${action}">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>`
+      : "";
     return `<div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("to_handle"))}</h2></div>
-        <div class="rows">${pending.length ? pending.map(([i, kind]) => this._itemHtml(i, kind)).join("") : `<div class="note">${esc(this._t("nothing_to_handle"))}</div>`}</div>
+        <div class="lhead"><h2 class="lname">${esc(this._t("to_handle"))}${pending.length ? ` · ${pending.length}` : ""}</h2><span class="grow"></span>${copy}</div>
+        <div class="rows">${pending.length ? pending.map(([i, kind]) => this._itemHtml(i, kind)).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>
       </div>`;
+  }
+
+  /** `[item, kind]` of the open pull requests and issues of `items`, most recently updated first, at most `limit`. */
+  _handleItems(items, limit) {
+    return [...(items?.pulls || []).map((i) => [i, "pulls"]), ...(items?.issues || []).map((i) => [i, "issues"])]
+      .sort((a, b) => String(b[0].updated || "").localeCompare(String(a[0].updated || "")))
+      .slice(0, limit);
   }
 
   /** Redraw only the To handle card (the items changed): the Repositories tab's search keeps its focus. */
   _renderHandle() {
     const slot = this.shadowRoot?.getElementById?.("handle");
-    githubPanelSetHtml(slot, this._handleHtml());
+    if (!githubPanelSetHtml(slot, this._handleHtml())) return;
+    slot.querySelector("[data-action=copy-handle]")?.addEventListener("click", (ev) =>
+      this._copyLinks(this._handleItems(this._items, 6).map(([i]) => i), ev.currentTarget),
+    );
   }
 
   /** Live counters of a followed repository, from its GitHub sensors: stars, open issues, open pull requests, release. */
@@ -1247,6 +1266,9 @@ export class GitHubPanel extends HTMLElement {
   }
 
   _bindRepos(host) {
+    host.querySelector("[data-action=copy-handle]")?.addEventListener("click", (ev) =>
+      this._copyLinks(this._handleItems(this._items, 6).map(([i]) => i), ev.currentTarget),
+    );
     const add = host.querySelector("form[data-action=add-repo]");
     add?.addEventListener("submit", (ev) => {
       ev.preventDefault();
@@ -1642,6 +1664,7 @@ export class GitHubPanel extends HTMLElement {
   // a few minutes), Refresh asks GitHub again.
   async _loadOwned(refresh = false) {
     if (!this._hass) return;
+    if (!refresh && !this._ownedTodo) this._loadOwnedTodo();
     this._ownedBusy = true;
     this._renderOwned();
     try {
@@ -1651,6 +1674,34 @@ export class GitHubPanel extends HTMLElement {
     }
     this._ownedBusy = false;
     this._renderOwned();
+  }
+
+  /** To handle in My repositories: the latest open pull requests and issues of all my repositories (followed or
+   * not), from one GitHub search; nothing before it loads. */
+  _ownedHandleHtml() {
+    const t = this._ownedTodo;
+    if (!t || t.busy) return "";
+    if (t.error) return `<div class="card list"><div class="note bad" role="status">${githubPanelEsc(this._t("items_error", { error: t.error }))}</div></div>`;
+    return this._handleCardHtml(t, GITHUB_PANEL_OWNED_TODO, "copy-owned-handle", "nothing_to_handle_owned");
+  }
+
+  _bindOwnedHandle(host) {
+    host.querySelector("[data-action=copy-owned-handle]")?.addEventListener("click", (ev) =>
+      this._copyLinks(this._handleItems(this._ownedTodo, GITHUB_PANEL_OWNED_TODO).map(([i]) => i), ev.currentTarget),
+    );
+  }
+
+  /** Load To handle of My repositories (cached by the integration a few minutes; `refresh` asks GitHub again). */
+  async _loadOwnedTodo(refresh = false) {
+    if (!this._hass) return;
+    this._ownedTodo = { ...(this._ownedTodo || {}), busy: !this._ownedTodo?.fetched_at };
+    try {
+      this._ownedTodo = await this._hass.callWS({ type: "github_card/owned_todo", refresh });
+    } catch (err) {
+      this._ownedTodo = { issues: [], pulls: [], error: err?.message || String(err) };
+    }
+    const slot = this.shadowRoot?.getElementById?.("owned-handle");
+    if (slot && githubPanelSetHtml(slot, this._ownedHandleHtml())) this._bindOwnedHandle(slot);
   }
 
   /** My repositories, the archived ones left out when Settings say so (the list, its count and its totals). */
@@ -1801,10 +1852,14 @@ export class GitHubPanel extends HTMLElement {
           <div class="seg" role="group" aria-label="${esc(this._t("sort_label"))}">${sorts}</div></div>
         <div class="rows">${rows.length ? rows.map((r) => this._ownedRowHtml(r)).join("") : `<div class="note">${esc(this._t("empty"))}</div>`}</div>
       </div>`;
+    // To handle, between the head and the list, as in Repositories
+    host.querySelector(".card.top")?.insertAdjacentHTML("afterend", `<div id="owned-handle">${this._ownedHandleHtml()}</div>`);
+    this._bindOwnedHandle(host);
     host.querySelector("[data-action=owned-refresh]")?.addEventListener("click", () => {
       // The open items of the other repositories are asked again when they are unfolded next
       this._repoItems.clear();
       this._loadOwned(true);
+      this._loadOwnedTodo(true);
       if (this._ownedOpen) this._loadRepoItems(this._ownedOpen, true);
     });
     const search = host.querySelector("input[data-owned-search]");

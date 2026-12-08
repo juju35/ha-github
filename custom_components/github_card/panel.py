@@ -19,6 +19,8 @@ Issues and Pull requests (open ones of the followed repositories) and Settings. 
   topics, visibility, protections — the defaults of Settings unless given);
 - ``github_card/owned``: every repository the token's user owns, followed or not, with its counters and latest
   activity (GitHub GraphQL API, cached for 5 minutes; ``refresh`` asks GitHub again);
+- ``github_card/owned_todo``: the latest open issues and pull requests of all your repositories, followed or not
+  (one GitHub search, your own pull requests left out; cached 5 minutes, ``refresh`` asks GitHub again);
 - ``github_card/subscribe_owned``: My repositories pushed after each background fetch (Settings: an interval);
 - ``github_card/repo_items``: the open issues and pull requests of one repository, followed or not (a repository
   unfolded in My repositories; cached for 5 minutes per repository, ``refresh`` asks GitHub again);
@@ -75,7 +77,7 @@ from .const import (
     VERSION,
 )
 from .gh_cli import MAX_DESCRIPTION, MAX_HOMEPAGE, MAX_TOPICS, VISIBILITIES, async_create, async_status
-from .items import async_items, async_mine, async_repo_items, current_items
+from .items import async_items, async_mine, async_owned_todo, async_repo_items, current_items
 from .owned import async_owned, current_owned
 from .repositories import async_add_repository, async_apply, async_overview
 
@@ -109,6 +111,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         _ws_mine,
         _ws_owned,
         _ws_subscribe_owned,
+        _ws_owned_todo,
         _ws_repo_items,
         _ws_branches,
         _ws_delete_branches,
@@ -250,6 +253,16 @@ async def _ws_mine(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
 async def _ws_owned(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     """Every repository of the token's user with its counters and latest activity (the My repositories tab)."""
     connection.send_result(msg["id"], (await async_owned(hass, refresh=msg["refresh"])).as_dict())
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/owned_todo", vol.Optional("refresh", default=False): bool}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_owned_todo(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """To handle in My repositories: the latest open issues and pull requests of all your repositories."""
+    connection.send_result(msg["id"], (await async_owned_todo(hass, refresh=msg["refresh"])).as_dict())
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_owned"})

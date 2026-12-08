@@ -41,4 +41,5 @@ export default [
   "Izslēgts", "Ielāde fonā", "Ielādē jūsu repozitorijus fonā ar šo intervālu (Izslēgts: tikai atverot cilni). Nepieciešams tālāk esošajiem paziņojumiem.", "Paziņojums par katru jaunu problēmu, pull pieprasījumu vai laidienu jūsu repozitorijos, ielādējot fonā.",
   "Pievienot repozitoriju", "īpašnieks/repozitorijs vai GitHub adrese", "Tas nav repozitorija nosaukums: īpašnieks/repozitorijs vai github.com adrese.", "Repozitorijs nav atrasts (vai ir privāts un nav lasāms ar GitHub integrācijas kontu).", "{repo} jau tiek sekots.", "{repo} tiek sekots.",
   "Slēpt arhivētos repozitorijus", "Arhivētie repozitoriji vairs netiek rādīti sadaļā Mani repozitoriji un kopsummās.",
+  "Jūsu repozitorijos nav nekā, kas jāapstrādā",
 ];

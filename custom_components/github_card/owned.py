@@ -29,7 +29,7 @@ from .const import (
     MAX_REFRESH_MINUTES,
     SIGNAL_OWNED_UPDATED,
 )
-from .items import IntervalPoller
+from .items import IntervalPoller, async_owned_todo
 from .notify import async_notify
 
 CACHE = "owned"
@@ -256,6 +256,8 @@ class OwnedPoller(IntervalPoller):
 
     async def _fetch(self) -> None:
         result = await async_owned(self._hass, refresh=True)
+        # To handle follows the same rhythm (the panel reads it from the cache after the signal)
+        await async_owned_todo(self._hass, refresh=True)
         async_dispatcher_send(self._hass, SIGNAL_OWNED_UPDATED)
         if result.error:
             return  # the previous marks stay: nothing is notified twice nor missed after a failed fetch

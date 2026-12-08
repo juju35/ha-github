@@ -56,6 +56,11 @@ const page_html = (theme, width) => `<!doctype html><html><head><meta charset="u
 
 
 // Answers of the panel's commands: the card's three mock repositories followed, starred repositories of other accounts suggested.
+// An open pull request and issue of ha-parcel, in To handle and in its unfolded row (My repositories)
+const PARCEL_PR = { repo: "juju35/ha-parcel", number: 98, title: "Add the carrier logos", url: "https://github.com/juju35/ha-parcel/pull/98", author: "octo-dev",
+  updated: new Date(NOW - 2 * 3600e3).toISOString(), comments: 2, labels: [{ name: "enhancement", color: "a2eeef" }], draft: false, review: "APPROVED" };
+const PARCEL_ISSUE = { repo: "juju35/ha-parcel", number: 101, title: "Support a new carrier", url: "https://github.com/juju35/ha-parcel/issues/101", author: "sample-user",
+  updated: new Date(NOW - 5 * 3600e3).toISOString(), comments: 4, labels: [{ name: "carrier", color: "fbca04" }] };
 const panelMock = {
   "github_card/repositories": {
     configured: true,
@@ -144,15 +149,31 @@ const panelMock = {
     fetched_at: Date.UTC(2026, 10, 27, 9, 0) / 1000,
     error: null,
   },
+  // To handle in My repositories: the latest open items of all my repositories
+  "github_card/owned_todo": {
+    pulls: [
+      PARCEL_PR,
+      { repo: "juju35/ha-iptv", number: 61, title: "Spanish translation", url: "https://github.com/juju35/ha-iptv/pull/61", author: "sample-user",
+        updated: new Date(NOW - 30 * 3600e3).toISOString(), comments: 0, labels: [{ name: "i18n", color: "0e8a16" }], draft: false, review: "REVIEW_REQUIRED" },
+    ],
+    issues: [
+      PARCEL_ISSUE,
+      { repo: "juju35/ha-calendar-card", number: 12, title: "Week view starts on Sunday", url: "https://github.com/juju35/ha-calendar-card/issues/12", author: "another-user",
+        updated: new Date(NOW - 2 * 86400e3).toISOString(), comments: 1, labels: [{ name: "bug", color: "d73a4a" }] },
+      { repo: "juju35/ha-iptv", number: 58, title: "EPG for Stalker portals", url: "https://github.com/juju35/ha-iptv/issues/58", author: "octo-dev",
+        updated: new Date(NOW - 4 * 86400e3).toISOString(), comments: 3, labels: [] },
+    ],
+    totals: {},
+    fetched_at: Date.UTC(2026, 10, 27, 9, 0) / 1000,
+    error: null,
+  },
   // The open items of the repository unfolded in My repositories
   "github_card/repo_items": {
     pulls: [
-      { repo: "juju35/ha-parcel", number: 98, title: "Add the carrier logos", url: "https://github.com/juju35/ha-parcel/pull/98", author: "octo-dev",
-        updated: new Date(NOW - 2 * 3600e3).toISOString(), comments: 2, labels: [{ name: "enhancement", color: "a2eeef" }], draft: false, review: "APPROVED" },
+      PARCEL_PR,
     ],
     issues: [
-      { repo: "juju35/ha-parcel", number: 101, title: "Support a new carrier", url: "https://github.com/juju35/ha-parcel/issues/101", author: "sample-user",
-        updated: new Date(NOW - 5 * 3600e3).toISOString(), comments: 4, labels: [{ name: "carrier", color: "fbca04" }] },
+      PARCEL_ISSUE,
       { repo: "juju35/ha-parcel", number: 95, title: "Delivery date shown in UTC", url: "https://github.com/juju35/ha-parcel/issues/95", author: "another-user",
         updated: new Date(NOW - 3 * 86400e3).toISOString(), comments: 1, labels: [{ name: "bug", color: "d73a4a" }] },
       { repo: "juju35/ha-parcel", number: 88, title: "Group parcels by sender", url: "https://github.com/juju35/ha-parcel/issues/88", author: "octo-dev",
