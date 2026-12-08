@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.21.0 - 2026-12-08
+
+### Features
+
+- Panel: new **My repositories** tab — every repository you own, followed or not (private, forks and archived ones flagged), with the same information as the Repositories tab: counters on each row, the same details unfolded, totals in the head; search, sort by name, last push, stars, open issues or pull requests. Read from the GitHub API (`github_card/owned`, cached 5 minutes)
+
 ## 2.20.5 - 2026-11-29
 
 ### Fixes

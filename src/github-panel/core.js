@@ -2,13 +2,16 @@
  * GitHub panel for Home Assistant (administrators only)
  * https://github.com/juju35/ha-github
  *
- * Seven tabs under the toolbar, as in Smart Comfort and IPTV (text tabs, the active one underlined, the tab in the
+ * Eight tabs under the toolbar, as in Smart Comfort and IPTV (text tabs, the active one underlined, the tab in the
  * address, Settings last):
  * - Repositories: the repositories of your GitHub account (and your starred ones, if chosen), followed or not by the
  *   core GitHub integration; follow or stop following one, the ticked ones or all of them at once (one reload of the GitHub
  *   integration for the whole change), through the github_card/* WebSocket commands. Each followed repository shows
  *   its live counters and unfolds the GitHub Card's details; the head gives the totals (stars, open issues and pull
  *   requests), the GitHub account (followers…) closes the list;
+ * - My repositories: every repository of your GitHub account, followed or not, with the counters and latest activity
+ *   of the Repositories tab, read from the GitHub API (github_card/owned, cached 5 minutes; loaded when the tab opens,
+ *   Refresh asks GitHub again);
  * - Issues and Pull requests: the open ones of the followed repositories, most recently updated first, from the
  *   GitHub API (github_card/items, cached 5 minutes by the integration; Refresh asks GitHub again);
  * - My pull requests: the open pull requests you authored, in any repository (not only the followed ones), from a
@@ -23,9 +26,9 @@
  *   notifications, and the title bar hidden (the tabs and the menu button stay).
  */
 
-export const GITHUB_PANEL_VERSION = "2.20.5";
+export const GITHUB_PANEL_VERSION = "2.21.0";
 // No Activity tab since 2.3.0: the Repositories tab shows the same; /github-config/activity opens Repositories.
-export const GITHUB_PANEL_TABS = ["repos", "issues", "pulls", "mine", "branches", "create", "settings"];
+export const GITHUB_PANEL_TABS = ["repos", "owned", "issues", "pulls", "mine", "branches", "create", "settings"];
 // Upper bound of the minimum age of the Branches tab, in days (kept in step with const.py)
 export const GITHUB_PANEL_MAX_BRANCH_AGE = 3650;
 // Topics of a new repository: at most this many (kept in step with gh_cli.py)
@@ -45,6 +48,8 @@ export const GITHUB_PANEL_MIN_REFRESH = 1;
 export const GITHUB_PANEL_MAX_REFRESH = 1440;
 // Orders of the Repositories tab (see GitHubPanel._rows)
 export const GITHUB_PANEL_SORTS = ["followed", "name", "stars", "issues", "pulls"];
+// Orders of the My repositories tab (see GitHubPanel._ownedRows)
+export const GITHUB_PANEL_OWNED_SORTS = ["name", "pushed", "stars", "issues", "pulls"];
 
 // Translations: one list per language, in the order of KEYS (the tests check the parity).
 export const GITHUB_PANEL_KEYS = [
@@ -100,4 +105,6 @@ export const GITHUB_PANEL_KEYS = [
   "b_default_branch", "b_invalid", "s_group_branches", "s_branch_age", "s_branch_age_hint",
   // Settings: the GitHub CLI on the Home Assistant host
   "s_group_gh", "s_gh_ok", "s_gh_missing", "s_gh_signed_out", "s_gh_hint",
+  // My repositories tab: every repository of the account, its flags, and its order by last push
+  "owned", "o_private", "o_fork", "o_archived", "sort_pushed",
 ];

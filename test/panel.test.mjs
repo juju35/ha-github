@@ -470,7 +470,7 @@ test("New repository: the tab only once gh is signed in; an address to it waits 
   assert.ok(!p._tabShown("create"));
   p._hass.callWS = async () => ({ installed: true, authenticated: true, login: "juju35", error: null });
   await p._loadGh();
-  assert.deepEqual([...p._tabs()], ["repos", "issues", "pulls", "mine", "branches", "create", "settings"]);
+  assert.deepEqual([...p._tabs()], ["repos", "owned", "issues", "pulls", "mine", "branches", "create", "settings"]);
   // An older integration without the command: no tab
   p._hass.callWS = async () => {
     throw new Error("unknown_command");
@@ -624,4 +624,70 @@ test("Branches: only the ticked branches shown are deleted, then leave the list"
   assert.deepEqual([...p._branches.branches.map((b) => b.branch)], ["b", "c"]);
   assert.deepEqual([...p._branchSel].sort(), ["juju35/ha-a\nb", "juju35/ha-c\nc"]);
   assert.equal(p._branchResult.results.filter((r) => !r.ok).length, 1);
+});
+
+test("My repositories: every repository with the Repositories tab's counters, sorted and searched", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const repo = (name, stars, issues, pushed, extra = {}) => ({
+    name,
+    description: "",
+    private: false,
+    fork: false,
+    archived: false,
+    pushed,
+    stats: { stargazers_count: stars, forks_count: 1, subscribers_count: 2, issues_count: issues, pulls_count: 0, merged_pulls_count: 5, discussions_count: 0, latest_release_downloads: null },
+    latest: {},
+    ...extra,
+  });
+  p._owned = {
+    login: "juju35",
+    repositories: [
+      repo("juju35/ha-parcel", 1840, 3, "2026-12-01T00:00:00Z", {
+        latest: {
+          latest_release: { state: "Version <b>1.4</b>", tag: "v1.4.0", url: "https://github.com/juju35/ha-parcel/releases/v1.4.0" },
+          latest_commit: { state: "fix: a\nsecond", sha: "c0ffee42d1b7", url: "javascript:alert(1)" },
+          latest_issue: { state: "Bug", number: 12, url: "https://github.com/juju35/ha-parcel/issues/12" },
+        },
+      }),
+      repo("juju35/ha-zeta", 2, 9, "2026-12-07T00:00:00Z", { private: true, archived: true }),
+      repo("juju35/ha-alpha", 50, 0, "2026-11-01T00:00:00Z", { description: "Weather card" }),
+    ],
+  };
+  const names = () => [...p._ownedRows().map((r) => r.name)];
+  assert.deepEqual(names(), ["juju35/ha-alpha", "juju35/ha-parcel", "juju35/ha-zeta"]);
+  p._ownedSort = "stars";
+  assert.deepEqual(names(), ["juju35/ha-parcel", "juju35/ha-alpha", "juju35/ha-zeta"]);
+  p._ownedSort = "issues";
+  assert.equal(names()[0], "juju35/ha-zeta");
+  p._ownedSort = "pushed";
+  assert.deepEqual(names(), ["juju35/ha-zeta", "juju35/ha-parcel", "juju35/ha-alpha"]);
+  // The search reads the description too
+  p._ownedQuery = "weather";
+  assert.deepEqual(names(), ["juju35/ha-alpha"]);
+  p._ownedQuery = "";
+  // A row: the followed / private / archived flags and the counters of the Repositories tab
+  const [parcel, zeta] = [p._owned.repositories[0], p._owned.repositories[1]];
+  assert.match(p._ownedRowHtml(parcel), /Suivi/);
+  assert.match(p._ownedRowHtml(parcel), /1,8\s?k/);
+  assert.match(p._ownedRowHtml(parcel), /Version &lt;b&gt;1\.4&lt;\/b&gt;/);
+  assert.match(p._ownedRowHtml(zeta), /Privé[\s\S]*Archivé/);
+  assert.doesNotMatch(p._ownedRowHtml(zeta), /Suivi/);
+  // Unfolded: the same tiles and latest activity, without a sensor to open; a javascript: link is not drawn
+  const detail = p._ownedDetailHtml(parcel);
+  assert.match(detail, /class="dt-tile c-star" title="Étoiles: 1\s?840"/);
+  assert.doesNotMatch(detail, /data-entity/);
+  assert.match(detail, /Version &lt;b&gt;1\.4&lt;\/b&gt;<small>v1\.4\.0<\/small>/);
+  assert.match(detail, /fix: a<small>c0ffee4<\/small>/);
+  assert.match(detail, /Bug<small>#12<\/small>/);
+  assert.doesNotMatch(detail, /javascript:/);
+  // Loaded from github_card/owned; Refresh asks GitHub again
+  p._owned = null;
+  p._hass.callWS = async (msg) => {
+    calls.push(msg);
+    return { repositories: [], login: "juju35", fetched_at: 1 };
+  };
+  await p._loadOwned(true);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { type: "github_card/owned", refresh: true });
+  assert.equal(p._owned.login, "juju35");
 });

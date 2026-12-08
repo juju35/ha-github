@@ -15,6 +15,8 @@ Issues and Pull requests (open ones of the followed repositories) and Settings. 
   (the panel's Create tab shows only then; ``refresh`` asks gh again);
 - ``github_card/create_repo``: creates a repository with gh (name, optional owner, description, homepage,
   topics, visibility, protections — the defaults of Settings unless given);
+- ``github_card/owned``: every repository the token's user owns, followed or not, with its counters and latest
+  activity (GitHub GraphQL API, cached for 5 minutes; ``refresh`` asks GitHub again);
 - ``github_card/branches``: the branches of the token user's own repositories (default ones left out), cached 5
   minutes, ``refresh`` asks GitHub again; ``github_card/delete_branches`` deletes the chosen ones;
 - ``github_card/settings`` / ``github_card/update_settings``: the settings (options of the entry), among them
@@ -63,6 +65,7 @@ from .const import (
 )
 from .gh_cli import MAX_DESCRIPTION, MAX_HOMEPAGE, MAX_TOPICS, VISIBILITIES, async_create, async_status
 from .items import async_items, async_mine, current_items
+from .owned import async_owned
 from .repositories import async_apply, async_overview
 
 MAX_REPOSITORIES = 500
@@ -92,6 +95,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         _ws_items,
         _ws_subscribe_items,
         _ws_mine,
+        _ws_owned,
         _ws_branches,
         _ws_delete_branches,
         _ws_gh_status,
@@ -202,6 +206,16 @@ async def _ws_mine(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     ``refresh`` (the panel's Refresh button) asks GitHub again."""
     mine = await async_mine(hass, refresh=msg["refresh"])
     connection.send_result(msg["id"], mine.as_dict())
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/owned", vol.Optional("refresh", default=False): bool}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_owned(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Every repository of the token's user with its counters and latest activity (the My repositories tab)."""
+    connection.send_result(msg["id"], (await async_owned(hass, refresh=msg["refresh"])).as_dict())
 
 
 @websocket_api.websocket_command(

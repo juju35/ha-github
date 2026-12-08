@@ -115,6 +115,35 @@ const panelMock = {
     fetched_at: NOW / 1000,
     error: null,
   },
+  // All my repositories, followed or not, with the counters and latest activity of the Repositories tab
+  "github_card/owned": {
+    repositories: [
+      ["ha-calendar-card", 38, 2, 0, null, "2026-11-25T10:00:00Z", {}],
+      ["ha-iptv", 126, 4, 2, 880, "2026-11-26T18:00:00Z", { release: "v3.2.0" }],
+      ["ha-parcel", 1840, 3, 1, 12400, "2026-11-27T08:00:00Z", { release: "v1.4.0" }],
+      ["ha-weather-card", 412, 1, 0, 3100, "2026-11-20T10:00:00Z", { release: "v2.9.1" }],
+      ["dotfiles", 3, 0, 0, null, "2026-09-02T10:00:00Z", { private: true }],
+      ["old-addon", 17, 0, 0, null, "2025-03-02T10:00:00Z", { archived: true, fork: true }],
+    ].map(([name, stars, issues, pulls, downloads, pushed, f]) => ({
+      name: `juju35/${name}`,
+      description: "",
+      private: Boolean(f.private),
+      fork: Boolean(f.fork),
+      archived: Boolean(f.archived),
+      pushed,
+      stats: { stargazers_count: stars, forks_count: Math.round(stars / 9), subscribers_count: Math.round(stars / 40) + 1, issues_count: issues, pulls_count: pulls,
+        merged_pulls_count: stars % 97, discussions_count: 0, latest_release_downloads: downloads },
+      latest: {
+        ...(f.release ? { latest_release: { state: f.release, tag: f.release, url: `https://github.com/juju35/${name}/releases/tag/${f.release}` },
+          latest_tag: { state: f.release, url: `https://github.com/juju35/${name}/releases/tag/${f.release}` } } : {}),
+        latest_commit: { state: "fix: keep the order of the list", sha: "c0ffee42d1b7", url: `https://github.com/juju35/${name}/commit/c0ffee42d1b7` },
+        ...(issues ? { latest_issue: { state: "Support a new carrier", number: 101, url: `https://github.com/juju35/${name}/issues/101` } } : {}),
+      },
+    })),
+    login: "juju35",
+    fetched_at: Date.UTC(2026, 10, 27, 9, 0) / 1000,
+    error: null,
+  },
   // Branches of my repositories (the default ones left out), oldest first
   "github_card/branches": {
     branches: [
@@ -152,7 +181,7 @@ async function openCard(s) {
   await page.addScriptTag({ content: cardJs });
   if (s.panel) await page.addScriptTag({ content: panelJs });
   await page.evaluate(
-    ({ type, config, states, entities, devices, open, zoom, merge, panel, mock, expand, select, form, branches, sidebar, dark }) => {
+    ({ type, config, states, entities, devices, open, zoom, merge, panel, mock, expand, select, form, branches, ownedOpen, sidebar, dark }) => {
       if (sidebar) {
         // A faithful mock of Home Assistant's sidebar entry with the count badge (open issues + pull requests),
         // amber here because there are open issues, like the native notifications count. No real sidebar is mounted.
@@ -193,6 +222,8 @@ async function openCard(s) {
         if (form) el._form = { ...el._form, ...form };
         // Branches ticked to delete them together
         if (branches) el._branchSel = new Set(branches);
+        // The repository unfolded in My repositories
+        if (ownedOpen) el._ownedOpen = ownedOpen;
         el.hass = {
           states, entities, devices, language: "en", locale: { language: "en" },
           themes: { darkMode: dark },
@@ -224,7 +255,7 @@ async function openCard(s) {
         el._update();
       }
     },
-    { type: s.type, config: s.config, states, entities: s.accountOnly ? accountOnly : entities, devices, open: s.open, zoom: s.zoom, merge: s.merge, panel: s.panel, mock: panelMock, expand: s.expand, select: s.select, form: s.form, branches: s.branches, sidebar: s.sidebar, dark: s.theme === "dark" }
+    { type: s.type, config: s.config, states, entities: s.accountOnly ? accountOnly : entities, devices, open: s.open, zoom: s.zoom, merge: s.merge, panel: s.panel, mock: panelMock, expand: s.expand, select: s.select, form: s.form, branches: s.branches, ownedOpen: s.ownedOpen, sidebar: s.sidebar, dark: s.theme === "dark" }
   );
   await page.waitForTimeout(800);
   return page;
