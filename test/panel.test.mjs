@@ -852,3 +852,40 @@ test("My repositories: To handle lists the latest open items of all my repositor
   p._ownedTodo = { issues: [], pulls: [], fetched_at: 1 };
   assert.doesNotMatch(p._ownedHandleHtml(), /copy-owned-handle/);
 });
+
+test("Performance: counters redrawn only when a shown GitHub sensor changes; formatters made once", () => {
+  const p = panel();
+  p._overview = { ...p._overview, sensors: { "juju35/ha-parcel": { stargazers_count: "sensor.s" } }, account: { followers: "sensor.f" } };
+  const s = { state: "1" };
+  p._hass = { ...p._hass, states: { "sensor.s": s, "sensor.f": { state: "2" }, "light.x": { state: "on" } } };
+  let updates = 0;
+  p._updateInfo = () => (updates += 1);
+  p._renderHead = () => {};
+  // Another entity of the house changes: nothing redrawn
+  p.hass = { ...p._hass, states: { ...p._hass.states, "light.x": { state: "off" } } };
+  assert.equal(updates, 0);
+  // A shown GitHub sensor changes: redrawn
+  p.hass = { ...p._hass, states: { ...p._hass.states, "sensor.s": { state: "5" } } };
+  assert.equal(updates, 1);
+  // One formatter per language and style
+  assert.equal(p._nf(true), p._nf(true));
+  assert.notEqual(p._nf(true), p._nf(false));
+  assert.equal(p._rtf(), p._rtf());
+});
+
+test("My repositories: the search hides the rows in place", () => {
+  const p = panel();
+  const rows = ["juju35/ha-a", "juju35/ha-b"].map((name) => ({ dataset: { text: name }, hidden: false, nextElementSibling: null }));
+  const count = { textContent: "" };
+  const empty = { hidden: true };
+  const host = { querySelectorAll: () => rows, querySelector: (sel) => (sel === ".owned-count" ? count : empty) };
+  p._ownedQuery = "HA-B";
+  p._filterOwned(host);
+  assert.deepEqual(rows.map((r) => r.hidden), [true, false]);
+  assert.equal(count.textContent, "1");
+  assert.equal(empty.hidden, true);
+  p._ownedQuery = "zzz";
+  p._filterOwned(host);
+  assert.equal(count.textContent, "0");
+  assert.equal(empty.hidden, false);
+});

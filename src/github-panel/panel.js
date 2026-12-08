@@ -230,6 +230,7 @@ export class GitHubPanel extends HTMLElement {
     /* My repositories: a row's flags (followed, private, fork, archived), an archived repository dimmed */
     .row .flag { flex:none; white-space:nowrap; }
     .row.dim .who { opacity:.7; }
+    .row[hidden], .detail[hidden], .note[hidden] { display:none; }
     /* An unfolded repository of My repositories: its open pull requests and issues under its details */
     .ritems { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
     .rsec { display:flex; flex-direction:column; gap:6px; }
@@ -493,12 +494,16 @@ export class GitHubPanel extends HTMLElement {
     haPanelContrast(this, hass);
     const first = !this._hass;
     const before = this._lang();
+    // Home Assistant sets hass on every state change of the house: the counters are redrawn only when a GitHub sensor
+    // the panel shows changed, the top bar when the theme flips or its "updated … ago" line is 30 s old
+    const counters = !first && this._watchedChanged(hass);
+    const head = !first && (Boolean(hass?.themes?.darkMode) !== Boolean(this._hass?.themes?.darkMode) || Date.now() - (this._headAt || 0) > 30000);
     this._hass = hass;
     if (this._menu) this._menu.hass = hass;
     if (this._tabMenu) this._tabMenu.hass = hass;
     this._syncBare();
-    if (!first) this._updateInfo();
-    if (!first) this._renderHead();
+    if (counters) this._updateInfo();
+    if (head) this._renderHead();
     if (first) this._start();
     else if (this._lang() !== before) this._render();
   }
@@ -848,6 +853,25 @@ export class GitHubPanel extends HTMLElement {
     return (this._overview?.followed || []).filter((name) => !this._isMine(name));
   }
 
+  /** The GitHub sensors the panel shows (followed repositories' rows and details, the account), kept per overview. */
+  _watchedIds() {
+    const o = this._overview;
+    if (this._watched?.overview !== o) {
+      const ids = [...Object.values(o?.sensors || {}).flatMap((m) => Object.values(m)), ...Object.values(o?.account || {})];
+      this._watched = { overview: o, ids };
+    }
+    return this._watched.ids;
+  }
+
+  /** Whether one of the shown GitHub sensors changed between the current hass and `hass` (state objects are replaced
+   * on change, so an identity check is enough). */
+  _watchedChanged(hass) {
+    const before = this._hass?.states;
+    const after = hass?.states;
+    if (!before || !after) return true;
+    return this._watchedIds().some((id) => before[id] !== after[id]);
+  }
+
   /** A live counter of a followed repository (its GitHub sensor), or null. */
   _number(repo, key) {
     const s = this._hass?.states?.[this._overview?.sensors?.[repo]?.[key]];
@@ -868,6 +892,7 @@ export class GitHubPanel extends HTMLElement {
   /** The top bar across the page: GitHub, how many repositories are followed, the account and when the items were
    * fetched; Refresh, the account on GitHub and the integration as round buttons. Its menu button is kept. */
   _renderHead() {
+    this._headAt = Date.now();
     const root = this.shadowRoot;
     const info = root?.querySelector?.(".topbar .hinfo");
     if (!info) return;
@@ -893,7 +918,7 @@ export class GitHubPanel extends HTMLElement {
   /** "1.8K" in the panel's language. */
   _compact(n) {
     try {
-      return new Intl.NumberFormat(this._lang(), { notation: "compact", maximumFractionDigits: 1 }).format(n);
+      return this._nf(true).format(n);
     } catch (_err) {
       return String(n);
     }
@@ -1121,7 +1146,7 @@ export class GitHubPanel extends HTMLElement {
       const n = Number(v);
       let text = v;
       try {
-        text = Number.isFinite(n) ? new Intl.NumberFormat(this._lang(), { notation: "compact", maximumFractionDigits: 1 }).format(n) : v;
+        text = Number.isFinite(n) ? this._nf(true).format(n) : v;
       } catch (_err) {
         // unknown locale: the raw value
       }
@@ -1160,7 +1185,7 @@ export class GitHubPanel extends HTMLElement {
       const { v, entity } = get(key);
       let full = v === null ? "—" : String(v);
       try {
-        if (v !== null) full = new Intl.NumberFormat(this._lang()).format(v);
+        if (v !== null) full = this._nf(false).format(v);
       } catch (_err) {
         // unknown locale: the plain number
       }
@@ -1244,7 +1269,7 @@ export class GitHubPanel extends HTMLElement {
     const total = values.reduce((a, b) => a + b, 0);
     let n = String(total);
     try {
-      n = new Intl.NumberFormat(this._lang()).format(total);
+      n = this._nf(false).format(total);
     } catch (_err) {
       // unknown locale: the plain number
     }
@@ -1455,11 +1480,41 @@ export class GitHubPanel extends HTMLElement {
     if (!Number.isFinite(seconds)) return "";
     const steps = [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]];
     const [unit, size] = steps.find(([, n]) => Math.abs(seconds) >= n) || ["second", 1];
-    try {
-      return new Intl.RelativeTimeFormat(this._lang(), { numeric: "auto" }).format(Math.round(seconds / size), unit);
-    } catch (_err) {
-      return new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(Math.round(seconds / size), unit);
+    return this._rtf().format(Math.round(seconds / size), unit);
+  }
+
+  /** The number formatter of the panel's language, compact (1,8 k) or full (1 840), made once per language: creating
+   * one costs about 100 times formatting with it, and the counters are formatted on every state update. */
+  _nf(compact) {
+    const key = `${this._lang()}|${compact ? "c" : "f"}`;
+    this._formatters ||= new Map();
+    let f = this._formatters.get(key);
+    if (!f) {
+      const options = compact ? { notation: "compact", maximumFractionDigits: 1 } : undefined;
+      try {
+        f = new Intl.NumberFormat(this._lang(), options);
+      } catch (_err) {
+        f = new Intl.NumberFormat("en", options);
+      }
+      this._formatters.set(key, f);
     }
+    return f;
+  }
+
+  /** The relative time formatter of the panel's language ("3 hours ago"), made once per language. */
+  _rtf() {
+    const key = `${this._lang()}|rt`;
+    this._formatters ||= new Map();
+    let f = this._formatters.get(key);
+    if (!f) {
+      try {
+        f = new Intl.RelativeTimeFormat(this._lang(), { numeric: "auto" });
+      } catch (_err) {
+        f = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+      }
+      this._formatters.set(key, f);
+    }
+    return f;
   }
 
   // `hideAuthor`: the My pull requests tab, where every pull request is the viewer's own, so "by me" is noise.
@@ -1711,8 +1766,8 @@ export class GitHubPanel extends HTMLElement {
   }
 
   /** My repositories matching the search, in the chosen order (by name, or by a counter, highest first). */
-  _ownedRows() {
-    const q = this._ownedQuery.trim().toLowerCase();
+  _ownedRows(search = true) {
+    const q = search ? this._ownedQuery.trim().toLowerCase() : "";
     const rows = this._ownedShown().filter((r) => !q || `${r.name} ${r.description || ""}`.toLowerCase().includes(q));
     const byName = (a, b) => a.name.localeCompare(b.name);
     const key = { stars: "stargazers_count", issues: "issues_count", pulls: "pulls_count" }[this._ownedSort];
@@ -1790,12 +1845,30 @@ export class GitHubPanel extends HTMLElement {
     const follow = followed
       ? `<button class="act quiet" data-action="owned-unfollow" data-repo="${esc(r.name)}"${disabled}>${esc(this._t("unfollow"))}</button>`
       : `<button class="act" data-action="owned-follow" data-repo="${esc(r.name)}"${disabled}>${githubPanelIcon("plus")}${esc(this._t("follow"))}</button>`;
-    return `<div class="row${open ? " open" : ""}${r.archived ? " dim" : ""}">
+    return `<div class="row${open ? " open" : ""}${r.archived ? " dim" : ""}" data-owned="${esc(r.name)}" data-text="${esc(`${r.name} ${r.description || ""}`.toLowerCase())}">
         <button class="chev" data-action="owned-expand" data-repo="${esc(r.name)}" aria-expanded="${open}" title="${details}" aria-label="${details}">${githubPanelIcon("chevron")}</button>
         <span class="ic${r.archived ? "" : " acc"}">${githubPanelIcon("code")}</span>
         <button class="who fold" data-action="owned-expand" data-repo="${esc(r.name)}" aria-expanded="${open}" title="${esc(r.description || this._t("details"))}">${this._repoWho(r.name)}</button>
         ${flags}<span class="info">${this._countsHtml((key) => this._ownedValue(r, key))}</span>${link}${follow}</div>
       ${open ? `<div class="detail" data-repo="${esc(r.name)}">${this._ownedDetailHtml(r)}</div>` : ""}`;
+  }
+
+  /** The search applied to the rows in place (hidden or shown), without redrawing the tab: typing stays fluid with a
+   * hundred repositories, and the field keeps its focus. A redraw (sort, refresh) applies it through `_ownedRows`. */
+  _filterOwned(host) {
+    const q = this._ownedQuery.trim().toLowerCase();
+    let shown = 0;
+    for (const row of host.querySelectorAll?.(".row[data-owned]") || []) {
+      const show = !q || row.dataset.text.includes(q);
+      row.hidden = !show;
+      const next = row.nextElementSibling;
+      if (next?.classList?.contains("detail")) next.hidden = !show;
+      if (show) shown += 1;
+    }
+    const count = host.querySelector?.(".owned-count");
+    if (count) count.textContent = String(shown);
+    const empty = host.querySelector?.(".owned-empty");
+    if (empty) empty.hidden = shown > 0;
   }
 
   /** Follow, or stop following after a confirmation, one of my repositories (one reload of the GitHub integration). */
@@ -1832,7 +1905,8 @@ export class GitHubPanel extends HTMLElement {
       return;
     }
     const all = this._ownedShown();
-    const rows = this._ownedRows();
+    // Every row is drawn, the search hides the others in place (see _filterOwned)
+    const rows = this._ownedRows(false);
     const sum = (key) => {
       const values = all.map((r) => r.stats?.[key]).filter((v) => typeof v === "number");
       return values.length ? values.reduce((a, b) => a + b, 0) : null;
@@ -1848,10 +1922,11 @@ export class GitHubPanel extends HTMLElement {
         <div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-owned-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._ownedQuery)}"></label>
           <span class="grow"></span><button class="act quiet" data-action="owned-refresh"${this._ownedBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes}`)}
       <div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("owned"))} · ${rows.length}</h2>
+        <div class="lhead"><h2 class="lname">${esc(this._t("owned"))} · <span class="owned-count">${rows.length}</span></h2>
           <div class="seg" role="group" aria-label="${esc(this._t("sort_label"))}">${sorts}</div></div>
-        <div class="rows">${rows.length ? rows.map((r) => this._ownedRowHtml(r)).join("") : `<div class="note">${esc(this._t("empty"))}</div>`}</div>
+        <div class="rows">${rows.map((r) => this._ownedRowHtml(r)).join("")}<div class="note owned-empty"${rows.length ? " hidden" : ""}>${esc(this._t("empty"))}</div></div>
       </div>`;
+    this._filterOwned(host);
     // To handle, between the head and the list, as in Repositories
     host.querySelector(".card.top")?.insertAdjacentHTML("afterend", `<div id="owned-handle">${this._ownedHandleHtml()}</div>`);
     this._bindOwnedHandle(host);
@@ -1865,7 +1940,7 @@ export class GitHubPanel extends HTMLElement {
     const search = host.querySelector("input[data-owned-search]");
     search?.addEventListener("input", () => {
       this._ownedQuery = search.value;
-      this._renderOwned();
+      this._filterOwned(host);
     });
     for (const button of host.querySelectorAll("[data-owned-sort]"))
       button.addEventListener("click", () => {

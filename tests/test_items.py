@@ -333,3 +333,20 @@ async def test_mine_command_queries_github_and_hides_the_token(hass, aioclient_m
     assert msg["result"]["pulls"][0]["url"] == "https://github.com/home-assistant/core/pull/155412"
     assert msg["result"]["pending"] is False
     assert "tok" not in str(msg)
+
+
+async def test_subscribe_totals_pushes_the_counts_only(hass, aioclient_mock, github, hass_ws_client):
+    """The sidebar badge gets the two counts, not the lists."""
+    aioclient_mock.post(GRAPHQL_URL, json=_answer())
+    entry = MockConfigEntry(domain=DOMAIN, data={}, options={})
+    entry.add_to_hass(hass)
+    await _setup(hass, entry)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": f"{DOMAIN}/subscribe_totals"})
+    assert (await client.receive_json())["success"] is True
+    # Before the first poll: pending
+    assert (await client.receive_json())["event"]["pending"] is True
+    await _poll_once(hass)
+    event = (await client.receive_json())["event"]
+    assert set(event) == {"issues", "pulls", "pending", "error"}
+    assert event["pending"] is False and event["issues"] >= 1 and isinstance(event["pulls"], int)

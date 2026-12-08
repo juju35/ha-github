@@ -101,9 +101,13 @@ export const discover = (hass) => {
 export const trackedIds = (gh) => [...gh.repos, ...gh.users].flatMap((g) => Object.values(g.s));
 
 /** What a render depends on: the registries, the language, and the states of the GitHub sensors. */
-export const renderSignature = (hass) => {
+export const renderSignature = (hass, config = {}) => {
   const gh = discover(hass);
-  return [hass.entities, hass.devices, hass.language, hass.locale, hass.themes?.darkMode, ...trackedIds(gh).map((id) => hass.states[id])];
+  // Only the sensors the card can show: the repositories of `repositories` when set, the account unless hidden
+  const want = new Set((config?.repositories || []).map((x) => String(x).trim().toLowerCase()).filter(Boolean));
+  const repos = want.size ? gh.repos.filter((r) => want.has(r.name.toLowerCase()) || want.has(r.label.toLowerCase())) : gh.repos;
+  const users = config?.show_account === false ? [] : gh.users;
+  return [hass.entities, hass.devices, hass.language, hass.locale, hass.themes?.darkMode, config, ...trackedIds({ repos, users }).map((id) => hass.states[id])];
 };
 
 export const sameSignature = (a, b) => !!a && a.length === b.length && a.every((v, i) => v === b[i]);

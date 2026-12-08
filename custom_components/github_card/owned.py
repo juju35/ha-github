@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import quote
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -129,7 +130,10 @@ def repository(node: dict[str, Any]) -> dict[str, Any]:
             else None
         ),
         "latest_tag": (
-            {"state": tag["name"], "url": f"https://github.com/{name}/releases/tag/{tag['name']}"} if tag else None
+            # A tag name may hold #, %, ? or spaces: encoded in its address
+            {"state": tag["name"], "url": f"https://github.com/{name}/releases/tag/{quote(tag['name'], safe='')}"}
+            if tag
+            else None
         ),
         "latest_commit": (
             {"state": commit.get("messageHeadline") or "", "sha": commit.get("oid"), "url": commit.get("url")}
@@ -242,6 +246,8 @@ def marks(repos: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 
 class OwnedPoller(IntervalPoller):
     """Fetches My repositories in the background on the interval of Settings (0: off) and notifies what is new."""
+
+    name = "my repositories"
 
     def __init__(self, hass: HomeAssistant, options: Any) -> None:
         super().__init__(hass, options)

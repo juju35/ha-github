@@ -161,4 +161,11 @@ test("the tone follows the open issues: amber with an issue, the accent with onl
   // A real empty snapshot (nothing open): the badge goes away
   context.applyItems({ totals: {} });
   assert.equal(context.window.__ghCardBadge.count, 0);
+
+  // The counts alone (subscribe_totals), as pushed to every page
+  context.applyItems({ issues: 1, pulls: 2, pending: false, error: null });
+  assert.equal(context.window.__ghCardBadge.count, 3);
+  assert.equal(context.window.__ghCardBadge.tone, "warn");
+  context.applyItems({ issues: 0, pulls: 0, pending: true, error: null });
+  assert.equal(context.window.__ghCardBadge.count, 3);
 });

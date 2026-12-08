@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.24.1 - 2026-12-08
+
+### Performance
+
+- Sidebar badge (loaded on every page): subscribes to the two counts only (`github_card/subscribe_totals`) instead of the full lists of open issues and pull requests, which weighed hundreds of kilobytes with many followed repositories
+- Panel: the counters are redrawn only when a GitHub sensor it shows changes (not on every state change of the house), the top bar at most every 30 s; number and relative-time formatters made once per language (about 100 times cheaper than one per value)
+- My repositories: the search hides and shows the rows in place instead of redrawing the tab at each key
+- Cards: number formatters made once per language; a card limited to some `repositories` (or with `show_account: false`) no longer redraws when another repository's sensors change
+
+### Fixes
+
+- Repositories: your own repositories are never suggested, even before the GitHub integration's account device exists (the login is then asked from GitHub)
+- My repositories: the link of a latest tag holding `#`, `%`, `?` or spaces is encoded
+- The log names which background fetch failed
+- Settings: options left by older versions (`include_starred`) are dropped at the next save and no longer returned
+
 ## 2.24.0 - 2026-12-08
 
 ### Features

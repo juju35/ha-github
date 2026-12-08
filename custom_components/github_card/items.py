@@ -32,8 +32,7 @@ from .const import (
     MIN_REFRESH_MINUTES,
     SIGNAL_ITEMS_UPDATED,
 )
-from .repositories import followed, github_entry
-from .repositories import login as account_login
+from .repositories import async_account_login, followed, github_entry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -369,13 +368,7 @@ async def async_owned_todo(hass: HomeAssistant, refresh: bool = False) -> Items:
     cache = hass.data.setdefault(DOMAIN, {})
     if _fresh(cached := cache.get(TODO_CACHE), refresh):
         return cached
-    owner = account_login(hass, github_entry(hass))
-    if not owner:
-        # The GitHub integration's account device not there yet: the token's login from GitHub
-        who = await _answer(hass, token, "query { viewer { login } }")
-        if isinstance(who, Items):
-            return who
-        owner = ((who.get("data") or {}).get("viewer") or {}).get("login")
+    owner = await async_account_login(hass, github_entry(hass))
     if not owner or not _LOGIN.match(owner):
         return Items(error="no_login")
     body = await _answer(hass, token, build_todo_query(owner))
@@ -425,6 +418,8 @@ FIRST_FETCH_DELAY = 8
 
 class IntervalPoller:
     """Runs ``_fetch`` in the background every ``_interval()`` minutes (0: never), and a few seconds after start."""
+
+    name = "data"  # what it fetches, for the log
 
     def __init__(self, hass: HomeAssistant, options: Callable[[], dict[str, Any]]) -> None:
         self._hass = hass
@@ -491,7 +486,7 @@ class IntervalPoller:
         try:
             await self._fetch()
         except Exception:  # noqa: BLE001 - a scheduled fetch must never break the integration
-            _LOGGER.exception("GitHub Card: a background fetch failed")
+            _LOGGER.exception("GitHub Card: the background fetch of %s failed", self.name)
 
 
 class ItemsPoller(IntervalPoller):
@@ -500,6 +495,8 @@ class ItemsPoller(IntervalPoller):
     The panel no longer queries GitHub when its Issues or Pull requests tab opens; it reads the cache this poller
     fills (``current_items``) and listens for ``SIGNAL_ITEMS_UPDATED`` to refresh what it shows.
     """
+
+    name = "the followed repositories' issues and pull requests"
 
     def _interval(self) -> int:
         try:
