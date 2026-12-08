@@ -16,6 +16,7 @@ import asyncio
 import logging
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import quote
@@ -127,16 +128,8 @@ def _headers(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
 
 
-async def async_branches(hass: HomeAssistant, refresh: bool = False) -> Branches:
-    """The branches of the token user's repositories, from the cache unless stale or ``refresh``."""
-    token, error = _token(hass)
-    if error:
-        return Branches(error=error)
-    cache = hass.data.setdefault(DOMAIN, {})
-    cached: Branches | None = cache.get(CACHE)
-    now = time.time()
-    if not refresh and cached and cached.fetched_at and now - cached.fetched_at < CACHE_SECONDS:
-        return cached
+async def async_viewer_pages(hass: HomeAssistant, token: str, query: str) -> tuple[list[dict[str, Any]], str | None]:
+    """Every page of a GraphQL query over ``viewer.repositories`` (paged by ``$endCursor``): the pages, or an error."""
     session = async_get_clientsession(hass)
     pages: list[dict[str, Any]] = []
     cursor = None
@@ -144,28 +137,60 @@ async def async_branches(hass: HomeAssistant, refresh: bool = False) -> Branches
         for _ in range(MAX_PAGES):
             async with session.post(
                 GRAPHQL_URL,
-                json={"query": QUERY, "variables": {"endCursor": cursor}},
+                json={"query": query, "variables": {"endCursor": cursor}},
                 headers=_headers(token),
                 timeout=aiohttp.ClientTimeout(total=60),
             ) as resp:
                 if resp.status in (401, 403):
-                    return Branches(error=f"http_{resp.status}")
+                    return [], f"http_{resp.status}"
                 resp.raise_for_status()
                 body = await resp.json()
             data = body.get("data") or {}
             if body.get("errors") and not data.get("viewer"):
-                return Branches(error=f"graphql: {(body['errors'][0] or {}).get('message') or 'error'}")
+                return [], f"graphql: {(body['errors'][0] or {}).get('message') or 'error'}"
             pages.append(data)
             info = ((data.get("viewer") or {}).get("repositories") or {}).get("pageInfo") or {}
             if not info.get("hasNextPage"):
                 break
             cursor = info.get("endCursor")
     except (aiohttp.ClientError, TimeoutError, ValueError, KeyError) as err:
-        return Branches(error=type(err).__name__)
-    branches, repos, login = parse(pages)
-    result = Branches(branches, login, repos, now)
-    cache[CACHE] = result
+        return [], type(err).__name__
+    return pages, None
+
+
+async def async_cached_viewer(
+    hass: HomeAssistant,
+    key: str,
+    query: str,
+    refresh: bool,
+    build: Callable[[list[dict[str, Any]], float], Any],
+    failed: Callable[[str], Any],
+) -> Any:
+    """The result kept under ``key`` unless stale or ``refresh``; else the pages of ``query`` made into a result by
+    ``build(pages, now)`` and kept, or ``failed(error)`` (not kept)."""
+    token, error = _token(hass)
+    if error:
+        return failed(error)
+    cache = hass.data.setdefault(DOMAIN, {})
+    cached = cache.get(key)
+    now = time.time()
+    if not refresh and cached and cached.fetched_at and now - cached.fetched_at < CACHE_SECONDS:
+        return cached
+    pages, error = await async_viewer_pages(hass, token, query)
+    if error:
+        return failed(error)
+    result = cache[key] = build(pages, now)
     return result
+
+
+def _branches(pages: list[dict[str, Any]], now: float) -> Branches:
+    branches, repos, login = parse(pages)
+    return Branches(branches, login, repos, now)
+
+
+async def async_branches(hass: HomeAssistant, refresh: bool = False) -> Branches:
+    """The branches of the token user's repositories, from the cache unless stale or ``refresh``."""
+    return await async_cached_viewer(hass, CACHE, QUERY, refresh, _branches, lambda error: Branches(error=error))
 
 
 async def _delete_one(repo: str, branch: str) -> str | None:

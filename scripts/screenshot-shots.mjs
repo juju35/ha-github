@@ -5,6 +5,7 @@ const pairs = [
   { light: "card-single", dark: "card-single-dark", type: "github-card", width: 460, config: { title: "ha-parcel", repositories: ["juju35/ha-parcel"], show_account: false } },
   { light: "card-empty", dark: "card-empty-dark", type: "github-card", width: 460, config: {}, accountOnly: true },
   { light: "panel-repos", dark: "panel-repos-dark", width: 820, panel: "repos", expand: "juju35/ha-parcel", select: ["juju35/ha-calendar-card", "juju35/ha-iptv"] },
+  { light: "panel-owned", dark: "panel-owned-dark", width: 820, panel: "owned", ownedOpen: "juju35/ha-parcel" },
   { light: "panel-issues", dark: "panel-issues-dark", width: 820, panel: "issues" },
   { light: "panel-pulls", dark: "panel-pulls-dark", width: 820, panel: "pulls" },
   { light: "panel-mine", dark: "panel-mine-dark", width: 820, panel: "mine" },

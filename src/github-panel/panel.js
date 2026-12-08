@@ -1,5 +1,5 @@
 // ── End of the folded top bar ──
-import { GITHUB_PANEL_MAX_BRANCH_AGE, GITHUB_PANEL_MAX_REFRESH, GITHUB_PANEL_MAX_TOPICS, GITHUB_PANEL_MIN_REFRESH, GITHUB_PANEL_PROTECTION_DEFAULTS, GITHUB_PANEL_PROTECTIONS, GITHUB_PANEL_SORTS, GITHUB_PANEL_TABS } from "./core.js";
+import { GITHUB_PANEL_MAX_BRANCH_AGE, GITHUB_PANEL_MAX_REFRESH, GITHUB_PANEL_MAX_TOPICS, GITHUB_PANEL_MIN_REFRESH, GITHUB_PANEL_OWNED_SORTS, GITHUB_PANEL_PROTECTION_DEFAULTS, GITHUB_PANEL_PROTECTIONS, GITHUB_PANEL_SORTS, GITHUB_PANEL_TABS } from "./core.js";
 import { GITHUB_PANEL_ICONS, GITHUB_PANEL_LATEST, GITHUB_PANEL_REPO_STATS, GITHUB_PANEL_SCENE, GITHUB_PANEL_STRINGS, GITHUB_PANEL_USER_STATS, githubPanelEsc, githubPanelHideMode, githubPanelIcon, githubPanelKeepView, githubPanelSetHtml } from "./helpers.js";
 import { githubPanelFold } from "./fold.js";
 
@@ -221,6 +221,10 @@ export class GitHubPanel extends HTMLElement {
     .lbl { font-size:11px; font-weight:500; padding:1px 8px; border-radius:10px; border:1px solid color-mix(in srgb, var(--c) 60%, transparent);
            color:color-mix(in srgb, var(--c) 55%, var(--primary-text-color)); background:color-mix(in srgb, var(--c) 14%, transparent); }
     .rev { font-size:11px; font-weight:500; padding:1px 8px; border-radius:10px; }
+    /* My repositories: a row's flags (followed, private, fork, archived), an archived repository dimmed */
+    .row .flag { flex:none; white-space:nowrap; }
+    .row.dim .who { opacity:.7; }
+    @media (max-width: 600px) { .row .flag.muted { display:none; } }
     .rev.good { color:color-mix(in srgb, var(--tone-good) 50%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-good) 15%, transparent); }
     .rev.warn { color:color-mix(in srgb, var(--tone-warn) 50%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-warn) 15%, transparent); }
     .rev.bad { color:color-mix(in srgb, var(--tone-bad) 50%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-bad) 15%, transparent); }
@@ -411,6 +415,11 @@ export class GitHubPanel extends HTMLElement {
     this._mineBusy = false;
     this._sort = "followed"; // order of the Repositories tab
     this._branches = null; // branches of my repositories, loaded when the Branches tab opens
+    this._owned = null; // all my repositories with their counters, loaded when the My repositories tab opens
+    this._ownedBusy = false;
+    this._ownedQuery = "";
+    this._ownedSort = "name";
+    this._ownedOpen = null; // the unfolded repository of the My repositories tab
     this._branchesBusy = false;
     this._branchBusy = false; // deleting
     this._branchSel = new Set(); // ticked branches, "owner/repo\nbranch"
@@ -424,6 +433,8 @@ export class GitHubPanel extends HTMLElement {
     try {
       const saved = localStorage.getItem("github_card.repos_sort");
       if (GITHUB_PANEL_SORTS.includes(saved)) this._sort = saved;
+      const owned = localStorage.getItem("github_card.owned_sort");
+      if (GITHUB_PANEL_OWNED_SORTS.includes(owned)) this._ownedSort = owned;
     } catch (_err) {
       // no storage: the default order
     }
@@ -597,6 +608,8 @@ export class GitHubPanel extends HTMLElement {
       this._loadFailed = true;
     }
     this._renderRepos();
+    // My repositories flags the followed ones
+    if (this._owned) this._renderOwned();
   }
 
   async _loadSettings() {
@@ -654,6 +667,7 @@ export class GitHubPanel extends HTMLElement {
     // My pull requests are not followed repositories, so they load the first time their tab opens (then cached).
     if (tab === "mine" && !this._mine && !this._mineBusy) this._loadMine();
     if (tab === "branches" && !this._branches && !this._branchesBusy) this._loadBranches();
+    if (tab === "owned" && !this._owned && !this._ownedBusy) this._loadOwned();
   }
 
   _render() {
@@ -673,6 +687,7 @@ export class GitHubPanel extends HTMLElement {
       <div class="tabs" role="tablist"><ha-menu-button class="tabmenu"></ha-menu-button>${tabs}</div>
       <main>
         <section id="tab-repos" role="tabpanel" aria-labelledby="tabbtn-repos"><div id="repos"></div></section>
+        <section id="tab-owned" role="tabpanel" aria-labelledby="tabbtn-owned"><div id="owned"></div></section>
         <section id="tab-issues" role="tabpanel" aria-labelledby="tabbtn-issues"><div id="issues"></div></section>
         <section id="tab-pulls" role="tabpanel" aria-labelledby="tabbtn-pulls"><div id="pulls"></div></section>
         <section id="tab-mine" role="tabpanel" aria-labelledby="tabbtn-mine"><div id="mine"></div></section>
@@ -706,6 +721,7 @@ export class GitHubPanel extends HTMLElement {
     this._renderItems("pulls");
     this._renderHandle();
     this._renderMine();
+    this._renderOwned();
     this._renderBranches();
     this._renderCreate();
     this._renderSettings();
@@ -721,7 +737,7 @@ export class GitHubPanel extends HTMLElement {
       tabs: ".tabs",
       tab: ".tab:not([hidden])",
       key: (b) => b.dataset.tab,
-      icons: { repos: I.code, issues: I.issue, pulls: I.pr, mine: I.account, branches: I.branch, create: I.plus, settings: I.cog },
+      icons: { repos: I.code, owned: I.account, issues: I.issue, pulls: I.pr, mine: I.account, branches: I.branch, create: I.plus, settings: I.cog },
       badge: ".badge",
       name: ".topbar .bname",
       sub: ".topbar .bsub",
@@ -815,9 +831,14 @@ export class GitHubPanel extends HTMLElement {
 
   /** The Repositories header's tiles: stars, open issues, open pull requests and downloads of the followed repositories. */
   _kpisHtml() {
+    return this._kpiTilesHtml((key) => this._sum(key));
+  }
+
+  /** The header tiles of a list of repositories: `sum(key)` totals a counter over them (null when none is known). */
+  _kpiTilesHtml(sum) {
     const esc = githubPanelEsc;
     const tile = (key, icon, tone, label) => {
-      const v = this._sum(key);
+      const v = sum(key);
       return `<div class="tile"><span class="ic ${tone}">${githubPanelIcon(icon)}</span><div class="kv"><b>${esc(v === null ? "—" : this._compact(v))}</b><span>${esc(this._t(label))}</span></div></div>`;
     };
     return [
@@ -954,13 +975,19 @@ export class GitHubPanel extends HTMLElement {
   /** Live counters of a followed repository, from its GitHub sensors: stars, open issues, open pull requests, release. */
   _infoHtml(repo) {
     const ids = this._overview?.sensors?.[repo] || {};
-    const value = (key) => {
+    return this._countsHtml((key) => {
       const s = this._hass?.states?.[ids[key]];
       return s && s.state !== "unavailable" && s.state !== "unknown" ? s.state : null;
-    };
+    });
+  }
+
+  /** A row's counters from `value(key)` (a string or a number, null when unknown): stars, open issues, open pull
+   * requests, release, downloads. */
+  _countsHtml(value) {
     const count = (key, icon, label, cls) => {
-      const v = value(key);
-      if (v === null) return "";
+      const raw = value(key);
+      if (raw === null || raw === undefined || raw === "") return "";
+      const v = String(raw);
       const n = Number(v);
       let text = v;
       try {
@@ -984,24 +1011,34 @@ export class GitHubPanel extends HTMLElement {
     return id ? this._hass?.states?.[id] : undefined;
   }
 
-  /** Counter tiles (icon in its colour, label, compact value, exact value in the tooltip) of the sensors given. */
+  /** Counter tiles of the sensors given (a tile opens its sensor's more-info dialog). */
   _tilesHtml(ids, stats) {
-    const esc = githubPanelEsc;
-    const tiles = stats
-      .filter(([key]) => ids[key])
-      .map(([key, label, icon, cls]) => {
+    return this._statTilesHtml(
+      stats.filter(([key]) => ids[key]),
+      (key) => {
         const s = this._state(ids[key]);
-        const v = s && s.state !== "" && Number.isFinite(Number(s.state)) ? Number(s.state) : null;
-        let full = v === null ? "—" : String(v);
-        try {
-          if (v !== null) full = new Intl.NumberFormat(this._lang()).format(v);
-        } catch (_err) {
-          // unknown locale: the plain number
-        }
-        const title = esc(`${this._t(label)}: ${full}`);
-        return `<div class="dt-tile c-${cls}" data-entity="${esc(ids[key])}" role="button" tabindex="0" title="${title}" aria-label="${title}">${githubPanelIcon(icon)}<div>
+        return { v: s && s.state !== "" && Number.isFinite(Number(s.state)) ? Number(s.state) : null, entity: ids[key] };
+      },
+    );
+  }
+
+  /** Counter tiles (icon in its colour, label, compact value, exact value in the tooltip): `get(key)` gives the
+   * value (null: unknown) and, for a sensor, its entity. */
+  _statTilesHtml(stats, get) {
+    const esc = githubPanelEsc;
+    const tiles = stats.map(([key, label, icon, cls]) => {
+      const { v, entity } = get(key);
+      let full = v === null ? "—" : String(v);
+      try {
+        if (v !== null) full = new Intl.NumberFormat(this._lang()).format(v);
+      } catch (_err) {
+        // unknown locale: the plain number
+      }
+      const title = esc(`${this._t(label)}: ${full}`);
+      const attrs = entity ? ` data-entity="${esc(entity)}" role="button" tabindex="0"` : "";
+      return `<div class="dt-tile c-${cls}"${attrs} title="${title}" aria-label="${title}">${githubPanelIcon(icon)}<div>
           <div class="k">${esc(this._t(label))}</div><div class="v">${v === null ? "—" : esc(this._compact(v))}</div></div></div>`;
-      });
+    });
     return tiles.length ? `<div class="dt-tiles">${tiles.join("")}</div>` : "";
   }
 
@@ -1014,22 +1051,30 @@ export class GitHubPanel extends HTMLElement {
 
   /** The unfolded repository: its counters, then its latest release, tag, commit, pull request, issue and discussion. */
   _detailHtml(repo) {
-    const esc = githubPanelEsc;
     const ids = this._overview?.sensors?.[repo] || {};
-    const rows = GITHUB_PANEL_LATEST.filter(([key]) => ids[key]).map(([key, icon]) => {
+    const latest = GITHUB_PANEL_LATEST.filter(([key]) => ids[key]).map(([key, icon]) => {
       const s = this._state(ids[key]);
-      const a = s?.attributes || {};
       const unknown = !s || s.state === "unavailable" || s.state === "unknown";
-      let value = unknown ? "—" : esc(String(s.state).split("\n")[0]);
-      if (!unknown && key === "latest_commit" && a.sha) value += `<small>${esc(String(a.sha).slice(0, 7))}</small>`;
-      if (!unknown && a.number !== undefined) value += `<small>#${esc(a.number)}</small>`;
-      if (!unknown && key === "latest_release" && a.tag && a.tag !== s.state) value += `<small>${esc(a.tag)}</small>`;
-      const label = esc(this._t(`d_${key}`));
-      return `<div class="dt-row" data-entity="${esc(ids[key])}" role="button" tabindex="0" title="${label}">
-          ${githubPanelIcon(icon)}<span class="k">${label}</span><span class="v">${value}</span>${unknown ? "" : this._ghLink(a.url)}</div>`;
+      return [key, icon, unknown ? null : { state: s.state, ...(s.attributes || {}) }, ids[key]];
     });
-    const latest = rows.length ? `<div class="dt-latest">${rows.join("")}</div>` : "";
-    const body = `${this._tilesHtml(ids, GITHUB_PANEL_REPO_STATS)}${latest}`;
+    return this._detailBodyHtml(this._tilesHtml(ids, GITHUB_PANEL_REPO_STATS), latest);
+  }
+
+  /** The details' body: the tiles, then the latest activity — `[key, icon, { state, sha, number, tag, url } | null
+   * (unknown), entity?]` (a row with an entity opens its more-info dialog). */
+  _detailBodyHtml(tiles, latest) {
+    const esc = githubPanelEsc;
+    const rows = latest.map(([key, icon, a, entity]) => {
+      let value = a ? esc(String(a.state).split("\n")[0]) : "—";
+      if (a && key === "latest_commit" && a.sha) value += `<small>${esc(String(a.sha).slice(0, 7))}</small>`;
+      if (a && a.number !== undefined && a.number !== null) value += `<small>#${esc(a.number)}</small>`;
+      if (a && key === "latest_release" && a.tag && a.tag !== a.state) value += `<small>${esc(a.tag)}</small>`;
+      const label = esc(this._t(`d_${key}`));
+      const attrs = entity ? ` data-entity="${esc(entity)}" role="button" tabindex="0"` : "";
+      return `<div class="dt-row"${attrs} title="${label}">
+          ${githubPanelIcon(icon)}<span class="k">${label}</span><span class="v">${value}</span>${a ? this._ghLink(a.url) : ""}</div>`;
+    });
+    const body = `${tiles}${rows.length ? `<div class="dt-latest">${rows.join("")}</div>` : ""}`;
     return body ? `<div class="dt">${body}</div>` : "";
   }
 
@@ -1468,6 +1513,130 @@ export class GitHubPanel extends HTMLElement {
         <div class="rows">${pulls.length ? pulls.map((i) => this._itemHtml(i, "pulls", true)).join("") : `<div class="note">${esc(this._t("no_mine"))}</div>`}</div>
       </div>`;
     host.querySelector("[data-action=refresh]")?.addEventListener("click", () => this._loadMine(true));
+  }
+
+  // ── My repositories tab ──
+
+  // Every repository I own, followed or not, with the counters and latest activity of the Repositories tab (from the
+  // GitHub API, not the GitHub integration's sensors); loaded the first time the tab opens (cached by the integration
+  // a few minutes), Refresh asks GitHub again.
+  async _loadOwned(refresh = false) {
+    if (!this._hass) return;
+    this._ownedBusy = true;
+    this._renderOwned();
+    try {
+      this._owned = await this._hass.callWS({ type: "github_card/owned", refresh });
+    } catch (err) {
+      this._owned = { repositories: [], error: err?.message || String(err) };
+    }
+    this._ownedBusy = false;
+    this._renderOwned();
+  }
+
+  /** My repositories matching the search, in the chosen order (by name, or by a counter, highest first). */
+  _ownedRows() {
+    const q = this._ownedQuery.trim().toLowerCase();
+    const rows = (this._owned?.repositories || []).filter((r) => !q || `${r.name} ${r.description || ""}`.toLowerCase().includes(q));
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    const key = { stars: "stargazers_count", issues: "issues_count", pulls: "pulls_count" }[this._ownedSort];
+    if (this._ownedSort === "pushed") return rows.sort((a, b) => String(b.pushed || "").localeCompare(String(a.pushed || "")) || byName(a, b));
+    if (key) return rows.sort((a, b) => (b.stats?.[key] ?? -1) - (a.stats?.[key] ?? -1) || byName(a, b));
+    return rows.sort(byName);
+  }
+
+  /** A counter of one of my repositories, or its latest release's name (for the row). */
+  _ownedValue(r, key) {
+    return key === "latest_release" ? (r.latest?.latest_release?.state ?? null) : (r.stats?.[key] ?? null);
+  }
+
+  _ownedDetailHtml(r) {
+    const tiles = this._statTilesHtml(GITHUB_PANEL_REPO_STATS, (key) => ({ v: r.stats?.[key] ?? null }));
+    const latest = GITHUB_PANEL_LATEST.map(([key, icon]) => [key, icon, r.latest?.[key] || null]);
+    return this._detailBodyHtml(tiles, latest);
+  }
+
+  _ownedRowHtml(r) {
+    const esc = githubPanelEsc;
+    const open = this._ownedOpen === r.name;
+    const flags = [
+      this._overview?.followed?.includes(r.name) ? ["followed", "good"] : null,
+      r.private ? ["o_private", "muted"] : null,
+      r.fork ? ["o_fork", "muted"] : null,
+      r.archived ? ["o_archived", "warn"] : null,
+    ]
+      .filter(Boolean)
+      .map(([key, tone]) => `<span class="rev flag ${tone}">${esc(this._t(key))}</span>`)
+      .join("");
+    const link = `<a class="link" href="https://github.com/${esc(r.name)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t("open_github"))}" aria-label="${esc(this._t("open_github"))}">${githubPanelIcon("open")}</a>`;
+    const details = esc(this._t("details"));
+    return `<div class="row${open ? " open" : ""}${r.archived ? " dim" : ""}">
+        <button class="chev" data-action="owned-expand" data-repo="${esc(r.name)}" aria-expanded="${open}" title="${details}" aria-label="${details}">${githubPanelIcon("chevron")}</button>
+        <span class="ic${r.archived ? "" : " acc"}">${githubPanelIcon("code")}</span>
+        <button class="who fold" data-action="owned-expand" data-repo="${esc(r.name)}" aria-expanded="${open}" title="${esc(r.description || this._t("details"))}">${this._repoWho(r.name)}</button>
+        ${flags}<span class="info">${this._countsHtml((key) => this._ownedValue(r, key))}</span>${link}</div>
+      ${open ? `<div class="detail" data-repo="${esc(r.name)}">${this._ownedDetailHtml(r)}</div>` : ""}`;
+  }
+
+  _renderOwned() {
+    const host = this.shadowRoot?.getElementById?.("owned");
+    if (!host) return;
+    githubPanelKeepView(host, () => this._drawOwned(host));
+  }
+
+  _drawOwned(host) {
+    const esc = githubPanelEsc;
+    const top = (pill, sub, body) => `<div class="card top">${this._banner("account", this._t("owned"), pill, sub)}<div class="cbody">${body}</div></div>`;
+    if (!this._owned || (this._ownedBusy && !this._owned.repositories)) {
+      host.innerHTML = top(null, this._t("loading"), "");
+      return;
+    }
+    const all = this._owned.repositories || [];
+    const rows = this._ownedRows();
+    const sum = (key) => {
+      const values = all.map((r) => r.stats?.[key]).filter((v) => typeof v === "number");
+      return values.length ? values.reduce((a, b) => a + b, 0) : null;
+    };
+    const notes = this._owned.error ? `<div class="note bad" role="status">${esc(this._t("items_error", { error: this._owned.error }))}</div>` : "";
+    const sub = [this._owned.login ? `github.com/${this._owned.login}` : "", this._fetchedLine(this._owned)].filter(Boolean).join(" · ");
+    const sorts = GITHUB_PANEL_OWNED_SORTS.map(
+      (v) => `<button data-owned-sort="${v}" aria-pressed="${v === this._ownedSort}">${esc(this._t(`sort_${v}`))}</button>`,
+    ).join("");
+    host.innerHTML = `
+      ${top({ tone: this._owned.error ? "bad" : "", text: this._t("b_repos", { n: all.length }) }, sub,
+        `<div class="kpis">${this._kpiTilesHtml(sum)}</div>
+        <div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-owned-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._ownedQuery)}"></label>
+          <span class="grow"></span><button class="act quiet" data-action="owned-refresh"${this._ownedBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes}`)}
+      <div class="card list">
+        <div class="lhead"><h2 class="lname">${esc(this._t("owned"))} · ${rows.length}</h2>
+          <div class="seg" role="group" aria-label="${esc(this._t("sort_label"))}">${sorts}</div></div>
+        <div class="rows">${rows.length ? rows.map((r) => this._ownedRowHtml(r)).join("") : `<div class="note">${esc(this._t("empty"))}</div>`}</div>
+      </div>`;
+    host.querySelector("[data-action=owned-refresh]")?.addEventListener("click", () => this._loadOwned(true));
+    const search = host.querySelector("input[data-owned-search]");
+    search?.addEventListener("input", () => {
+      this._ownedQuery = search.value;
+      const at = search.selectionStart;
+      this._renderOwned();
+      const again = host.querySelector("input[data-owned-search]");
+      again?.focus({ preventScroll: true });
+      again?.setSelectionRange(at, at);
+    });
+    for (const button of host.querySelectorAll("[data-owned-sort]"))
+      button.addEventListener("click", () => {
+        this._ownedSort = GITHUB_PANEL_OWNED_SORTS.includes(button.dataset.ownedSort) ? button.dataset.ownedSort : "name";
+        try {
+          localStorage.setItem("github_card.owned_sort", this._ownedSort);
+        } catch (_err) {
+          // no storage: the choice lasts until the page is left
+        }
+        this._renderOwned();
+      });
+    for (const button of host.querySelectorAll("[data-action=owned-expand]"))
+      button.addEventListener("click", () => {
+        // One repository unfolded at a time; its name again folds it
+        this._ownedOpen = this._ownedOpen === button.dataset.repo ? null : button.dataset.repo;
+        this._renderOwned();
+      });
   }
 
   // ── Branches tab ──
