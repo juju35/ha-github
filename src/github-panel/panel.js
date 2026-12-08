@@ -663,6 +663,7 @@ export class GitHubPanel extends HTMLElement {
     this._renderSettings();
     this._renderCreate();
     this._renderBranches();
+    this._renderOwned();
   }
 
   // ── Tabs ──
@@ -1652,10 +1653,16 @@ export class GitHubPanel extends HTMLElement {
     this._renderOwned();
   }
 
+  /** My repositories, the archived ones left out when Settings say so (the list, its count and its totals). */
+  _ownedShown() {
+    const all = this._owned?.repositories || [];
+    return this._settings?.owned_hide_archived ? all.filter((r) => !r.archived) : all;
+  }
+
   /** My repositories matching the search, in the chosen order (by name, or by a counter, highest first). */
   _ownedRows() {
     const q = this._ownedQuery.trim().toLowerCase();
-    const rows = (this._owned?.repositories || []).filter((r) => !q || `${r.name} ${r.description || ""}`.toLowerCase().includes(q));
+    const rows = this._ownedShown().filter((r) => !q || `${r.name} ${r.description || ""}`.toLowerCase().includes(q));
     const byName = (a, b) => a.name.localeCompare(b.name);
     const key = { stars: "stargazers_count", issues: "issues_count", pulls: "pulls_count" }[this._ownedSort];
     if (this._ownedSort === "pushed") return rows.sort((a, b) => String(b.pushed || "").localeCompare(String(a.pushed || "")) || byName(a, b));
@@ -1773,7 +1780,7 @@ export class GitHubPanel extends HTMLElement {
       host.innerHTML = top(null, this._t("loading"), "");
       return;
     }
-    const all = this._owned.repositories || [];
+    const all = this._ownedShown();
     const rows = this._ownedRows();
     const sum = (key) => {
       const values = all.map((r) => r.stats?.[key]).filter((v) => typeof v === "number");
@@ -2276,6 +2283,7 @@ export class GitHubPanel extends HTMLElement {
         <div class="interval"><span class="ctl-l">${esc(this._t("s_owned_refresh"))}</span>
           <div class="seg" role="group" aria-label="${esc(this._t("s_owned_refresh"))}">${seg}<button data-owned-refresh="other" aria-pressed="${other}">${esc(this._t("other"))}</button></div>
           ${field}<small class="note">${esc(this._t("s_owned_refresh_hint"))}</small></div>
+        <div class="rows">${toggle("owned_hide_archived", "s_owned_hide_archived", "s_owned_hide_archived_hint")}</div>
         <div class="rows${minutes ? "" : " off"}">${toggle("owned_notify_issues", "s_notify_issues", "s_owned_notify_hint", !minutes)}${toggle("owned_notify_pulls", "s_notify_pulls", "", !minutes)}${toggle("owned_notify_releases", "s_notify_releases", "", !minutes)}</div>
       </div>`;
   }
@@ -2438,6 +2446,7 @@ export class GitHubPanel extends HTMLElement {
     this._renderSettings();
     this._renderCreate();
     this._renderBranches();
+    this._renderOwned();
     // The settings choose the repositories offered
     await this._load();
   }

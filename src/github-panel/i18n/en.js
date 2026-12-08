@@ -40,4 +40,5 @@ export default [
   "{n} more on GitHub",
   "Off", "Background fetch", "Fetch your repositories in the background on this interval (Off: only when the tab opens). Needed by the notifications below.", "A notification for each new issue, pull request or release of your repositories, from the background fetch.",
   "Add a repository", "owner/repository or GitHub address", "Not a repository name: owner/repository or a github.com address.", "Repository not found (or private and not readable with the GitHub integration's account).", "{repo} is followed already.", "{repo} followed.",
+  "Hide archived repositories", "Archived repositories are left out of My repositories and its totals.",
 ];

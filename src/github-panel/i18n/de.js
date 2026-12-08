@@ -40,4 +40,5 @@ export default [
   "{n} weitere auf GitHub",
   "Aus", "Laden im Hintergrund", "Lädt Ihre Repositories in diesem Intervall im Hintergrund (Aus: nur beim Öffnen des Tabs). Für die Benachrichtigungen unten nötig.", "Eine Benachrichtigung für jedes neue Issue, jeden Pull Request oder jedes Release Ihrer Repositories, beim Laden im Hintergrund.",
   "Repository hinzufügen", "Besitzer/Repository oder GitHub-Adresse", "Kein Repository-Name: Besitzer/Repository oder eine github.com-Adresse.", "Repository nicht gefunden (oder privat und mit dem Konto der GitHub-Integration nicht lesbar).", "{repo} wird bereits verfolgt.", "{repo} wird verfolgt.",
+  "Archivierte Repositorys ausblenden", "Archivierte Repositorys erscheinen nicht mehr unter Meine Repositories und in deren Summen.",
 ];

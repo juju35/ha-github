@@ -40,4 +40,5 @@ export default [
   "Još {n} na GitHub-u",
   "Isključeno", "Učitavanje u pozadini", "Učitava vaša spremišta u pozadini u ovom intervalu (Isključeno: samo pri otvaranju kartice). Potrebno za obaveštenja ispod.", "Obaveštenje za svaki novi problem, pull zahtev ili izdanje vaših spremišta, pri učitavanju u pozadini.",
   "Dodaj spremište", "vlasnik/spremište ili GitHub adresa", "Nije ime spremišta: vlasnik/spremište ili github.com adresa.", "Spremište nije pronađeno (ili je privatno i nečitljivo nalogom GitHub integracije).", "{repo} se već prati.", "{repo} se prati.",
+  "Sakrij arhivirana spremišta", "Arhivirana spremišta se ne prikazuju u Moja spremišta ni u zbirovima.",
 ];

@@ -40,4 +40,5 @@ export default [
   "{n} más en GitHub",
   "Desactivado", "Carga en segundo plano", "Carga sus repositorios en segundo plano con este intervalo (Desactivado: solo al abrir la pestaña). Necesario para las notificaciones de abajo.", "Una notificación por cada nueva issue, pull request o versión de sus repositorios, en la carga en segundo plano.",
   "Añadir un repositorio", "propietario/repositorio o dirección de GitHub", "No es un nombre de repositorio: propietario/repositorio o una dirección github.com.", "Repositorio no encontrado (o privado e ilegible con la cuenta de la integración GitHub).", "{repo} ya se sigue.", "{repo} seguido.",
+  "Ocultar los repositorios archivados", "Los repositorios archivados no aparecen en Mis repositorios ni en sus totales.",
 ];

@@ -814,3 +814,13 @@ test("My repositories: an older answer for a repository's items, arriving last, 
   await first;
   assert.equal(p._repoItems.get("juju35/ha-a").issues[0].title, "new");
 });
+
+test("My repositories: the archived ones hidden when Settings say so", () => {
+  const p = panel();
+  const repo = (name, archived) => ({ name, archived, stats: { stargazers_count: 10 }, latest: {} });
+  p._owned = { repositories: [repo("juju35/a", false), repo("juju35/old", true)] };
+  assert.equal(p._ownedRows().length, 2);
+  p._settings = { owned_hide_archived: true };
+  assert.deepEqual([...p._ownedRows().map((r) => r.name)], ["juju35/a"]);
+  assert.match(p._ownedSettingsHtml((key) => `<i data-key="${key}"></i>`), /data-key="owned_hide_archived"/);
+});

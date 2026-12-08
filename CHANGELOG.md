@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.23.0 - 2026-12-08
+
+### Features
+
+- My repositories: **Settings → My repositories → Hide archived repositories** (off by default) leaves the archived ones out of the list, its count and its totals
+
 ## 2.22.0 - 2026-12-08
 
 ### Features

@@ -40,4 +40,5 @@ export default [
   "Ďalších {n} na GitHube",
   "Vypnuté", "Načítanie na pozadí", "Načítava vaše repozitáre na pozadí v tomto intervale (Vypnuté: len pri otvorení karty). Potrebné pre upozornenia nižšie.", "Upozornenie na každý nový problém, pull request alebo vydanie vašich repozitárov, pri načítaní na pozadí.",
   "Pridať repozitár", "vlastník/repozitár alebo adresa GitHub", "Nie je to názov repozitára: vlastník/repozitár alebo adresa github.com.", "Repozitár sa nenašiel (alebo je súkromný a s účtom integrácie GitHub nečitateľný).", "{repo} sa už sleduje.", "{repo} sa sleduje.",
+  "Skryť archivované repozitáre", "Archivované repozitáre sa nezobrazujú v Moje repozitáre ani v súčtoch.",
 ];

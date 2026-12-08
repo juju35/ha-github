@@ -1,7 +1,7 @@
 """Constants for the GitHub Card integration."""
 
 DOMAIN = "github_card"
-VERSION = "2.22.0"
+VERSION = "2.23.0"
 
 # The core GitHub integration, whose repositories the panel follows and unfollows
 GITHUB_DOMAIN = "github"
@@ -87,6 +87,8 @@ DEFAULT_OWNED_REFRESH_MINUTES = 0
 CONF_OWNED_NOTIFY_ISSUES = "owned_notify_issues"
 CONF_OWNED_NOTIFY_PULLS = "owned_notify_pulls"
 CONF_OWNED_NOTIFY_RELEASES = "owned_notify_releases"
+# My repositories: the archived ones hidden from the list and its totals
+CONF_OWNED_HIDE_ARCHIVED = "owned_hide_archived"
 DEFAULTS = {
     CONF_FILTER: "",
     CONF_SUGGEST_STARRED: True,
@@ -99,6 +101,7 @@ DEFAULTS = {
     CONF_OWNED_NOTIFY_ISSUES: False,
     CONF_OWNED_NOTIFY_PULLS: False,
     CONF_OWNED_NOTIFY_RELEASES: False,
+    CONF_OWNED_HIDE_ARCHIVED: False,
     CONF_HIDE_TOOLBAR: HIDE_TOOLBAR_OFF,
     CONF_BRANCH_AGE_DAYS: DEFAULT_BRANCH_AGE_DAYS,
     **REPO_DEFAULTS,
