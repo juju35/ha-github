@@ -5,7 +5,7 @@ This tab lists every repository the token user owns, followed or not, with the s
 read from one paginated GitHub GraphQL query with the access token of the GitHub integration (50 repositories per
 page). Kept a few minutes; ``refresh`` asks GitHub again.
 
-When an interval is set in Settings, ``OwnedPoller`` fetches them in the background (the panel then reads that
+When an interval is set in Settings, ``pollers.OwnedPoller`` fetches them in the background (the panel then reads that
 result) and, if chosen, notifies each new issue, pull request or release: a latest issue / pull request number
 higher than at the previous fetch, or another latest release tag. The first fetch after a start only takes note.
 """
@@ -17,7 +17,6 @@ from typing import Any
 from urllib.parse import quote
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from .branches import CACHE_SECONDS, async_cached_viewer
 from .const import (
@@ -28,10 +27,7 @@ from .const import (
     DEFAULT_OWNED_REFRESH_MINUTES,
     DOMAIN,
     MAX_REFRESH_MINUTES,
-    SIGNAL_OWNED_UPDATED,
 )
-from .items import IntervalPoller, async_owned_todo
-from .notify import async_notify
 
 CACHE = "owned"
 
@@ -242,40 +238,3 @@ def news(before: dict[str, dict[str, Any]], repos: list[dict[str, Any]]) -> list
 
 def marks(repos: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     return {r["name"]: {kind: _mark(kind, r["latest"].get(kind)) for kind in NOTIFY} for r in repos}
-
-
-class OwnedPoller(IntervalPoller):
-    """Fetches My repositories in the background on the interval of Settings (0: off) and notifies what is new."""
-
-    name = "my repositories"
-
-    def __init__(self, hass: HomeAssistant, options: Any) -> None:
-        super().__init__(hass, options)
-        self._marks: dict[str, dict[str, Any]] | None = None  # the previous fetch's latest items
-
-    @property
-    def minutes(self) -> int:
-        return self._minutes or 0
-
-    def _interval(self) -> int:
-        return owned_interval(self._options())
-
-    async def _fetch(self) -> None:
-        result = await async_owned(self._hass, refresh=True)
-        # To handle follows the same rhythm (the panel reads it from the cache after the signal)
-        await async_owned_todo(self._hass, refresh=True)
-        async_dispatcher_send(self._hass, SIGNAL_OWNED_UPDATED)
-        if result.error:
-            return  # the previous marks stay: nothing is notified twice nor missed after a failed fetch
-        if self._marks is not None:
-            options = self._options()
-            for kind, repo, latest in news(self._marks, result.repositories):
-                if not options.get(NOTIFY[kind]):
-                    continue
-                if kind == "latest_release":
-                    tag, name = latest.get("tag") or "", latest.get("state") or ""
-                    text = f"{tag} {name}".strip() if name and name != tag else tag or name
-                else:
-                    text = f"#{latest.get('number')} {latest.get('state') or ''}".strip()
-                async_notify(self._hass, kind, repo, text, latest.get("url"))
-        self._marks = marks(result.repositories)

@@ -198,13 +198,13 @@ def test_news_higher_numbers_and_new_tags_only():
 async def test_owned_poller_notifies_what_is_new(hass, github, aioclient_mock: AiohttpClientMocker):
     from unittest.mock import patch
 
-    from custom_components.github_card import owned as mod
+    from custom_components.github_card import pollers as mod
 
     answers = [
-        mod.Owned([_repo_with("a", issue=5, tag="v1")], "juju35", 1.0),
-        mod.Owned([_repo_with("a", issue=6, tag="v2")], "juju35", 2.0),
-        mod.Owned(error="http_403"),
-        mod.Owned([_repo_with("a", issue=7, tag="v2")], "juju35", 3.0),
+        owned.Owned([_repo_with("a", issue=5, tag="v1")], "juju35", 1.0),
+        owned.Owned([_repo_with("a", issue=6, tag="v2")], "juju35", 2.0),
+        owned.Owned(error="http_403"),
+        owned.Owned([_repo_with("a", issue=7, tag="v2")], "juju35", 3.0),
     ]
     options = {"owned_refresh_minutes": 30, "owned_notify_issues": True, "owned_notify_releases": False}
     poller = mod.OwnedPoller(hass, lambda: options)
@@ -268,8 +268,10 @@ async def test_settings_and_subscription(hass, github, hass_ws_client):
 
 
 async def test_turned_off_before_the_first_fetch_runs(hass):
+    from custom_components.github_card.pollers import OwnedPoller
+
     options = {"owned_refresh_minutes": 0}
-    poller = owned.OwnedPoller(hass, lambda: options)
+    poller = OwnedPoller(hass, lambda: options)
     stop = poller.async_start()
     assert poller._soon is None and poller._unsub is None
     options["owned_refresh_minutes"] = 15

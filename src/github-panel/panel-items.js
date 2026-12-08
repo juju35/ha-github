@@ -1,0 +1,257 @@
+import { githubPanelEsc, githubPanelIcon, githubPanelKeepView } from "./helpers.js";
+import { githubPanelMixin } from "./helpers.js";
+import { GitHubPanel } from "./panel.js";
+
+// Issues and Pull requests tabs: the open items of the followed repositories, the repository filter, the copy of
+// their links.
+// Its methods join GitHubPanel (githubPanelMixin): the panel stays one element, split per tab for reading.
+class GitHubPanelItems {
+  // ── Issues and Pull requests tabs ──
+
+  /** Open issues or pull requests across the followed repositories, for the tab badge; null for other tabs or before loading. */
+  _tabCount(tab) {
+    if (tab !== "issues" && tab !== "pulls") return null;
+    if (!this._items || this._items.error) return null;
+    return Object.values(this._items.totals || {}).reduce((n, t) => n + (t[tab] || 0), 0);
+  }
+
+  /** Refresh the open-count badge on the Issues and Pull requests tabs, after their items load. */
+  _updateTabBadges() {
+    const root = this.shadowRoot;
+    for (const tab of ["issues", "pulls"]) {
+      const button = root.getElementById?.(`tabbtn-${tab}`);
+      if (!button) continue;
+      const count = this._tabCount(tab);
+      let badge = button.querySelector(".badge");
+      if (count) {
+        if (!badge) {
+          badge = document.createElement("span");
+          badge.className = "badge";
+          badge.setAttribute("aria-hidden", "true");
+          button.appendChild(badge);
+        }
+        badge.textContent = String(count);
+      } else if (badge) {
+        badge.remove();
+      }
+    }
+  }
+
+  // The Refresh button: query GitHub now (out of the poller's cycle). The fresh items come back both as the
+  // result and, because the server dispatches an update, through the items subscription.
+  async _refreshItems() {
+    this._itemsBusy = true;
+    this._renderItems("issues");
+    this._renderItems("pulls");
+    this._renderHandle();
+    try {
+      this._items = await this._hass.callWS({ type: "github_card/items", refresh: true });
+    } catch (err) {
+      this._items = { issues: [], pulls: [], totals: {}, error: err?.message || String(err) };
+    }
+    this._itemsBusy = false;
+    this._renderItems("issues");
+    this._renderItems("pulls");
+    this._renderHandle();
+    this._updateTabBadges();
+  }
+
+  /** "3 days ago" in the panel's language. */
+  _ago(iso) {
+    const seconds = (Date.parse(iso) - Date.now()) / 1000;
+    if (!Number.isFinite(seconds)) return "";
+    const steps = [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]];
+    const [unit, size] = steps.find(([, n]) => Math.abs(seconds) >= n) || ["second", 1];
+    return this._rtf().format(Math.round(seconds / size), unit);
+  }
+
+  /** The number formatter of the panel's language, compact (1,8 k) or full (1 840), made once per language: creating
+   * one costs about 100 times formatting with it, and the counters are formatted on every state update. */
+  _nf(compact) {
+    const key = `${this._lang()}|${compact ? "c" : "f"}`;
+    this._formatters ||= new Map();
+    let f = this._formatters.get(key);
+    if (!f) {
+      const options = compact ? { notation: "compact", maximumFractionDigits: 1 } : undefined;
+      try {
+        f = new Intl.NumberFormat(this._lang(), options);
+      } catch (_err) {
+        f = new Intl.NumberFormat("en", options);
+      }
+      this._formatters.set(key, f);
+    }
+    return f;
+  }
+
+  /** The relative time formatter of the panel's language ("3 hours ago"), made once per language. */
+  _rtf() {
+    const key = `${this._lang()}|rt`;
+    this._formatters ||= new Map();
+    let f = this._formatters.get(key);
+    if (!f) {
+      try {
+        f = new Intl.RelativeTimeFormat(this._lang(), { numeric: "auto" });
+      } catch (_err) {
+        f = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+      }
+      this._formatters.set(key, f);
+    }
+    return f;
+  }
+
+  // `hideAuthor`: the My pull requests tab, where every pull request is the viewer's own, so "by me" is noise.
+
+  _itemHtml(item, kind, hideAuthor = false, hideRepo = false) {
+    const esc = githubPanelEsc;
+    const meta = [
+      hideRepo ? `#${esc(item.number)}` : `${esc(item.repo)} #${esc(item.number)}`,
+      item.author && !hideAuthor ? esc(this._t("by", { author: item.author })) : "",
+      item.updated ? esc(this._t("updated", { when: this._ago(item.updated) })) : "",
+    ].filter(Boolean);
+    const pills = [];
+    if (kind === "pulls") {
+      const review = item.draft
+        ? ["muted", "draft"]
+        : { APPROVED: ["good", "approved"], CHANGES_REQUESTED: ["bad", "changes_requested"], REVIEW_REQUIRED: ["warn", "review_required"] }[item.review];
+      if (review) pills.push(`<span class="rev ${review[0]}">${esc(this._t(review[1]))}</span>`);
+      // The rolled-up state of the pull request's checks (My pull requests tab; absent elsewhere)
+      const checks = {
+        SUCCESS: ["good", "checks_passing"],
+        FAILURE: ["bad", "checks_failing"],
+        ERROR: ["bad", "checks_failing"],
+        PENDING: ["warn", "checks_pending"],
+        EXPECTED: ["warn", "checks_pending"],
+      }[item.checks];
+      if (checks) pills.push(`<span class="rev ${checks[0]}">${esc(this._t(checks[1]))}</span>`);
+    }
+    for (const label of item.labels || []) {
+      const color = /^[0-9a-f]{6}$/i.test(label.color) ? `#${label.color}` : "var(--secondary-text-color)";
+      pills.push(`<span class="lbl" style="--c:${color}">${esc(label.name)}</span>`);
+    }
+    if (item.comments) pills.push(`<span class="com" title="${esc(this._t("comments", { n: item.comments }))}">${githubPanelIcon("comment")}${esc(item.comments)}</span>`);
+    const url = /^https:\/\/github\.com\//.test(item.url) ? item.url : `https://github.com/${item.repo}`;
+    const tone = item.draft ? "" : kind === "pulls" ? "acc" : "good";
+    return `<a class="row item${item.draft ? " draft" : ""}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
+        <span class="ic ${tone}">${githubPanelIcon(kind === "pulls" ? "pr" : "issue")}</span>
+        <div class="who"><span class="n t">${esc(item.title)}</span><span class="s">${meta.join(" · ")}</span></div>
+        ${pills.length ? `<span class="cnt">${pills.join("")}</span>` : ""}
+      </a>`;
+  }
+
+  /** When the items were last fetched, for the header's line: "updated 4 minutes ago". */
+  _fetchedLine(data) {
+    return data?.fetched_at ? this._t("updated", { when: this._ago(new Date(data.fetched_at * 1000).toISOString()) }) : "";
+  }
+
+
+  _renderItems(kind) {
+    const host = this.shadowRoot.getElementById?.(kind);
+    if (!host) return;
+    githubPanelKeepView(host, () => this._drawItems(kind, host));
+  }
+
+  _drawItems(kind, host) {
+    const esc = githubPanelEsc;
+    const followed = this._overview?.followed || [];
+    const icon = kind === "pulls" ? "pr" : "issue";
+    const tone = kind === "pulls" ? "" : "var(--tone-good)";
+    const top = (pill, sub, body) => `<div class="card top">${this._banner(icon, this._t(kind), pill, sub, tone)}<div class="cbody">${body}</div></div>`;
+    // Never fetched yet (pending): the background poller has not delivered the first items.
+    if (!this._items || this._items.pending) {
+      host.innerHTML = top(null, this._t("loading"), "");
+      return;
+    }
+    if (this._overview && !followed.length) {
+      host.innerHTML = top(null, "", `<div class="note">${esc(this._t("no_followed"))}</div>`);
+      return;
+    }
+    const all = this._items[kind] || [];
+    const items = this._itemRepo ? all.filter((i) => i.repo === this._itemRepo) : all;
+    const totalsAll = this._items.totals || {};
+    const totals = Object.entries(totalsAll).filter(([repo]) => !this._itemRepo || repo === this._itemRepo);
+    const total = totals.reduce((n, [, t]) => n + (t[kind] || 0), 0);
+    const grand = Object.values(totalsAll).reduce((n, t) => n + (t[kind] || 0), 0);
+    // Only the repositories with open items get a chip, the busiest first and five at most (there can be dozens of
+    // followed repositories); the others are behind "+ N more", with a search that also finds the ones at 0.
+    const count = (r) => totalsAll[r]?.[kind] || 0;
+    const busy = [...new Set([...followed, ...Object.keys(totalsAll)])]
+      .filter((r) => count(r) > 0 || r === this._itemRepo)
+      .sort((a, b) => count(b) - count(a) || a.localeCompare(b));
+    const quiet = [...new Set([...followed, ...Object.keys(totalsAll)])].filter((r) => !busy.includes(r)).sort((a, b) => a.localeCompare(b));
+    const shown = busy.slice(0, 5);
+    const rest = busy.slice(5);
+    const chip = (repo, label, n, hidden) =>
+      `<button class="chip" data-repo="${esc(repo)}" aria-pressed="${repo === (this._itemRepo || "")}"${hidden ? " hidden data-quiet" : ""}>${esc(label)}${n ? ` <em>${esc(this._compact(n))}</em>` : ""}</button>`;
+    const more = rest.length || quiet.length
+      ? `<details class="more"><summary class="chip">${esc(this._t("more_repos", { n: rest.length }))}${githubPanelIcon("chevron")}</summary><div class="pop">
+          <label class="search">${githubPanelIcon("search")}<input type="search" placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}"></label>
+          ${rest.map((r) => chip(r, r, count(r))).join("")}${quiet.map((r) => chip(r, r, 0, true)).join("")}</div></details>`
+      : "";
+    const chips = grand || this._itemRepo
+      ? [chip("", this._t("all_repos"), grand)].concat(shown.map((r) => chip(r, r, count(r)))).join("") + (rest.length ? more : "")
+      : "";
+    const notes = [];
+    if (this._items.error) notes.push(`<div class="note bad" role="status">${esc(this._t("items_error", { error: this._items.error }))}</div>`);
+    host.innerHTML = `
+      ${top({ tone: this._items.error ? "bad" : grand ? (kind === "pulls" ? "" : "good") : "muted", text: this._t("open_n", { n: this._compact(grand) }) }, this._fetchedLine(this._items),
+        `<div class="chips">${chips}<span class="grow"></span>${items.length ? `<button class="act quiet" data-action="copy-links">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>` : ""}<button class="act quiet" data-action="refresh"${this._itemsBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes.join("")}`)}
+      <div class="card list">
+        <div class="lhead"><h2 class="lname">${esc(this._t("open_n", { n: this._compact(total) }))}</h2></div>
+        <div class="rows">${items.length ? items.map((i) => this._itemHtml(i, kind)).join("") : `<div class="note">${esc(this._t(kind === "pulls" ? "no_pulls" : "no_issues"))}</div>`}</div>
+      </div>`;
+    // The search of "+ N more": the repositories with open items, and those at 0 once their name is typed
+    host.querySelector(".more input")?.addEventListener("input", (ev) => {
+      const q = ev.target.value.trim().toLowerCase();
+      for (const b of host.querySelectorAll(".more .pop .chip")) {
+        const match = !q || b.dataset.repo.toLowerCase().includes(q);
+        b.hidden = b.hasAttribute("data-quiet") ? !q || !match : !match;
+      }
+    });
+    this._renderHead();
+    for (const button of host.querySelectorAll("button.chip"))
+      button.addEventListener("click", () => {
+        this._itemRepo = button.dataset.repo;
+        this._renderItems("issues");
+        this._renderItems("pulls");
+    this._renderHandle();
+      });
+    host.querySelector("[data-action=refresh]")?.addEventListener("click", () => this._refreshItems());
+    host.querySelector("[data-action=copy-links]")?.addEventListener("click", (ev) => this._copyLinks(items, ev.currentTarget));
+  }
+
+  /**
+   * The links of the items listed (the repository filter applied), one per line, to the clipboard; the button says
+   * "Links copied" for two seconds. Without the Clipboard API (Home Assistant over plain http), through a hidden
+   * text area.
+   */
+  async _copyLinks(items, button) {
+    const text = items.map((i) => (/^https:\/\/github\.com\//.test(i.url) ? i.url : `https://github.com/${i.repo}`)).join("\n");
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch (_err) {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      this.shadowRoot.appendChild(area);
+      area.select();
+      try {
+        ok = document.execCommand("copy");
+      } catch (_e) {
+        ok = false;
+      }
+      area.remove();
+    }
+    if (!ok || !button?.isConnected) return;
+    const label = githubPanelEsc(this._t("links_copied"));
+    button.innerHTML = `${githubPanelIcon("check")}${label}`;
+    clearTimeout(this._copyTimer);
+    this._copyTimer = setTimeout(() => {
+      if (button.isConnected) button.innerHTML = `${githubPanelIcon("copy")}${githubPanelEsc(this._t("copy_links"))}`;
+    }, 2000);
+  }
+}
+
+githubPanelMixin(GitHubPanel, GitHubPanelItems);

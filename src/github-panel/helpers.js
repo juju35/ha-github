@@ -118,3 +118,12 @@ export const GITHUB_PANEL_USER_STATS = [
 ];
 
 export const githubPanelIcon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${GITHUB_PANEL_ICONS[name]}"/></svg>`;
+
+/** Adds the methods (and static ones) of `source` to `target`: the panel is one element whose tabs live in their own
+ * modules, each a class of methods joined to GitHubPanel. */
+export const githubPanelMixin = (target, source) => {
+  for (const name of Object.getOwnPropertyNames(source.prototype))
+    if (name !== "constructor") Object.defineProperty(target.prototype, name, Object.getOwnPropertyDescriptor(source.prototype, name));
+  for (const name of Object.getOwnPropertyNames(source))
+    if (!["length", "name", "prototype"].includes(name)) Object.defineProperty(target, name, Object.getOwnPropertyDescriptor(source, name));
+};

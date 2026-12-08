@@ -16,11 +16,10 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import BADGE_URL, CARD_URL, DEFAULTS, DOMAIN, LEGACY_CARD_PATH, PANEL_PATH, PANEL_URL, VERSION
-from .items import ItemsPoller
 from .legacy_dashboard import async_check_legacy_dashboard
 from .notify import NewItemNotifier
-from .owned import OwnedPoller
 from .panel import async_register_panel
+from .pollers import ItemsPoller, OwnedPoller
 from .services import async_register_services
 
 _LOGGER = logging.getLogger(__name__)

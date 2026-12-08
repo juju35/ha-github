@@ -1,0 +1,181 @@
+import { githubPanelEsc, githubPanelIcon, githubPanelKeepView } from "./helpers.js";
+import { githubPanelMixin } from "./helpers.js";
+import { GitHubPanel } from "./panel.js";
+
+// Branches tab: the old branches of your repositories, and deleting them with gh.
+// Its methods join GitHubPanel (githubPanelMixin): the panel stays one element, split per tab for reading.
+class GitHubPanelBranches {
+  // ── Branches tab ──
+
+  // The branches of my own repositories, apart from the default ones; loaded the first time the tab opens (cached by
+  // the integration a few minutes), Refresh asks GitHub again.
+  async _loadBranches(refresh = false) {
+    if (!this._hass) return;
+    this._branchesBusy = true;
+    this._renderBranches();
+    try {
+      this._branches = await this._hass.callWS({ type: "github_card/branches", refresh });
+    } catch (err) {
+      this._branches = { branches: [], error: err?.message || String(err) };
+    }
+    this._branchesBusy = false;
+    // A branch no longer listed is no longer ticked
+    const keys = new Set((this._branches.branches || []).map((b) => this._branchKey(b)));
+    for (const key of [...this._branchSel]) if (!keys.has(key)) this._branchSel.delete(key);
+    this._renderBranches();
+  }
+
+  _branchKey(b) {
+    return `${b.repo}\n${b.branch}`;
+  }
+
+  /** The minimum age of Settings, in days (0: every branch). */
+  _branchAge() {
+    const n = Number(this._settings?.branch_age_days ?? 1);
+    return Number.isFinite(n) && n >= 0 ? n : 1;
+  }
+
+  /** The branches older than the age of Settings and matching the search, oldest first. */
+  _branchRows() {
+    const days = this._branchAge();
+    const cutoff = Date.now() - days * 86400000;
+    const q = this._branchQuery.trim().toLowerCase();
+    return (this._branches?.branches || []).filter((b) => {
+      const t = Date.parse(b.date || "");
+      if (days > 0 && !(t < cutoff)) return false;
+      return !q || `${b.repo}/${b.branch}`.toLowerCase().includes(q);
+    });
+  }
+
+  _branchHtml(b) {
+    const esc = githubPanelEsc;
+    const key = this._branchKey(b);
+    const on = this._branchSel.has(key);
+    const [owner, repo] = String(b.repo).split("/");
+    const t = Date.parse(b.date || "");
+    const days = Number.isFinite(t) ? Math.max(0, Math.floor((Date.now() - t) / 86400000)) : null;
+    const label = esc(`${b.repo}/${b.branch}`);
+    const tree = `https://github.com/${b.repo}/tree/${String(b.branch).split("/").map(encodeURIComponent).join("/")}`;
+    const prUrl = /^https:\/\/github\.com\//.test(String(b.pr?.url || "")) ? b.pr.url : `https://github.com/${b.repo}/pull/${encodeURIComponent(b.pr?.number ?? "")}`;
+    const pr = b.pr
+      ? `<a class="rev warn" href="${esc(prUrl)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t("b_open_pr", { number: b.pr.number }))}">${githubPanelIcon("pr")}#${esc(b.pr.number)}</a>`
+      : "";
+    const box = this._gh?.authenticated
+      ? `<input type="checkbox" class="pick-repo" data-branch="${esc(key)}" aria-label="${label}" title="${label}"${on ? " checked" : ""}${this._branchBusy ? " disabled" : ""}>`
+      : "";
+    return `<div class="row${on && box ? " sel" : ""}">${box}
+      <span class="ic">${githubPanelIcon("branch")}</span>
+      <div class="who"><span class="n" title="${label}">${esc(b.branch)}</span><span class="s">${esc(repo || b.repo)} · ${esc(owner)}</span></div>
+      ${pr}<span class="chip bdate" title="${esc(b.date || "")}">${esc((b.date || "").slice(0, 10))}${days === null ? "" : ` · ${esc(this._t("b_days", { n: days }))}`}</span>
+      <a class="link" href="${esc(tree)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t("open_github"))}" aria-label="${esc(this._t("open_github"))}">${githubPanelIcon("open")}</a></div>`;
+  }
+
+  _renderBranches() {
+    const host = this.shadowRoot?.getElementById?.("branches");
+    if (!host) return;
+    const esc = githubPanelEsc;
+    const days = this._branchAge();
+    const top = (pill, sub, body) => `<div class="card top">${this._banner("branch", this._t("branches"), pill, sub)}<div class="cbody">${body}</div></div>`;
+    if (!this._branches || (this._branchesBusy && !this._branches.branches)) {
+      host.innerHTML = top(null, this._t("loading"), "");
+      return;
+    }
+    const rows = this._branchRows();
+    const shown = new Set(rows.map((b) => this._branchKey(b)));
+    const selected = [...this._branchSel].filter((k) => shown.has(k));
+    const all = rows.some((b) => !b.pr) && rows.every((b) => b.pr || this._branchSel.has(this._branchKey(b)));
+    const notes = [];
+    if (this._branches.error) notes.push(`<div class="note bad" role="status">${esc(this._t("items_error", { error: this._branches.error }))}</div>`);
+    const r = this._branchResult;
+    if (r) {
+      const ok = r.results.filter((x) => x.ok).length;
+      const failed = r.results.filter((x) => !x.ok);
+      if (ok) notes.push(`<div class="note good" role="status">${esc(this._t("b_deleted", { n: ok }))}</div>`);
+      if (failed.length) {
+        const why = (e) =>
+          e === "default_branch" ? this._t("b_default_branch") : e === "invalid" || e === "not_listed" ? this._t("b_invalid") : /^gh_(missing|not_authenticated)$/.test(e) ? this._t(`c_err_${e}`) : e;
+        notes.push(`<div class="note bad" role="status">${esc(this._t("b_failed", { n: failed.length }))}</div>`);
+        notes.push(...failed.map((x) => `<div class="note bad">${esc(`${x.repo}/${x.branch} — ${why(x.error)}`)}</div>`));
+      }
+    }
+    // Deleting goes through the GitHub CLI (the GitHub integration's token may not delete branches): the boxes and the
+    // Delete button show on the same condition as the New repository tab, gh signed in
+    const gh = Boolean(this._gh?.authenticated);
+    const busy = this._branchBusy || this._branchesBusy;
+    const actions = this._branchConfirm
+      ? `<div class="row confirm"><div class="note">${esc(this._t("b_confirm", { n: selected.length }))}</div>
+          <div class="b"><button class="act quiet" data-action="branch-cancel">${esc(this._t("cancel"))}</button>
+          <button class="act bad" data-action="branch-delete-confirmed"${busy ? " disabled" : ""}>${esc(this._t("b_delete", { n: selected.length }))}</button></div></div>`
+      : `<div class="bar"><label class="ball"><input type="checkbox" class="pick-repo" data-action="branch-all"${all ? " checked" : ""}${rows.length && !busy ? "" : " disabled"}>${esc(this._t("b_select_all"))}</label>
+          <span class="grow"></span><button class="act bad" data-action="branch-delete"${selected.length && !busy ? "" : " disabled"}>${esc(this._t("b_delete", { n: selected.length }))}</button></div>`;
+    const sub = [this._fetchedLine(this._branches), this._branches.repositories ? this._t("b_repos", { n: this._branches.repositories }) : ""].filter(Boolean).join(" · ");
+    host.innerHTML = `
+      ${top({ tone: this._branches.error ? "bad" : rows.length ? "warn" : "good", text: this._t("b_summary", { n: rows.length, days }) }, sub,
+        `<div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-branch-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._branchQuery)}"></label>
+          <span class="grow"></span><button class="act quiet" data-action="refresh"${busy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes.join("")}`)}
+      <div class="card list">
+        <div class="lhead"><h2 class="lname">${esc(this._t("branches"))} · ${rows.length}</h2></div>
+        ${rows.length && gh ? actions : ""}
+        <div class="rows">${rows.length ? rows.map((b) => this._branchHtml(b)).join("") : `<div class="note">${esc(this._t("b_none", { days }))}</div>`}</div>
+      </div>`;
+    host.querySelector("[data-action=refresh]")?.addEventListener("click", () => {
+      this._branchResult = null;
+      this._loadBranches(true);
+    });
+    const search = host.querySelector("input[data-branch-search]");
+    search?.addEventListener("input", () => {
+      this._branchQuery = search.value;
+      githubPanelKeepView(host, () => this._renderBranches());
+    });
+    for (const box of host.querySelectorAll("input[data-branch]"))
+      box.addEventListener("change", () => {
+        if (box.checked) this._branchSel.add(box.dataset.branch);
+        else this._branchSel.delete(box.dataset.branch);
+        this._branchConfirm = false;
+        githubPanelKeepView(host, () => this._renderBranches());
+      });
+    host.querySelector("[data-action=branch-all]")?.addEventListener("change", (ev) => {
+      // Deleting the branch of an open pull request closes it: those are left for a tick of their own
+      for (const b of rows.filter((x) => !x.pr || !ev.target.checked)) {
+        if (ev.target.checked) this._branchSel.add(this._branchKey(b));
+        else this._branchSel.delete(this._branchKey(b));
+      }
+      githubPanelKeepView(host, () => this._renderBranches());
+    });
+    host.querySelector("[data-action=branch-delete]")?.addEventListener("click", () => {
+      this._branchConfirm = true;
+      this._renderBranches();
+    });
+    host.querySelector("[data-action=branch-cancel]")?.addEventListener("click", () => {
+      this._branchConfirm = false;
+      this._renderBranches();
+    });
+    host.querySelector("[data-action=branch-delete-confirmed]")?.addEventListener("click", () => this._deleteBranches());
+  }
+
+  /** Delete the ticked branches that are shown (the search and the age applied), after the confirmation. */
+  async _deleteBranches() {
+    const shown = this._branchRows().filter((b) => this._branchSel.has(this._branchKey(b)));
+    if (!shown.length || this._branchBusy || !this._gh?.authenticated) return;
+    this._branchBusy = true;
+    this._branchConfirm = false;
+    this._branchResult = null;
+    this._renderBranches();
+    try {
+      this._branchResult = await this._hass.callWS({
+        type: "github_card/delete_branches",
+        branches: shown.map((b) => ({ repo: b.repo, branch: b.branch })),
+      });
+      if (!this._branchResult?.ok) this._branchResult = { results: shown.map((b) => ({ repo: b.repo, branch: b.branch, ok: false, error: this._branchResult?.error || "error" })) };
+    } catch (err) {
+      this._branchResult = { results: shown.map((b) => ({ repo: b.repo, branch: b.branch, ok: false, error: err?.message || String(err) })) };
+    }
+    const gone = new Set(this._branchResult.results.filter((x) => x.ok).map((x) => `${x.repo}\n${x.branch}`));
+    if (this._branches?.branches) this._branches = { ...this._branches, branches: this._branches.branches.filter((b) => !gone.has(this._branchKey(b))) };
+    for (const key of gone) this._branchSel.delete(key);
+    this._branchBusy = false;
+    this._renderBranches();
+  }
+}
+
+githubPanelMixin(GitHubPanel, GitHubPanelBranches);
