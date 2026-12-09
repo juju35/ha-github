@@ -42,4 +42,5 @@ export default [
   "Dodaj repozitorij", "lastnik/repozitorij ali naslov GitHub", "To ni ime repozitorija: lastnik/repozitorij ali naslov github.com.", "Repozitorija ni mogoče najti (ali je zaseben in neberljiv z računom integracije GitHub).", "{repo} se že spremlja.", "{repo} se spremlja.",
   "Skrij arhivirane repozitorije", "Arhivirani repozitoriji se ne prikazujejo v Moji repozitoriji niti v seštevkih.",
   "V vaših repozitorijih ni ničesar za obravnavo",
+  "Še ne spremljate nobenega repozitorija drugega računa: izberite predlog ali ga dodajte spodaj.",
 ];

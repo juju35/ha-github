@@ -42,4 +42,5 @@ export default [
   "Aggiungi un repository", "proprietario/repository o indirizzo GitHub", "Non è un nome di repository: proprietario/repository o un indirizzo github.com.", "Repository non trovato (o privato e non leggibile con l’account dell’integrazione GitHub).", "{repo} è già seguito.", "{repo} seguito.",
   "Nascondi i repository archiviati", "I repository archiviati non compaiono più in I miei repository né nei suoi totali.",
   "Niente da gestire nei tuoi repository",
+  "Nessun repository di un altro account seguito: scegli un suggerimento o aggiungine uno qui sotto.",
 ];

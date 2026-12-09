@@ -52,6 +52,7 @@ class GitHubPanelOwned {
     }
     const slot = this.shadowRoot?.getElementById?.("owned-handle");
     if (slot && githubPanelSetHtml(slot, this._ownedHandleHtml())) this._bindOwnedHandle(slot);
+    this._updateTabBadges();
   }
 
   /** My repositories, the archived ones left out when Settings say so (the list, its count and its totals). */

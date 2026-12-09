@@ -42,4 +42,5 @@ export default [
   "Add a repository", "owner/repository or GitHub address", "Not a repository name: owner/repository or a github.com address.", "Repository not found (or private and not readable with the GitHub integration's account).", "{repo} is followed already.", "{repo} followed.",
   "Hide archived repositories", "Archived repositories are left out of My repositories and its totals.",
   "Nothing to handle on your repositories",
+  "No repository of another account followed yet: pick a suggestion or add one below.",
 ];

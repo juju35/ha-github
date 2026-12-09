@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.25.0 - 2026-12-09
+
+### Features
+
+- My repositories: its tab carries a badge with the number of open issues and pull requests of all your repositories (followed or not; the pull requests you authored left out), and the sidebar badge counts them too — the followed repositories of other accounts plus all of yours, each counted once. To handle is now refreshed by the background poll of the followed repositories as well, so both badges stay current
+
+### Fixes
+
+- Repositories: To handle lists the followed repositories of other accounts only (yours are in To handle of My repositories), and the empty followed list says so instead of showing the Issues tab's message
+- What was fetched with the GitHub token (open items, My repositories, To handle, branches, suggestions, archived ones, the login) is forgotten when the integration unloads or the GitHub integration's token changes — another account's data is never shown
+- New repository: an unexpected answer from gh fails the empty commit or the rulesets copy as a step (the repository stays created) instead of an error; the path of gh is quoted in the git credential helper
+- The My repositories background fetch no longer asks for To handle after a failed list
+- Panel: a GitHub sensor renamed, disabled or moved redraws the counters at once
+
+### Maintenance
+
+- `settings.py` holds the settings helpers shared by the panel and the actions; `account.py` the token and its caches; `panel-shared.js` what several tabs draw alike (banner, counters, details, To handle), the top bar back in `panel.js`
+
 ## 2.24.1 - 2026-12-08
 
 ### Performance

@@ -27,7 +27,7 @@
  *   notifications, and the title bar hidden (the tabs and the menu button stay).
  */
 
-export const GITHUB_PANEL_VERSION = "2.24.1";
+export const GITHUB_PANEL_VERSION = "2.25.0";
 // No Activity tab since 2.3.0: the Repositories tab shows the same; /github-config/activity opens Repositories.
 export const GITHUB_PANEL_TABS = ["repos", "owned", "issues", "pulls", "mine", "branches", "create", "settings"];
 // Upper bound of the minimum age of the Branches tab, in days (kept in step with const.py)
@@ -120,4 +120,6 @@ export const GITHUB_PANEL_KEYS = [
   "s_owned_hide_archived", "s_owned_hide_archived_hint",
   // My repositories: To handle empty
   "nothing_to_handle_owned",
+  // Repositories: no repository of another account followed yet
+  "no_followed_others",
 ];

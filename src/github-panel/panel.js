@@ -2,6 +2,7 @@ import { GITHUB_PANEL_OWNED_SORTS, GITHUB_PANEL_SORTS, GITHUB_PANEL_TABS } from 
 import { GITHUB_PANEL_ICONS, GITHUB_PANEL_SCENE, GITHUB_PANEL_STRINGS, githubPanelEsc, githubPanelHideMode } from "./helpers.js";
 import { githubPanelFold } from "./fold.js";
 import { GITHUB_PANEL_STYLE } from "./panel-style.js";
+import { githubPanelIcon, githubPanelSetHtml } from "./helpers.js";
 // ── End of the folded top bar ──
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -195,7 +196,8 @@ export class GitHubPanel extends HTMLElement {
 
   async _reload() {
     this._loadFailed = false;
-    await Promise.all([this._loadSettings(), this._load(), this._loadGh()]);
+    // To handle of My repositories at once (cached by the integration): the tab's badge
+    await Promise.all([this._loadSettings(), this._load(), this._loadGh(), this._loadOwnedTodo()]);
     // One retry for the lot, whichever failed
     this._retry(this._loadFailed);
   }
@@ -264,8 +266,10 @@ export class GitHubPanel extends HTMLElement {
           this._itemsBusy = false;
           this._renderItems("issues");
           this._renderItems("pulls");
-    this._renderHandle();
+          this._renderHandle();
           this._updateTabBadges();
+          // The poll refreshed To handle of My repositories too: its tab badge follows
+          this._loadOwnedTodo();
         },
         { type: "github_card/subscribe_items" },
       )
@@ -451,4 +455,51 @@ export class GitHubPanel extends HTMLElement {
     });
   }
 
+
+  /** The GitHub sensors the panel shows (followed repositories' rows and details, the account), kept per overview. */
+  _watchedIds() {
+    const o = this._overview;
+    if (this._watched?.overview !== o) {
+      const ids = [...Object.values(o?.sensors || {}).flatMap((m) => Object.values(m)), ...Object.values(o?.account || {})];
+      this._watched = { overview: o, ids };
+    }
+    return this._watched.ids;
+  }
+
+  /** Whether one of the shown GitHub sensors changed between the current hass and `hass` (state objects are replaced
+   * on change, so an identity check is enough). */
+  _watchedChanged(hass) {
+    const before = this._hass?.states;
+    const after = hass?.states;
+    if (!before || !after) return true;
+    // A GitHub sensor renamed, disabled or moved: the entity registry changed
+    if (hass.entities !== this._hass.entities) return true;
+    return this._watchedIds().some((id) => before[id] !== after[id]);
+  }
+
+  /** The top bar across the page: GitHub, how many repositories are followed, the account and when the items were
+   * fetched; Refresh, the account on GitHub and the integration as round buttons. Its menu button is kept. */
+  _renderHead() {
+    this._headAt = Date.now();
+    const root = this.shadowRoot;
+    const info = root?.querySelector?.(".topbar .hinfo");
+    if (!info) return;
+    const esc = githubPanelEsc;
+    const o = this._overview;
+    root.querySelector(".topbar .banner")?.classList.toggle("night", Boolean(this._hass?.themes?.darkMode));
+    const pill = o?.configured ? `<span class="stpill" role="status">${esc(this._t("summary", { followed: o.followed.length, offered: o.offered.length }))}</span>` : "";
+    const sub = [o?.login ? `github.com/${o.login}` : "", this._fetchedLine(this._items)].filter(Boolean).join(" · ");
+    githubPanelSetHtml(info, `<span class="badge-ic">${githubPanelIcon("code")}</span>
+      <div class="btitles"><div class="brow"><span class="bname">${esc(this._t("title"))}</span>${pill}</div>${sub ? `<div class="bsub">${esc(sub)}</div>` : ""}</div>`);
+    const acts = root.querySelector(".topbar .hacts");
+    const refresh = esc(this._t("refresh"));
+    const cog = esc(this._t("open_integration"));
+    const gh = esc(this._t("open_github"));
+    const html = `<button data-action="head-refresh" class="${this._itemsBusy ? "spin" : ""}" title="${refresh}" aria-label="${refresh}"${this._itemsBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}</button>
+      ${o?.login ? `<a href="https://github.com/${esc(o.login)}" target="_blank" rel="noopener noreferrer" title="${gh}" aria-label="${gh}">${githubPanelIcon("open")}</a>` : ""}
+      <a href="/config/integrations/integration/github" title="${cog}" aria-label="${cog}">${githubPanelIcon("cog")}</a>`;
+    // Rewritten (and its button bound again) only when it changed: a state update leaves the top bar alone
+    if (!githubPanelSetHtml(acts, html)) return;
+    acts.querySelector("[data-action=head-refresh]")?.addEventListener("click", () => this._refreshItems());
+  }
 }

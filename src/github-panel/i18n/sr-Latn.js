@@ -42,4 +42,5 @@ export default [
   "Dodaj spremište", "vlasnik/spremište ili GitHub adresa", "Nije ime spremišta: vlasnik/spremište ili github.com adresa.", "Spremište nije pronađeno (ili je privatno i nečitljivo nalogom GitHub integracije).", "{repo} se već prati.", "{repo} se prati.",
   "Sakrij arhivirana spremišta", "Arhivirana spremišta se ne prikazuju u Moja spremišta ni u zbirovima.",
   "Ništa za rešavanje u vašim spremištima",
+  "Još ne pratite nijedno spremište drugog naloga: izaberite predlog ili dodajte jedno ispod.",
 ];

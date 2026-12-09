@@ -16,10 +16,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import aiohttp
-from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .account import access_token
 from .const import (
     DOMAIN,
 )
@@ -150,6 +150,8 @@ async def async_items(hass: HomeAssistant, refresh: bool = False) -> Items:
     entry = github_entry(hass)
     if entry is None:
         return Items(error="github_not_configured")
+    # The token first: a cache of another account is forgotten before being read
+    token = access_token(hass, entry)
     repos = sorted((r for r in followed(entry) if _NAME.match(r)), key=str.casefold)
     if not repos:
         return Items()
@@ -158,7 +160,6 @@ async def async_items(hass: HomeAssistant, refresh: bool = False) -> Items:
     now = time.time()
     if not refresh and cached and cached[0] == repos and now - cached[1].fetched_at < CACHE_SECONDS:
         return cached[1]
-    token = entry.data.get(CONF_ACCESS_TOKEN)
     if not token:
         return Items(error="no_token")
     session = async_get_clientsession(hass)
@@ -259,7 +260,7 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
     entry = github_entry(hass)
     if entry is None:
         return Mine(error="github_not_configured")
-    token = entry.data.get(CONF_ACCESS_TOKEN)
+    token = access_token(hass, entry)
     if not token:
         return Mine(error="no_token")
     cache = hass.data.setdefault(DOMAIN, {})
@@ -297,10 +298,16 @@ _LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 
 
 def build_todo_query(login: str) -> str:
-    """The search of the open issues and pull requests of ``login``'s repositories (a validated login)."""
+    """The search of the open issues and pull requests of ``login``'s repositories (a validated login), with the
+    counts of all of them (the tab's and the sidebar's badges): open issues, open pull requests not authored by
+    ``login``."""
     search = f"user:{login} is:open archived:false sort:updated-desc"
+    issues = f"user:{login} is:open archived:false is:issue"
+    pulls = f"user:{login} is:open archived:false is:pr -author:{login}"
     return (
         "query { viewer { login } "
+        f"issueCount: search(query: {json.dumps(issues)}, type: ISSUE) {{ issueCount }} "
+        f"pullCount: search(query: {json.dumps(pulls)}, type: ISSUE) {{ issueCount }} "
         f"search(query: {json.dumps(search)}, type: ISSUE, first: {TODO_FIRST}) {{ nodes {{ "
         f"... on Issue {{ {_FIELDS} repository {{ nameWithOwner }} }} "
         f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision repository {{ nameWithOwner }} }} }} }} }}"
@@ -329,7 +336,7 @@ def _token(hass: HomeAssistant) -> tuple[str | None, Items | None]:
     entry = github_entry(hass)
     if entry is None:
         return None, Items(error="github_not_configured")
-    token = entry.data.get(CONF_ACCESS_TOKEN)
+    token = access_token(hass, entry)
     return (token, None) if token else (None, Items(error="no_token"))
 
 
@@ -369,8 +376,18 @@ async def async_owned_todo(hass: HomeAssistant, refresh: bool = False) -> Items:
     if not data.get("search"):
         return Items(error=_graphql_error(body))
     issues, pulls = parse_todo(data)
-    items = cache[TODO_CACHE] = Items(issues, pulls, {}, time.time())
+    # The counts of all of them, under the account's login (the lists stop at TODO_FIRST)
+    counts = {
+        "issues": int((data.get("issueCount") or {}).get("issueCount") or len(issues)),
+        "pulls": int((data.get("pullCount") or {}).get("issueCount") or len(pulls)),
+    }
+    items = cache[TODO_CACHE] = Items(issues, pulls, {owner: counts}, time.time())
     return items
+
+
+def current_todo(hass: HomeAssistant) -> Items | None:
+    """To handle in My repositories as last fetched, without querying GitHub (None before the first fetch)."""
+    return hass.data.get(DOMAIN, {}).get(TODO_CACHE)
 
 
 # ── The open items of one repository (My repositories tab) ────────────────────────────────────────────────────

@@ -42,4 +42,5 @@ export default [
   "Tilføj et repository", "ejer/repository eller GitHub-adresse", "Ikke et repository-navn: ejer/repository eller en github.com-adresse.", "Repository ikke fundet (eller privat og ulæseligt med GitHub-integrationens konto).", "{repo} følges allerede.", "{repo} følges.",
   "Skjul arkiverede repositories", "Arkiverede repositories vises ikke længere under Mine repositories og i totalerne.",
   "Intet at håndtere i dine repositories",
+  "Intet repository fra en anden konto følges endnu: vælg et forslag, eller tilføj et nedenfor.",
 ];

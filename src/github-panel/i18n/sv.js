@@ -42,4 +42,5 @@ export default [
   "Lägg till ett repositorium", "ägare/repositorium eller GitHub-adress", "Inte ett repositorienamn: ägare/repositorium eller en github.com-adress.", "Repositoriet hittades inte (eller är privat och oläsbart med GitHub-integrationens konto).", "{repo} följs redan.", "{repo} följs.",
   "Dölj arkiverade repositorier", "Arkiverade repositorier visas inte längre under Mina repositorier och i summorna.",
   "Inget att hantera i dina repositorier",
+  "Inget repositorium från ett annat konto följs ännu: välj ett förslag eller lägg till ett nedan.",
 ];

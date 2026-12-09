@@ -123,6 +123,9 @@ class ItemsPoller(IntervalPoller):
 
     async def _fetch(self) -> None:
         await async_items(self._hass, refresh=True)
+        # To handle in My repositories too (one search): the sidebar badge counts it, whatever the My repositories
+        # background fetch
+        await async_owned_todo(self._hass, refresh=True)
         async_dispatcher_send(self._hass, SIGNAL_ITEMS_UPDATED)
 
 
@@ -144,8 +147,10 @@ class OwnedPoller(IntervalPoller):
 
     async def _fetch(self) -> None:
         result = await async_owned(self._hass, refresh=True)
-        # To handle follows the same rhythm (the panel reads it from the cache after the signal)
-        await async_owned_todo(self._hass, refresh=True)
+        # To handle follows the same rhythm (the panel reads it from the cache after the signal); not after a
+        # failed list, which would fail the same way
+        if not result.error:
+            await async_owned_todo(self._hass, refresh=True)
         async_dispatcher_send(self._hass, SIGNAL_OWNED_UPDATED)
         if result.error:
             return  # the previous marks stay: nothing is notified twice nor missed after a failed fetch

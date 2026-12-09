@@ -23,13 +23,13 @@ from typing import Any
 
 import aiohttp
 from homeassistant.config_entries import SOURCE_USER, ConfigEntry, ConfigEntryState, ConfigSubentry
-from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .account import access_token
 from .archived import async_archived
 from .const import (
     CONF_FILTER,
@@ -128,15 +128,16 @@ VIEWER_LOGIN = "viewer_login"
 
 
 async def async_account_login(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
-    """Login of the GitHub integration's account: its device, else asked once from GitHub with its token (kept for
-    the entry). None when neither can say."""
+    """Login of the GitHub integration's account: its device, else asked once from GitHub with its token (kept until
+    the token changes). None when neither can say."""
     if owner := login(hass, entry):
         return owner
+    # The token first: the login of another account is forgotten before being read
+    token = access_token(hass, entry)
     cache = hass.data.setdefault(DOMAIN, {})
     cached = cache.get(VIEWER_LOGIN)
     if cached and cached[0] == entry.entry_id:
         return cached[1]
-    token = entry.data.get(CONF_ACCESS_TOKEN)
     if not token:
         return None
     try:
@@ -367,7 +368,7 @@ async def async_add_repository(hass: HomeAssistant, text: str) -> dict[str, Any]
     entry = github_entry(hass)
     if entry is None:
         return {"ok": False, "error": "github_not_configured"}
-    token = entry.data.get(CONF_ACCESS_TOKEN)
+    token = access_token(hass, entry)
     if not token:
         return {"ok": False, "error": "no_token"}
     try:

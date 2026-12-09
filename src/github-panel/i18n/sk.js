@@ -42,4 +42,5 @@ export default [
   "Pridať repozitár", "vlastník/repozitár alebo adresa GitHub", "Nie je to názov repozitára: vlastník/repozitár alebo adresa github.com.", "Repozitár sa nenašiel (alebo je súkromný a s účtom integrácie GitHub nečitateľný).", "{repo} sa už sleduje.", "{repo} sa sleduje.",
   "Skryť archivované repozitáre", "Archivované repozitáre sa nezobrazujú v Moje repozitáre ani v súčtoch.",
   "Vo vašich repozitároch nie je čo riešiť",
+  "Zatiaľ nesledujete žiadny repozitár iného účtu: vyberte návrh alebo ho pridajte nižšie.",
 ];

@@ -42,4 +42,5 @@ export default [
   "Dodaj repozytorium", "właściciel/repozytorium lub adres GitHub", "To nie jest nazwa repozytorium: właściciel/repozytorium lub adres github.com.", "Nie znaleziono repozytorium (lub jest prywatne i nieczytelne dla konta integracji GitHub).", "{repo} jest już obserwowane.", "{repo} obserwowane.",
   "Ukryj zarchiwizowane repozytoria", "Zarchiwizowane repozytoria nie pojawiają się w Moje repozytoria ani w sumach.",
   "Nic do zrobienia w Twoich repozytoriach",
+  "Nie obserwujesz jeszcze repozytorium innego konta: wybierz sugestię lub dodaj je poniżej.",
 ];

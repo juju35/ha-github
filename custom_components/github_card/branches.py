@@ -22,11 +22,11 @@ from typing import Any
 from urllib.parse import quote
 
 import aiohttp
-from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import gh_cli
+from .account import access_token
 from .const import DOMAIN
 from .repositories import github_entry
 
@@ -120,7 +120,7 @@ def _token(hass: HomeAssistant) -> tuple[str | None, str | None]:
     entry = github_entry(hass)
     if entry is None:
         return None, "github_not_configured"
-    token = entry.data.get(CONF_ACCESS_TOKEN)
+    token = access_token(hass, entry)
     return (token, None) if token else (None, "no_token")
 
 

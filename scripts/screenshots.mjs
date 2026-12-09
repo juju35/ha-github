@@ -163,7 +163,7 @@ const panelMock = {
       { repo: "juju35/ha-iptv", number: 58, title: "EPG for Stalker portals", url: "https://github.com/juju35/ha-iptv/issues/58", author: "octo-dev",
         updated: new Date(NOW - 4 * 86400e3).toISOString(), comments: 3, labels: [] },
     ],
-    totals: {},
+    totals: { juju35: { issues: 3, pulls: 2 } },
     fetched_at: Date.UTC(2026, 10, 27, 9, 0) / 1000,
     error: null,
   },

@@ -42,4 +42,5 @@ export default [
   "Repository hinzufügen", "Besitzer/Repository oder GitHub-Adresse", "Kein Repository-Name: Besitzer/Repository oder eine github.com-Adresse.", "Repository nicht gefunden (oder privat und mit dem Konto der GitHub-Integration nicht lesbar).", "{repo} wird bereits verfolgt.", "{repo} wird verfolgt.",
   "Archivierte Repositorys ausblenden", "Archivierte Repositorys erscheinen nicht mehr unter Meine Repositories und in deren Summen.",
   "Nichts zu erledigen in deinen Repositorys",
+  "Noch kein Repository eines anderen Kontos verfolgt: wähle einen Vorschlag oder füge unten eines hinzu.",
 ];

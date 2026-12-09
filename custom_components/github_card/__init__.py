@@ -15,6 +15,7 @@ from homeassistant.core import CoreState, Event, HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
+from .account import forget_account
 from .const import BADGE_URL, CARD_URL, DEFAULTS, DOMAIN, LEGACY_CARD_PATH, PANEL_PATH, PANEL_URL, VERSION
 from .legacy_dashboard import async_check_legacy_dashboard
 from .notify import NewItemNotifier
@@ -96,8 +97,10 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Remove the panel; the card stays loaded until the entry is removed."""
+    """Remove the panel and forget what was fetched with the GitHub token; the card stays loaded until the entry is
+    removed."""
     frontend.async_remove_panel(hass, PANEL_PATH)
+    forget_account(hass)
     return True
 
 
