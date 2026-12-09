@@ -1,0 +1,262 @@
+import { GITHUB_PANEL_OWNED_SORTS, GITHUB_PANEL_OWNED_TODO } from "./core.js";
+import { GITHUB_PANEL_LATEST, GITHUB_PANEL_REPO_STATS, githubPanelEsc, githubPanelIcon, githubPanelKeepView, githubPanelSetHtml } from "./helpers.js";
+import { githubPanelMixin } from "./helpers.js";
+import { GitHubPanel } from "./panel.js";
+
+// My repositories tab: every repository you own, followed or not, its counters, details and open items, To
+// handle, the search in place, Follow / Stop following.
+// Its methods join GitHubPanel (githubPanelMixin): the panel stays one element, split per tab for reading.
+class GitHubPanelOwned {
+  // ── My repositories tab ──
+
+  // Every repository I own, followed or not, with the counters and latest activity of the Repositories tab (from the
+  // GitHub API, not the GitHub integration's sensors); loaded the first time the tab opens (cached by the integration
+  // a few minutes), Refresh asks GitHub again.
+  async _loadOwned(refresh = false) {
+    if (!this._hass) return;
+    if (!refresh && !this._ownedTodo) this._loadOwnedTodo();
+    this._ownedBusy = true;
+    this._renderOwned();
+    try {
+      this._owned = await this._hass.callWS({ type: "github_card/owned", refresh });
+    } catch (err) {
+      this._owned = { repositories: [], error: err?.message || String(err) };
+    }
+    this._ownedBusy = false;
+    this._renderOwned();
+  }
+
+  /** To handle in My repositories: the latest open pull requests and issues of all my repositories (followed or
+   * not), from one GitHub search; nothing before it loads. */
+  _ownedHandleHtml() {
+    const t = this._ownedTodo;
+    if (!t || t.busy) return "";
+    if (t.error) return `<div class="card list"><div class="note bad" role="status">${githubPanelEsc(this._t("items_error", { error: t.error }))}</div></div>`;
+    return this._handleCardHtml(t, GITHUB_PANEL_OWNED_TODO, "copy-owned-handle", "nothing_to_handle_owned");
+  }
+
+  _bindOwnedHandle(host) {
+    host.querySelector("[data-action=copy-owned-handle]")?.addEventListener("click", (ev) =>
+      this._copyLinks(this._handleItems(this._ownedTodo, GITHUB_PANEL_OWNED_TODO).map(([i]) => i), ev.currentTarget),
+    );
+  }
+
+  /** Load To handle of My repositories (cached by the integration a few minutes; `refresh` asks GitHub again). */
+  async _loadOwnedTodo(refresh = false) {
+    if (!this._hass) return;
+    this._ownedTodo = { ...(this._ownedTodo || {}), busy: !this._ownedTodo?.fetched_at };
+    try {
+      this._ownedTodo = await this._hass.callWS({ type: "github_card/owned_todo", refresh });
+    } catch (err) {
+      this._ownedTodo = { issues: [], pulls: [], error: err?.message || String(err) };
+    }
+    const slot = this.shadowRoot?.getElementById?.("owned-handle");
+    if (slot && githubPanelSetHtml(slot, this._ownedHandleHtml())) this._bindOwnedHandle(slot);
+  }
+
+  /** My repositories, the archived ones left out when Settings say so (the list, its count and its totals). */
+  _ownedShown() {
+    const all = this._owned?.repositories || [];
+    return this._settings?.owned_hide_archived ? all.filter((r) => !r.archived) : all;
+  }
+
+  /** My repositories matching the search, in the chosen order (by name, or by a counter, highest first). */
+  _ownedRows(search = true) {
+    const q = search ? this._ownedQuery.trim().toLowerCase() : "";
+    const rows = this._ownedShown().filter((r) => !q || `${r.name} ${r.description || ""}`.toLowerCase().includes(q));
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    const key = { stars: "stargazers_count", issues: "issues_count", pulls: "pulls_count" }[this._ownedSort];
+    if (this._ownedSort === "pushed") return rows.sort((a, b) => String(b.pushed || "").localeCompare(String(a.pushed || "")) || byName(a, b));
+    if (key) return rows.sort((a, b) => (b.stats?.[key] ?? -1) - (a.stats?.[key] ?? -1) || byName(a, b));
+    return rows.sort(byName);
+  }
+
+  /** A counter of one of my repositories, or its latest release's name (for the row). */
+  _ownedValue(r, key) {
+    return key === "latest_release" ? (r.latest?.latest_release?.state ?? null) : (r.stats?.[key] ?? null);
+  }
+
+  _ownedDetailHtml(r) {
+    const tiles = this._statTilesHtml(GITHUB_PANEL_REPO_STATS, (key) => ({ v: r.stats?.[key] ?? null }));
+    const latest = GITHUB_PANEL_LATEST.map(([key, icon]) => [key, icon, r.latest?.[key] || null]);
+    return `${this._detailBodyHtml(tiles, latest)}${this._repoItemsHtml(r.name)}`;
+  }
+
+  /** The open pull requests, then the open issues, of a repository unfolded in My repositories (loaded on unfolding). */
+  _repoItemsHtml(repo) {
+    const esc = githubPanelEsc;
+    const data = this._repoItems.get(repo);
+    if (!data || data.busy) return `<div class="ritems"><div class="note" role="status">${esc(this._t("loading"))}</div></div>`;
+    if (data.error) return `<div class="ritems"><div class="note bad" role="status">${esc(this._t("items_error", { error: data.error }))}</div></div>`;
+    const total = data.totals?.[Object.keys(data.totals || {})[0]] || {};
+    const section = (kind, list, n, none) => {
+      const more = n > list.length ? `<a class="more-gh" href="https://github.com/${esc(repo)}/${kind === "pulls" ? "pulls" : "issues"}" target="_blank" rel="noopener noreferrer">${esc(this._t("o_more", { n: n - list.length }))}</a>` : "";
+      return `<div class="rsec"><h3 class="rhead">${githubPanelIcon(kind === "pulls" ? "pr" : "issue")}${esc(this._t(kind))} · ${esc(n)}</h3>
+        <div class="rows">${list.length ? list.map((i) => this._itemHtml(i, kind, false, true)).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>${more}</div>`;
+    };
+    const pulls = data.pulls || [];
+    const issues = data.issues || [];
+    return `<div class="ritems">${section("pulls", pulls, total.pulls ?? pulls.length, "no_pulls")}${section("issues", issues, total.issues ?? issues.length, "no_issues")}</div>`;
+  }
+
+  /** Load the open items of `repo` (once, unless `refresh`), then redraw its details if still unfolded. */
+  async _loadRepoItems(repo, refresh = false) {
+    if (!this._hass || (!refresh && this._repoItems.has(repo))) return;
+    // Only the latest request of a repository is kept: an older answer arriving last (a Refresh while loading) is dropped
+    const seq = (this._repoItemsSeq = (this._repoItemsSeq || 0) + 1);
+    this._repoItems.set(repo, { busy: true, seq });
+    let data;
+    try {
+      data = await this._hass.callWS({ type: "github_card/repo_items", repo, refresh });
+    } catch (err) {
+      data = { error: err?.message || String(err) };
+    }
+    if (this._repoItems.get(repo)?.seq !== seq) return;
+    this._repoItems.set(repo, data);
+    if (this._ownedOpen === repo) this._renderOwned();
+  }
+
+  _ownedRowHtml(r) {
+    const esc = githubPanelEsc;
+    const open = this._ownedOpen === r.name;
+    const flags = [
+      this._overview?.followed?.includes(r.name) ? ["followed", "good"] : null,
+      r.private ? ["o_private", "muted"] : null,
+      r.fork ? ["o_fork", "muted"] : null,
+      r.archived ? ["o_archived", "warn"] : null,
+    ]
+      .filter(Boolean)
+      .map(([key, tone]) => `<span class="rev flag ${tone}">${esc(this._t(key))}</span>`)
+      .join("");
+    const link = `<a class="link" href="https://github.com/${esc(r.name)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t("open_github"))}" aria-label="${esc(this._t("open_github"))}">${githubPanelIcon("open")}</a>`;
+    const details = esc(this._t("details"));
+    // Your repositories are followed (or no longer) from here; stopping asks first, as in Repositories
+    const followed = Boolean(this._overview?.followed?.includes(r.name));
+    const disabled = this._busy || !this._overview?.configured ? " disabled" : "";
+    if (this._ownedConfirm === r.name)
+      return `<div class="row confirm"><div class="note">${esc(this._t("confirm_unfollow", { repo: r.name }))}</div>
+          <div class="b"><button class="act quiet" data-action="owned-cancel">${esc(this._t("cancel"))}</button>
+          <button class="act bad" data-action="owned-unfollow-confirmed" data-repo="${esc(r.name)}"${disabled}>${esc(this._t("unfollow"))}</button></div></div>`;
+    const follow = followed
+      ? `<button class="act quiet" data-action="owned-unfollow" data-repo="${esc(r.name)}"${disabled}>${esc(this._t("unfollow"))}</button>`
+      : `<button class="act" data-action="owned-follow" data-repo="${esc(r.name)}"${disabled}>${githubPanelIcon("plus")}${esc(this._t("follow"))}</button>`;
+    return `<div class="row${open ? " open" : ""}${r.archived ? " dim" : ""}" data-owned="${esc(r.name)}" data-text="${esc(`${r.name} ${r.description || ""}`.toLowerCase())}">
+        <button class="chev" data-action="owned-expand" data-repo="${esc(r.name)}" aria-expanded="${open}" title="${details}" aria-label="${details}">${githubPanelIcon("chevron")}</button>
+        <span class="ic${r.archived ? "" : " acc"}">${githubPanelIcon("code")}</span>
+        <button class="who fold" data-action="owned-expand" data-repo="${esc(r.name)}" aria-expanded="${open}" title="${esc(r.description || this._t("details"))}">${this._repoWho(r.name)}</button>
+        ${flags}<span class="info">${this._countsHtml((key) => this._ownedValue(r, key))}</span>${link}${follow}</div>
+      ${open ? `<div class="detail" data-repo="${esc(r.name)}">${this._ownedDetailHtml(r)}</div>` : ""}`;
+  }
+
+  /** The search applied to the rows in place (hidden or shown), without redrawing the tab: typing stays fluid with a
+   * hundred repositories, and the field keeps its focus. A redraw (sort, refresh) applies it through `_ownedRows`. */
+  _filterOwned(host) {
+    const q = this._ownedQuery.trim().toLowerCase();
+    let shown = 0;
+    for (const row of host.querySelectorAll?.(".row[data-owned]") || []) {
+      const show = !q || row.dataset.text.includes(q);
+      row.hidden = !show;
+      const next = row.nextElementSibling;
+      if (next?.classList?.contains("detail")) next.hidden = !show;
+      if (show) shown += 1;
+    }
+    const count = host.querySelector?.(".owned-count");
+    if (count) count.textContent = String(shown);
+    const empty = host.querySelector?.(".owned-empty");
+    if (empty) empty.hidden = shown > 0;
+  }
+
+  /** Follow, or stop following after a confirmation, one of my repositories (one reload of the GitHub integration). */
+  async _ownedFollowAction(action, repo) {
+    if (action === "owned-follow") return this._follow([repo], []);
+    if (action === "owned-unfollow") this._ownedConfirm = repo;
+    if (action === "owned-cancel") this._ownedConfirm = null;
+    if (action === "owned-unfollow-confirmed") {
+      this._ownedConfirm = null;
+      return this._follow([], [repo]);
+    }
+    this._renderOwned();
+  }
+
+  _renderOwned() {
+    const host = this.shadowRoot?.getElementById?.("owned");
+    if (!host) return;
+    // A redraw that does not come from typing (an unfolded repository's items, a background fetch) keeps the
+    // search field's focus and caret: githubPanelKeepView leaves search fields alone
+    const search = host.querySelector?.("input[data-owned-search]");
+    const typing = search && host.getRootNode?.()?.activeElement === search ? [search.selectionStart, search.selectionEnd] : null;
+    githubPanelKeepView(host, () => this._drawOwned(host));
+    if (!typing) return;
+    const again = host.querySelector?.("input[data-owned-search]");
+    again?.focus?.({ preventScroll: true });
+    again?.setSelectionRange?.(...typing);
+  }
+
+  _drawOwned(host) {
+    const esc = githubPanelEsc;
+    const top = (pill, sub, body) => `<div class="card top">${this._banner("account", this._t("owned"), pill, sub)}<div class="cbody">${body}</div></div>`;
+    if (!this._owned || (this._ownedBusy && !this._owned.repositories)) {
+      host.innerHTML = top(null, this._t("loading"), "");
+      return;
+    }
+    const all = this._ownedShown();
+    // Every row is drawn, the search hides the others in place (see _filterOwned)
+    const rows = this._ownedRows(false);
+    const sum = (key) => {
+      const values = all.map((r) => r.stats?.[key]).filter((v) => typeof v === "number");
+      return values.length ? values.reduce((a, b) => a + b, 0) : null;
+    };
+    const notes = this._owned.error ? `<div class="note bad" role="status">${esc(this._t("items_error", { error: this._owned.error }))}</div>` : "";
+    const sub = [this._owned.login ? `github.com/${this._owned.login}` : "", this._fetchedLine(this._owned)].filter(Boolean).join(" · ");
+    const sorts = GITHUB_PANEL_OWNED_SORTS.map(
+      (v) => `<button data-owned-sort="${v}" aria-pressed="${v === this._ownedSort}">${esc(this._t(`sort_${v}`))}</button>`,
+    ).join("");
+    host.innerHTML = `
+      ${top({ tone: this._owned.error ? "bad" : "", text: this._t("b_repos", { n: all.length }) }, sub,
+        `<div class="kpis">${this._kpiTilesHtml(sum)}</div>
+        <div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-owned-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._ownedQuery)}"></label>
+          <span class="grow"></span><button class="act quiet" data-action="owned-refresh"${this._ownedBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes}`)}
+      <div class="card list">
+        <div class="lhead"><h2 class="lname">${esc(this._t("owned"))} · <span class="owned-count">${rows.length}</span></h2>
+          <div class="seg" role="group" aria-label="${esc(this._t("sort_label"))}">${sorts}</div></div>
+        <div class="rows">${rows.map((r) => this._ownedRowHtml(r)).join("")}<div class="note owned-empty"${rows.length ? " hidden" : ""}>${esc(this._t("empty"))}</div></div>
+      </div>`;
+    this._filterOwned(host);
+    // To handle, between the head and the list, as in Repositories
+    host.querySelector(".card.top")?.insertAdjacentHTML("afterend", `<div id="owned-handle">${this._ownedHandleHtml()}</div>`);
+    this._bindOwnedHandle(host);
+    host.querySelector("[data-action=owned-refresh]")?.addEventListener("click", () => {
+      // The open items of the other repositories are asked again when they are unfolded next
+      this._repoItems.clear();
+      this._loadOwned(true);
+      this._loadOwnedTodo(true);
+      if (this._ownedOpen) this._loadRepoItems(this._ownedOpen, true);
+    });
+    const search = host.querySelector("input[data-owned-search]");
+    search?.addEventListener("input", () => {
+      this._ownedQuery = search.value;
+      this._filterOwned(host);
+    });
+    for (const button of host.querySelectorAll("[data-owned-sort]"))
+      button.addEventListener("click", () => {
+        this._ownedSort = GITHUB_PANEL_OWNED_SORTS.includes(button.dataset.ownedSort) ? button.dataset.ownedSort : "name";
+        try {
+          localStorage.setItem("github_card.owned_sort", this._ownedSort);
+        } catch (_err) {
+          // no storage: the choice lasts until the page is left
+        }
+        this._renderOwned();
+      });
+    for (const button of host.querySelectorAll("[data-action^=owned-]:not([data-action=owned-expand]):not([data-action=owned-refresh])"))
+      button.addEventListener("click", () => this._ownedFollowAction(button.dataset.action, button.dataset.repo));
+    for (const button of host.querySelectorAll("[data-action=owned-expand]"))
+      button.addEventListener("click", () => {
+        // One repository unfolded at a time; its name again folds it
+        this._ownedOpen = this._ownedOpen === button.dataset.repo ? null : button.dataset.repo;
+        if (this._ownedOpen) this._loadRepoItems(this._ownedOpen);
+        this._renderOwned();
+      });
+  }
+}
+
+githubPanelMixin(GitHubPanel, GitHubPanelOwned);

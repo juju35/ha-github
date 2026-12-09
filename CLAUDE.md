@@ -73,6 +73,7 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 ## Source layout
 - The card and the panel are ES modules in `src/github-card/` and `src/github-panel/` (entry `src/<stem>/index.js`), assembled by `scripts/build-frontend.mjs` (`scripts/bundle.mjs`, `npm run build`) into `custom_components/github_card/frontend/<stem>.js`, the classic script the integration serves: modules concatenated in the order of the entry file, import lines removed, `export` dropped. The assembled files are **not committed** (gitignored); `npm test`, `npm run check`, `npm run screenshots`, CI and the release build them.
 - Modules share one scope, so top-level names stay unique across modules; a new module must be listed in its `index.js`.
+- The panel is split per tab: `panel.js` (the element: lifecycle, tabs, top bar), `panel-style.js` (its stylesheet) and one `panel-<tab>.js` per tab, each a class of methods joined to `GitHubPanel` with `githubPanelMixin`; `panel-define.js` defines the element last. Background fetches live in `pollers.py`.
 - Translations: one file per language in `src/<stem>/i18n/<lang>.js` (`export default [ … ];`, one string per key in the order of the keys), gathered by the table file next to them and rebuilt into a single literal at build.
 - `github-badge.js` (under 40 KB) stays committed as it is.
 
