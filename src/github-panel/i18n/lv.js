@@ -42,4 +42,5 @@ export default [
   "Pievienot repozitoriju", "īpašnieks/repozitorijs vai GitHub adrese", "Tas nav repozitorija nosaukums: īpašnieks/repozitorijs vai github.com adrese.", "Repozitorijs nav atrasts (vai ir privāts un nav lasāms ar GitHub integrācijas kontu).", "{repo} jau tiek sekots.", "{repo} tiek sekots.",
   "Slēpt arhivētos repozitorijus", "Arhivētie repozitoriji vairs netiek rādīti sadaļā Mani repozitoriji un kopsummās.",
   "Jūsu repozitorijos nav nekā, kas jāapstrādā",
+  "Vēl netiek sekots nevienam cita konta repozitorijam: izvēlieties ieteikumu vai pievienojiet to zemāk.",
 ];

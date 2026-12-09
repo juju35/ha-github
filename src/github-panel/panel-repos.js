@@ -30,34 +30,9 @@ class GitHubPanelRepos {
     return rows.sort((a, b) => Number(b.followed) - Number(a.followed) || byName(a, b));
   }
 
-  /** Whether `name` is a repository of the GitHub integration's account (followed from My repositories). */
-  _isMine(name) {
-    const login = this._overview?.login || this._owned?.login;
-    return Boolean(login) && String(name).split("/")[0].toLowerCase() === login.toLowerCase();
-  }
-
   /** The followed repositories of other accounts: the ones the Repositories tab lists (yours are in My repositories). */
   _followedOthers() {
     return (this._overview?.followed || []).filter((name) => !this._isMine(name));
-  }
-
-  /** The GitHub sensors the panel shows (followed repositories' rows and details, the account), kept per overview. */
-  _watchedIds() {
-    const o = this._overview;
-    if (this._watched?.overview !== o) {
-      const ids = [...Object.values(o?.sensors || {}).flatMap((m) => Object.values(m)), ...Object.values(o?.account || {})];
-      this._watched = { overview: o, ids };
-    }
-    return this._watched.ids;
-  }
-
-  /** Whether one of the shown GitHub sensors changed between the current hass and `hass` (state objects are replaced
-   * on change, so an identity check is enough). */
-  _watchedChanged(hass) {
-    const before = this._hass?.states;
-    const after = hass?.states;
-    if (!before || !after) return true;
-    return this._watchedIds().some((id) => before[id] !== after[id]);
   }
 
   /** A live counter of a followed repository (its GitHub sensor), or null. */
@@ -65,51 +40,6 @@ class GitHubPanelRepos {
     const s = this._hass?.states?.[this._overview?.sensors?.[repo]?.[key]];
     const v = Number(s?.state);
     return s && s.state !== "" && Number.isFinite(v) ? v : null;
-  }
-
-
-  /** A tab's header in its first card: its icon, title, status pill and a line under them (the illustration is the
-   * panel's top bar). */
-  _banner(icon, title, pill, sub, tone) {
-    const esc = githubPanelEsc;
-    const pillHtml = pill ? `<span class="stpill ${pill.tone || ""}" role="status">${esc(pill.text)}</span>` : "";
-    return `<div class="thead"><span class="badge-ic"${tone ? ` style="--tone:${tone}"` : ""}>${githubPanelIcon(icon)}</span>
-        <div class="btitles"><div class="brow"><span class="bname">${esc(title)}</span>${pillHtml}</div>${sub ? `<div class="bsub">${esc(sub)}</div>` : ""}</div></div>`;
-  }
-
-  /** The top bar across the page: GitHub, how many repositories are followed, the account and when the items were
-   * fetched; Refresh, the account on GitHub and the integration as round buttons. Its menu button is kept. */
-  _renderHead() {
-    this._headAt = Date.now();
-    const root = this.shadowRoot;
-    const info = root?.querySelector?.(".topbar .hinfo");
-    if (!info) return;
-    const esc = githubPanelEsc;
-    const o = this._overview;
-    root.querySelector(".topbar .banner")?.classList.toggle("night", Boolean(this._hass?.themes?.darkMode));
-    const pill = o?.configured ? `<span class="stpill" role="status">${esc(this._t("summary", { followed: o.followed.length, offered: o.offered.length }))}</span>` : "";
-    const sub = [o?.login ? `github.com/${o.login}` : "", this._fetchedLine(this._items)].filter(Boolean).join(" · ");
-    githubPanelSetHtml(info, `<span class="badge-ic">${githubPanelIcon("code")}</span>
-      <div class="btitles"><div class="brow"><span class="bname">${esc(this._t("title"))}</span>${pill}</div>${sub ? `<div class="bsub">${esc(sub)}</div>` : ""}</div>`);
-    const acts = root.querySelector(".topbar .hacts");
-    const refresh = esc(this._t("refresh"));
-    const cog = esc(this._t("open_integration"));
-    const gh = esc(this._t("open_github"));
-    const html = `<button data-action="head-refresh" class="${this._itemsBusy ? "spin" : ""}" title="${refresh}" aria-label="${refresh}"${this._itemsBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}</button>
-      ${o?.login ? `<a href="https://github.com/${esc(o.login)}" target="_blank" rel="noopener noreferrer" title="${gh}" aria-label="${gh}">${githubPanelIcon("open")}</a>` : ""}
-      <a href="/config/integrations/integration/github" title="${cog}" aria-label="${cog}">${githubPanelIcon("cog")}</a>`;
-    // Rewritten (and its button bound again) only when it changed: a state update leaves the top bar alone
-    if (!githubPanelSetHtml(acts, html)) return;
-    acts.querySelector("[data-action=head-refresh]")?.addEventListener("click", () => this._refreshItems());
-  }
-
-  /** "1.8K" in the panel's language. */
-  _compact(n) {
-    try {
-      return this._nf(true).format(n);
-    } catch (_err) {
-      return String(n);
-    }
   }
 
   /** The sum of a live counter over the followed repositories, or null when none is known. */
@@ -121,28 +51,6 @@ class GitHubPanelRepos {
   /** The Repositories header's tiles: stars, open issues, open pull requests and downloads of the followed repositories. */
   _kpisHtml() {
     return this._kpiTilesHtml((key) => this._sum(key));
-  }
-
-  /** The header tiles of a list of repositories: `sum(key)` totals a counter over them (null when none is known). */
-  _kpiTilesHtml(sum) {
-    const esc = githubPanelEsc;
-    const tile = (key, icon, tone, label) => {
-      const v = sum(key);
-      return `<div class="tile"><span class="ic ${tone}">${githubPanelIcon(icon)}</span><div class="kv"><b>${esc(v === null ? "—" : this._compact(v))}</b><span>${esc(this._t(label))}</span></div></div>`;
-    };
-    return [
-      tile("stargazers_count", "star", "gold", "stars"),
-      tile("issues_count", "issue", "good", "sort_issues"),
-      tile("pulls_count", "pr", "acc", "sort_pulls"),
-      tile("latest_release_downloads", "download", "blue", "downloads"),
-    ].join("");
-  }
-
-  /** owner/name as two lines: the name, then the owner. */
-  _repoWho(name) {
-    const esc = githubPanelEsc;
-    const [owner, repo] = String(name).split("/");
-    return `<span class="n" title="${esc(name)}">${esc(repo || name)}</span><span class="s">${esc(owner)}</span>`;
   }
 
   _renderRepos() {
@@ -217,7 +125,7 @@ class GitHubPanelRepos {
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("followed_head"))} · ${this._followedOthers().length}</h2>
           <div class="seg" role="group" aria-label="${esc(this._t("sort_label"))}">${sorts}</div></div>
-        <div class="rows">${followedRows.length ? followedRows.map(rowHtml).join("") : loadFailed ? "" : `<div class="note">${esc(this._t(this._followedOthers().length ? "empty" : "no_followed"))}</div>`}</div>
+        <div class="rows">${followedRows.length ? followedRows.map(rowHtml).join("") : loadFailed ? "" : `<div class="note">${esc(this._t(this._followedOthers().length ? "empty" : "no_followed_others"))}</div>`}</div>
       </div>
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("to_follow"))} · ${o.offered.length}</h2>
@@ -277,33 +185,21 @@ class GitHubPanelRepos {
     }`;
   }
 
-  /** To handle: the latest open pull requests and issues of the followed repositories (the Issues and Pull
-   * requests tabs hold the full lists); nothing before the items load or without followed repositories. */
+  /** To handle: the latest open pull requests and issues of the followed repositories of other accounts (yours are
+   * in To handle of My repositories; the Issues and Pull requests tabs hold the full lists); nothing before the items
+   * load or without followed repositories of other accounts. */
   _handleHtml() {
-    const items = this._items;
-    if (!items || items.pending || items.error || !this._overview?.followed?.length) return "";
+    const items = this._handleOthers();
+    if (!items || !this._followedOthers().length) return "";
     return this._handleCardHtml(items, 6, "copy-handle", "nothing_to_handle");
   }
 
-  /** The latest open pull requests and issues of `items` (at most `limit`), newest first, with the button that copies
-   * their links (`action`). */
-  _handleCardHtml(items, limit, action, none) {
-    const esc = githubPanelEsc;
-    const pending = this._handleItems(items, limit);
-    const copy = pending.length
-      ? `<button class="act quiet" data-action="${action}">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>`
-      : "";
-    return `<div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("to_handle"))}${pending.length ? ` · ${pending.length}` : ""}</h2><span class="grow"></span>${copy}</div>
-        <div class="rows">${pending.length ? pending.map(([i, kind]) => this._itemHtml(i, kind)).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>
-      </div>`;
-  }
-
-  /** `[item, kind]` of the open pull requests and issues of `items`, most recently updated first, at most `limit`. */
-  _handleItems(items, limit) {
-    return [...(items?.pulls || []).map((i) => [i, "pulls"]), ...(items?.issues || []).map((i) => [i, "issues"])]
-      .sort((a, b) => String(b[0].updated || "").localeCompare(String(a[0].updated || "")))
-      .slice(0, limit);
+  /** The loaded items of the followed repositories, those of your own left out (null before they load). */
+  _handleOthers() {
+    const items = this._items;
+    if (!items || items.pending || items.error) return null;
+    const others = (i) => !this._isMine(i.repo);
+    return { ...items, issues: (items.issues || []).filter(others), pulls: (items.pulls || []).filter(others) };
   }
 
   /** Redraw only the To handle card (the items changed): the Repositories tab's search keeps its focus. */
@@ -311,7 +207,7 @@ class GitHubPanelRepos {
     const slot = this.shadowRoot?.getElementById?.("handle");
     if (!githubPanelSetHtml(slot, this._handleHtml())) return;
     slot.querySelector("[data-action=copy-handle]")?.addEventListener("click", (ev) =>
-      this._copyLinks(this._handleItems(this._items, 6).map(([i]) => i), ev.currentTarget),
+      this._copyLinks(this._handleItems(this._handleOthers(), 6).map(([i]) => i), ev.currentTarget),
     );
   }
 
@@ -322,31 +218,6 @@ class GitHubPanelRepos {
       const s = this._hass?.states?.[ids[key]];
       return s && s.state !== "unavailable" && s.state !== "unknown" ? s.state : null;
     });
-  }
-
-  /** A row's counters from `value(key)` (a string or a number, null when unknown): stars, open issues, open pull
-   * requests, release, downloads. */
-  _countsHtml(value) {
-    const count = (key, icon, label, cls) => {
-      const raw = value(key);
-      if (raw === null || raw === undefined || raw === "") return "";
-      const v = String(raw);
-      const n = Number(v);
-      let text = v;
-      try {
-        text = Number.isFinite(n) ? this._nf(true).format(n) : v;
-      } catch (_err) {
-        // unknown locale: the raw value
-      }
-      return `<span class="${cls}" title="${githubPanelEsc(`${this._t(label)}: ${v}`)}">${githubPanelIcon(icon)}${githubPanelEsc(text)}</span>`;
-    };
-    return [
-      count("stargazers_count", "star", "stars", "star"),
-      count("issues_count", "issue", "issues", "ok"),
-      count("pulls_count", "pr", "pulls", "pr"),
-      count("latest_release", "tag", "release", "tag"),
-      count("latest_release_downloads", "download", "downloads", "dl"),
-    ].join("");
   }
 
   /** A GitHub sensor's live state object, or undefined. */
@@ -365,33 +236,6 @@ class GitHubPanelRepos {
     );
   }
 
-  /** Counter tiles (icon in its colour, label, compact value, exact value in the tooltip): `get(key)` gives the
-   * value (null: unknown) and, for a sensor, its entity. */
-  _statTilesHtml(stats, get) {
-    const esc = githubPanelEsc;
-    const tiles = stats.map(([key, label, icon, cls]) => {
-      const { v, entity } = get(key);
-      let full = v === null ? "—" : String(v);
-      try {
-        if (v !== null) full = this._nf(false).format(v);
-      } catch (_err) {
-        // unknown locale: the plain number
-      }
-      const title = esc(`${this._t(label)}: ${full}`);
-      const attrs = entity ? ` data-entity="${esc(entity)}" role="button" tabindex="0"` : "";
-      return `<div class="dt-tile c-${cls}"${attrs} title="${title}" aria-label="${title}">${githubPanelIcon(icon)}<div>
-          <div class="k">${esc(this._t(label))}</div><div class="v">${v === null ? "—" : esc(this._compact(v))}</div></div></div>`;
-    });
-    return tiles.length ? `<div class="dt-tiles">${tiles.join("")}</div>` : "";
-  }
-
-  /** A link to a GitHub page (web links only: a state attribute never becomes a javascript: URL). */
-  _ghLink(url) {
-    const u = /^https?:\/\//i.test(String(url || "")) ? String(url) : "";
-    const title = githubPanelEsc(this._t("open_github"));
-    return u ? `<a class="dt-link" href="${githubPanelEsc(u)}" target="_blank" rel="noopener noreferrer" title="${title}" aria-label="${title}">${githubPanelIcon("open")}</a>` : "";
-  }
-
   /** The unfolded repository: its counters, then its latest release, tag, commit, pull request, issue and discussion. */
   _detailHtml(repo) {
     const ids = this._overview?.sensors?.[repo] || {};
@@ -401,24 +245,6 @@ class GitHubPanelRepos {
       return [key, icon, unknown ? null : { state: s.state, ...(s.attributes || {}) }, ids[key]];
     });
     return this._detailBodyHtml(this._tilesHtml(ids, GITHUB_PANEL_REPO_STATS), latest);
-  }
-
-  /** The details' body: the tiles, then the latest activity — `[key, icon, { state, sha, number, tag, url } | null
-   * (unknown), entity?]` (a row with an entity opens its more-info dialog). */
-  _detailBodyHtml(tiles, latest) {
-    const esc = githubPanelEsc;
-    const rows = latest.map(([key, icon, a, entity]) => {
-      let value = a ? esc(String(a.state).split("\n")[0]) : "—";
-      if (a && key === "latest_commit" && a.sha) value += `<small>${esc(String(a.sha).slice(0, 7))}</small>`;
-      if (a && a.number !== undefined && a.number !== null) value += `<small>#${esc(a.number)}</small>`;
-      if (a && key === "latest_release" && a.tag && a.tag !== a.state) value += `<small>${esc(a.tag)}</small>`;
-      const label = esc(this._t(`d_${key}`));
-      const attrs = entity ? ` data-entity="${esc(entity)}" role="button" tabindex="0"` : "";
-      return `<div class="dt-row"${attrs} title="${label}">
-          ${githubPanelIcon(icon)}<span class="k">${label}</span><span class="v">${value}</span>${a ? this._ghLink(a.url) : ""}</div>`;
-    });
-    const body = `${tiles}${rows.length ? `<div class="dt-latest">${rows.join("")}</div>` : ""}`;
-    return body ? `<div class="dt">${body}</div>` : "";
   }
 
   /** The GitHub account (followers, following, public repositories and gists) under the lists: empty without its
@@ -480,7 +306,7 @@ class GitHubPanelRepos {
 
   _bindRepos(host) {
     host.querySelector("[data-action=copy-handle]")?.addEventListener("click", (ev) =>
-      this._copyLinks(this._handleItems(this._items, 6).map(([i]) => i), ev.currentTarget),
+      this._copyLinks(this._handleItems(this._handleOthers(), 6).map(([i]) => i), ev.currentTarget),
     );
     const add = host.querySelector("form[data-action=add-repo]");
     add?.addEventListener("submit", (ev) => {

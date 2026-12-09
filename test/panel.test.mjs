@@ -889,3 +889,38 @@ test("My repositories: the search hides the rows in place", () => {
   assert.equal(count.textContent, "0");
   assert.equal(empty.hidden, false);
 });
+
+test("My repositories: its tab shows the count of open issues and pull requests of all my repositories", () => {
+  const p = panel();
+  assert.equal(p._tabCount("owned"), null);
+  p._ownedTodo = { issues: [], pulls: [], totals: { juju35: { issues: 42, pulls: 7 } }, fetched_at: 1 };
+  assert.equal(p._tabCount("owned"), 49);
+  p._ownedTodo = { error: "http_401" };
+  assert.equal(p._tabCount("owned"), null);
+});
+
+test("Repositories: To handle and the empty list are about other accounts only", () => {
+  const p = panel();
+  p._overview = { configured: true, state: "loaded", login: "juju35", followed: ["juju35/ha-parcel"], offered: [] };
+  p._items = {
+    issues: [{ repo: "juju35/ha-parcel", number: 1, title: "mine", url: "https://github.com/juju35/ha-parcel/issues/1" }],
+    pulls: [{ repo: "esphome/esphome", number: 2, title: "theirs", url: "https://github.com/esphome/esphome/pull/2" }],
+    totals: {},
+    fetched_at: 1,
+  };
+  // Only my repository is followed: no To handle here (it is in My repositories)
+  assert.equal(p._handleHtml(), "");
+  p._overview.followed.push("esphome/esphome");
+  const html = p._handleHtml();
+  assert.match(html, /theirs/);
+  assert.doesNotMatch(html, /mine/);
+  assert.match(p._t("no_followed_others"), /Aucun dépôt d’un autre compte/);
+});
+
+test("Performance: an entity registry change redraws the counters", () => {
+  const p = panel();
+  p._overview = { ...p._overview, sensors: {}, account: {} };
+  p._hass = { ...p._hass, states: {}, entities: {} };
+  assert.equal(p._watchedChanged({ ...p._hass, entities: {} }), true);
+  assert.equal(p._watchedChanged({ ...p._hass }), false);
+});

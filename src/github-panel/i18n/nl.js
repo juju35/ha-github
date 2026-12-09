@@ -42,4 +42,5 @@ export default [
   "Repository toevoegen", "eigenaar/repository of GitHub-adres", "Geen repositorynaam: eigenaar/repository of een github.com-adres.", "Repository niet gevonden (of privé en niet leesbaar met het account van de GitHub-integratie).", "{repo} wordt al gevolgd.", "{repo} gevolgd.",
   "Gearchiveerde repositories verbergen", "Gearchiveerde repositories verschijnen niet meer in Mijn repositories en de totalen.",
   "Niets te doen in je repositories",
+  "Nog geen repository van een ander account gevolgd: kies een suggestie of voeg er hieronder een toe.",
 ];

@@ -338,3 +338,38 @@ async def test_panel_commands_use_the_settings_defaults(hass, entry, hass_ws_cli
     msg = await client.receive_json()
     assert not msg["success"]
     assert REPO_DEFAULTS["repo_protect_branch"] is True
+
+
+class GarbledGh(FakeGh):
+    """gh answering text where JSON is expected (the user and the template's rulesets)."""
+
+    async def __call__(self, *args, stdin=None, program=None, cwd=None):
+        if args == ("api", "user") or (args[:1] == ("api",) and args[1].endswith("/rulesets")):
+            self.calls.append((args, stdin, program))
+            return 0, "<html>oops</html>", ""
+        return await super().__call__(*args, stdin=stdin, program=program, cwd=cwd)
+
+
+async def test_create_unexpected_gh_answers_fail_a_step_only(hass):
+    fake = GarbledGh()
+    with _which(True), patch.object(gh_cli, "_run", fake):
+        result = await gh_cli.async_create(
+            hass, name="x", protect={**NONE, "repo_empty_commit": True, "repo_rulesets_from": "juju35/ha-room-card"}
+        )
+    # The repository is created; the empty commit and the rulesets copy are reported as failed steps
+    assert result["ok"]
+    failed = {s["step"]: s["error"] for s in result["steps"] if not s["ok"]}
+    assert set(failed) == {"empty_commit", "rulesets"}
+    assert all(e.startswith("unexpected answer from gh") for e in failed.values())
+
+
+async def test_empty_commit_quotes_the_path_of_gh(hass):
+    fake = FakeGh()
+    gh_cli._found["binary"] = "/opt/my tools/gh"
+    try:
+        with _which(True), patch.object(gh_cli, "_run", fake):
+            await gh_cli._empty_commit(hass, "juju35/x")
+    finally:
+        gh_cli._found["binary"] = None
+    push = next(c[0] for c in fake.calls if "push" in c[0])
+    assert "credential.helper=!'/opt/my tools/gh' auth git-credential" in push

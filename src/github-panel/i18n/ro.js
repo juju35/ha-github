@@ -42,4 +42,5 @@ export default [
   "Adaugă un depozit", "proprietar/depozit sau adresă GitHub", "Nu este un nume de depozit: proprietar/depozit sau o adresă github.com.", "Depozit negăsit (sau privat și ilizibil cu contul integrării GitHub).", "{repo} este deja urmărit.", "{repo} urmărit.",
   "Ascunde depozitele arhivate", "Depozitele arhivate nu mai apar în Depozitele mele și nici în totaluri.",
   "Nimic de rezolvat în depozitele dvs.",
+  "Niciun depozit al altui cont urmărit încă: alegeți o sugestie sau adăugați unul mai jos.",
 ];

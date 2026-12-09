@@ -38,7 +38,6 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.components import frontend, panel_custom, websocket_api
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
@@ -65,7 +64,6 @@ from .const import (
     DEFAULTS,
     DOMAIN,
     HIDE_TOOLBAR_CHOICES,
-    HIDE_TOOLBAR_OFF,
     MAX_BRANCH_AGE_DAYS,
     MAX_FILTER_LENGTH,
     MAX_REFRESH_MINUTES,
@@ -78,9 +76,10 @@ from .const import (
     VERSION,
 )
 from .gh_cli import MAX_DESCRIPTION, MAX_HOMEPAGE, MAX_TOPICS, VISIBILITIES, async_create, async_status
-from .items import async_items, async_mine, async_owned_todo, async_repo_items, current_items
+from .items import async_items, async_mine, async_owned_todo, async_repo_items, current_items, current_todo
 from .owned import async_owned, current_owned
 from .repositories import async_add_repository, async_apply, async_overview
+from .settings import PROTECT, RULESETS_FROM, config_entry, hide_toolbar, settings
 
 MAX_REPOSITORIES = 500
 
@@ -96,7 +95,7 @@ async def _async_register_sidebar(hass: HomeAssistant) -> None:
         sidebar_icon="mdi:github",
         module_url=f"{PANEL_URL}?v={VERSION}",
         require_admin=True,
-        config={"version": VERSION, CONF_HIDE_TOOLBAR: settings(_entry(hass))[CONF_HIDE_TOOLBAR]},
+        config={"version": VERSION, CONF_HIDE_TOOLBAR: settings(config_entry(hass))[CONF_HIDE_TOOLBAR]},
     )
 
 
@@ -125,42 +124,15 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, command)
 
 
-def _entry(hass: HomeAssistant) -> ConfigEntry | None:
-    entries = hass.config_entries.async_entries(DOMAIN)
-    return entries[0] if entries else None
-
-
-def hide_toolbar(value: Any) -> str:
-    """The top bar choice; a switch saved by an older version: on, hidden for everyone."""
-    if isinstance(value, bool):
-        return "all" if value else HIDE_TOOLBAR_OFF
-    return value if value in HIDE_TOOLBAR_CHOICES else HIDE_TOOLBAR_OFF
-
-
-def settings(entry: ConfigEntry | None) -> dict[str, Any]:
-    """The settings, defaults filled in."""
-    options = entry.options if entry else {}
-    merged = {key: options.get(key, default) for key, default in DEFAULTS.items()}
-    merged[CONF_HIDE_TOOLBAR] = hide_toolbar(merged[CONF_HIDE_TOOLBAR])
-    return merged
-
-
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/repositories"})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_repositories(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
-    overview = await async_overview(hass, settings(_entry(hass)))
+    overview = await async_overview(hass, settings(config_entry(hass)))
     connection.send_result(msg["id"], overview.as_dict())
 
 
 # owner/repo, or empty: the template repository whose rulesets a new repository gets
-_RULESETS_FROM = vol.All(
-    str, vol.Length(max=140), vol.Match(r"^$|^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_][A-Za-z0-9._-]*$")
-)
-_PROTECT = vol.Schema(
-    {**{vol.Optional(key): bool for key in REPO_PROTECTIONS}, vol.Optional(CONF_REPO_RULESETS_FROM): _RULESETS_FROM}
-)
-
 _NAMES = vol.All(
     [vol.All(str, vol.Length(min=3, max=200), vol.Match(r"^[^/\s]+/[^/\s]+$"))], vol.Length(max=MAX_REPOSITORIES)
 )
@@ -238,13 +210,19 @@ async def _ws_subscribe_items(hass: HomeAssistant, connection: websocket_api.Act
     _forward()
 
 
-def totals(items: Any) -> dict[str, Any]:
-    """The open issue and pull request counts of the followed repositories (the sidebar badge), from the cache."""
-    counts = list((items.totals or {}).values())
+def totals(items: Any, todo: Any = None) -> dict[str, Any]:
+    """The open issue and pull request counts of the sidebar badge, from the caches: the followed repositories of
+    other accounts, plus all of your own repositories (To handle of My repositories, followed or not)."""
+    owner, own = next(iter((todo.totals or {}).items()), (None, None)) if todo and not todo.error else (None, None)
+    counts = [
+        t for repo, t in (items.totals or {}).items() if not owner or repo.split("/")[0].casefold() != owner.casefold()
+    ]
+    if own:
+        counts.append(own)
     return {
         "issues": sum(t.get("issues", 0) for t in counts),
         "pulls": sum(t.get("pulls", 0) for t in counts),
-        "pending": items.fetched_at is None and items.error is None,
+        "pending": items.fetched_at is None and items.error is None and not own,
         "error": items.error,
     }
 
@@ -258,9 +236,17 @@ async def _ws_subscribe_totals(hass: HomeAssistant, connection: websocket_api.Ac
 
     @callback
     def _forward() -> None:
-        connection.send_message(websocket_api.event_message(msg["id"], totals(current_items(hass))))
+        connection.send_message(websocket_api.event_message(msg["id"], totals(current_items(hass), current_todo(hass))))
 
-    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_ITEMS_UPDATED, _forward)
+    off_items = async_dispatcher_connect(hass, SIGNAL_ITEMS_UPDATED, _forward)
+    off_owned = async_dispatcher_connect(hass, SIGNAL_OWNED_UPDATED, _forward)
+
+    @callback
+    def _unsubscribe() -> None:
+        off_items()
+        off_owned()
+
+    connection.subscriptions[msg["id"]] = _unsubscribe
     connection.send_result(msg["id"])
     _forward()
 
@@ -378,7 +364,7 @@ async def _ws_gh_status(hass: HomeAssistant, connection: websocket_api.ActiveCon
         vol.Optional("topics", default=list): vol.All([vol.All(str, vol.Length(max=50))], vol.Length(max=MAX_TOPICS)),
         vol.Optional("visibility", default="public"): vol.In(VISIBILITIES),
         # The protections of this repository; missing ones: the defaults of Settings
-        vol.Optional("protect", default=dict): _PROTECT,
+        vol.Optional("protect", default=dict): PROTECT,
     }
 )
 @websocket_api.require_admin
@@ -386,7 +372,7 @@ async def _ws_gh_status(hass: HomeAssistant, connection: websocket_api.ActiveCon
 async def _ws_create_repo(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     """Create a repository with gh, then protect it: ``{"ok": True, "full_name", "url", "steps"}`` or
     ``{"ok": False, "error"}``."""
-    current = settings(_entry(hass))
+    current = settings(config_entry(hass))
     protect = {key: current[key] for key in (*REPO_PROTECTIONS, CONF_REPO_RULESETS_FROM)} | msg["protect"]
     result = await async_create(
         hass,
@@ -405,7 +391,7 @@ async def _ws_create_repo(hass: HomeAssistant, connection: websocket_api.ActiveC
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
-    connection.send_result(msg["id"], {"settings": settings(_entry(hass))})
+    connection.send_result(msg["id"], {"settings": settings(config_entry(hass))})
 
 
 @websocket_api.websocket_command(
@@ -431,14 +417,14 @@ async def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConn
         vol.Optional(CONF_REPO_VISIBILITY): vol.In(VISIBILITIES),
         vol.Optional(CONF_REPO_HOMEPAGE): vol.All(str, vol.Length(max=MAX_HOMEPAGE)),
         vol.Optional(CONF_REPO_TOPICS): vol.All(str, vol.Length(max=MAX_FILTER_LENGTH)),
-        vol.Optional(CONF_REPO_RULESETS_FROM): _RULESETS_FROM,
+        vol.Optional(CONF_REPO_RULESETS_FROM): RULESETS_FROM,
         **{vol.Optional(key): bool for key in REPO_PROTECTIONS},
     }
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_update_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
-    if (entry := _entry(hass)) is None:
+    if (entry := config_entry(hass)) is None:
         connection.send_result(msg["id"], {"ok": False, "error": "not_found"})
         return
     current = settings(entry)

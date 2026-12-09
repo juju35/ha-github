@@ -16,10 +16,10 @@ from typing import Any
 
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_ACCESS_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .account import access_token
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -61,11 +61,12 @@ async def async_archived(hass: HomeAssistant, entry: ConfigEntry, repos: list[st
     if not names:
         return set()
     cache = hass.data.setdefault(DOMAIN, {})
+    # The token first: a cache of another account is forgotten before being read
+    token = access_token(hass, entry)
     key = (entry.entry_id, tuple(names))
     cached = cache.get(ARCHIVED_CACHE)
     if cached and cached[0] == key and time.monotonic() - cached[1] < CACHE_SECONDS:
         return cached[2]
-    token = entry.data.get(CONF_ACCESS_TOKEN)
     if not token:
         return None
     session = async_get_clientsession(hass)

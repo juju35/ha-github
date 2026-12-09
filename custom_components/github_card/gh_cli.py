@@ -18,6 +18,7 @@ import json
 import logging
 import os
 import re
+import shlex
 import shutil
 import tempfile
 import time
@@ -271,12 +272,16 @@ async def _template_rulesets(source: str) -> tuple[list[dict[str, Any]] | None, 
     if code != 0:
         return None, _error(out, err)
     copied: list[dict[str, Any]] = []
-    for ruleset_id in json.loads(out or "[]"):
-        code, out, err = await _run("api", f"repos/{source}/rulesets/{int(ruleset_id)}")
-        if code != 0:
-            return None, _error(out, err)
-        ruleset = json.loads(out)
-        copied.append({key: ruleset[key] for key in RULESET_KEYS if key in ruleset})
+    try:
+        for ruleset_id in json.loads(out or "[]"):
+            code, out, err = await _run("api", f"repos/{source}/rulesets/{int(ruleset_id)}")
+            if code != 0:
+                return None, _error(out, err)
+            ruleset = json.loads(out)
+            copied.append({key: ruleset[key] for key in RULESET_KEYS if key in ruleset})
+    except (ValueError, TypeError, AttributeError) as err:
+        # An answer gh did not give as expected: the step fails, the repository stays created
+        return None, f"unexpected answer from gh: {err}"
     return copied, None
 
 
@@ -289,13 +294,17 @@ async def _empty_commit(hass: HomeAssistant, full_name: str) -> str | None:
     code, out, err = await _run("api", "user")
     if code != 0:
         return _error(out, err)
-    user = json.loads(out)
-    name = user.get("name") or user["login"]
-    email = user.get("email") or f"{user['id']}+{user['login']}@users.noreply.github.com"
+    try:
+        user = json.loads(out)
+        name = user.get("name") or user["login"]
+        email = user.get("email") or f"{user['id']}+{user['login']}@users.noreply.github.com"
+    except (ValueError, TypeError, KeyError, AttributeError) as err:
+        return f"unexpected answer from gh: {err}"
     # Made and removed out of the event loop (file system calls)
     work = await hass.async_add_executor_job(tempfile.mkdtemp, None, "github_card_")
     try:
-        auth = ["-c", "credential.helper=", "-c", f"credential.helper=!{gh} auth git-credential"]
+        # git runs the helper through a shell: the path of gh quoted (it may hold spaces)
+        auth = ["-c", "credential.helper=", "-c", f"credential.helper=!{shlex.quote(gh)} auth git-credential"]
         for args in (
             ["init", "-q", "-b", "main"],
             [

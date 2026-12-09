@@ -338,3 +338,60 @@ async def test_owned_todo_cached_and_login_from_github(hass, github, aioclient_m
     aioclient_mock.clear_requests()
     aioclient_mock.post(GRAPHQL_URL, status=401)
     assert (await items.async_owned_todo(hass, refresh=True)).error == "http_401"
+
+
+def test_sidebar_totals_followed_others_plus_my_repositories():
+    from custom_components.github_card.items import Items
+    from custom_components.github_card.panel import totals
+
+    items = Items(
+        [], [], {"esphome/esphome": {"issues": 2, "pulls": 1}, "juju35/ha-parcel": {"issues": 5, "pulls": 5}}, 1.0
+    )
+    # Without To handle: every followed repository
+    assert totals(items) == {"issues": 7, "pulls": 6, "pending": False, "error": None}
+    # With To handle: your followed repositories are counted once, from it (all your repositories)
+    todo = Items([], [], {"JUJU35": {"issues": 4, "pulls": 3}}, 1.0)
+    assert totals(items, todo) == {"issues": 6, "pulls": 4, "pending": False, "error": None}
+    # Nothing followed yet: only your repositories, not pending
+    assert totals(Items(), todo)["pending"] is False and totals(Items(), todo)["issues"] == 4
+
+
+async def test_todo_counts_all_open_items_under_the_login(hass, github, aioclient_mock: AiohttpClientMocker):
+    from custom_components.github_card import items
+
+    aioclient_mock.post(
+        GRAPHQL_URL,
+        json={
+            "data": {
+                "viewer": {"login": "juju35"},
+                "issueCount": {"issueCount": 42},
+                "pullCount": {"issueCount": 7},
+                "search": {"nodes": []},
+            }
+        },
+    )
+    result = await items.async_owned_todo(hass)
+    assert result.totals == {"juju35": {"issues": 42, "pulls": 7}}
+    assert items.current_todo(hass) is result
+    query = items.build_todo_query("juju35")
+    assert '"user:juju35 is:open archived:false is:pr -author:juju35"' in query
+
+
+async def test_caches_forgotten_when_the_token_changes(hass):
+    from custom_components.github_card.account import access_token, forget_account
+    from custom_components.github_card.const import DOMAIN
+
+    gh = MockConfigEntry(domain="github", data={"access_token": "one"})
+    gh.add_to_hass(hass)
+    assert access_token(hass, gh) == "one"
+    hass.data[DOMAIN]["owned"] = "of account one"
+    access_token(hass, gh)
+    assert hass.data[DOMAIN]["owned"] == "of account one"
+    # Re-authenticated with another token: what the first one fetched is gone
+    hass.config_entries.async_update_entry(gh, data={"access_token": "two"})
+    assert access_token(hass, gh) == "two"
+    assert "owned" not in hass.data[DOMAIN]
+    assert "two" not in str(hass.data[DOMAIN]) and "one" not in str(hass.data[DOMAIN].get("token_seen"))
+    hass.data[DOMAIN]["items"] = "x"
+    forget_account(hass)
+    assert "items" not in hass.data[DOMAIN]

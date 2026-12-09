@@ -25,7 +25,7 @@ from .const import (
     REPO_PROTECTIONS,
 )
 from .gh_cli import MAX_DESCRIPTION, MAX_HOMEPAGE, MAX_TOPICS, VISIBILITIES, async_create, async_status
-from .panel import _PROTECT, _entry, settings
+from .settings import PROTECT, config_entry, settings
 
 SERVICE_CREATE_REPOSITORY = "create_repository"
 
@@ -47,14 +47,14 @@ CREATE_REPOSITORY_SCHEMA = vol.Schema(
         vol.Optional("topics"): vol.All(_topics, vol.Length(max=MAX_TOPICS)),
         vol.Optional("visibility"): vol.In(VISIBILITIES),
         # The protections of this repository; missing ones: the defaults of Settings
-        vol.Optional("protect", default=dict): _PROTECT,
+        vol.Optional("protect", default=dict): PROTECT,
     }
 )
 
 
 async def _async_create_repository(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
     data = call.data
-    current = settings(_entry(hass))
+    current = settings(config_entry(hass))
     name, owner = data["name"].strip(), data["owner"].strip()
     if "homepage" in data:
         homepage = data["homepage"]

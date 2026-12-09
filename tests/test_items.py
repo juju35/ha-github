@@ -124,9 +124,10 @@ async def test_items_command_reads_the_cache(hass, aioclient_mock, github, hass_
     assert msg["result"]["pending"] is True
     # The background poll fills the cache; the next read serves it, still without a query.
     await _poll_once(hass)
-    assert aioclient_mock.call_count == 1
+    # The open items of the followed repositories, and To handle of My repositories (the sidebar badge)
+    assert aioclient_mock.call_count == 2
     msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/items"})
-    assert aioclient_mock.call_count == 1
+    assert aioclient_mock.call_count == 2
     assert msg["result"]["issues"][0]["title"] == "Logo missing"
     assert msg["result"]["pulls"][0]["url"] == "https://github.com/juju35/ha-parcel/pull/97"
     assert msg["result"]["pending"] is False
@@ -140,9 +141,9 @@ async def test_items_command_refresh_queries_github(hass, aioclient_mock, github
     entry.add_to_hass(hass)
     await _setup(hass, entry)
     await _poll_once(hass)
-    assert aioclient_mock.call_count == 1
-    msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/items", "refresh": True})
     assert aioclient_mock.call_count == 2
+    msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/items", "refresh": True})
+    assert aioclient_mock.call_count == 3
     assert msg["result"]["issues"][0]["title"] == "Logo missing"
 
 

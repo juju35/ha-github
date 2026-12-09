@@ -7,6 +7,7 @@ import "./fold-css.js";
 import "./fold.js";
 import "./panel-style.js";
 import "./panel.js";
+import "./panel-shared.js";
 import "./panel-repos.js";
 import "./panel-owned.js";
 import "./panel-items.js";
