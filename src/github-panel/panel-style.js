@@ -1,6 +1,6 @@
 // The panel's stylesheet (the cards' charter: header cards, lists, rows, tiles, pills), set once in its shadow root.
 export const GITHUB_PANEL_STYLE = `
-    :host { display:block; min-height:100%; background:var(--primary-background-color); color:var(--primary-text-color);
+    :host { display:block; min-height:100%; background:transparent; color:var(--primary-text-color);
             --gh-accent:#8957e5; --tone-good:var(--success-color, #43a047); --tone-warn:var(--warning-color, #ffa600); --tone-bad:var(--error-color, #db4437); }
     .i { width:18px; height:18px; fill:currentColor; flex:none; }
     /* The top bar: the desk banner across the page (title, status, Refresh / GitHub / settings in its corner), as
