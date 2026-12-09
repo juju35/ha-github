@@ -188,3 +188,21 @@ test("embed without repositories (the panel's account): the account section only
   assert.doesNotMatch(html, /Latest release/);
   assert.equal(render(lib.GitHubCard, { embed: true }, { ...hass(), entities: {} }).html, "");
 });
+
+test("a card limited to some repositories does not redraw when another repository's sensor changes", () => {
+  const h = hass();
+  const { card } = render(lib.GitHubCard, { repositories: ["juju35/ha-parcel"], show_account: false }, h);
+  let draws = 0;
+  const update = card._update.bind(card);
+  card._update = () => {
+    draws += 1;
+    update();
+  };
+  const coreId = Object.keys(h.states).find((id) => id === "sensor.home_assistant_core_stargazers_count");
+  const parcelId = Object.keys(h.states).find((id) => id === "sensor.juju35_ha_parcel_stargazers_count");
+  assert.ok(coreId && parcelId);
+  card.hass = { ...h, states: { ...h.states, [coreId]: { ...h.states[coreId], state: "1" } } };
+  assert.equal(draws, 0);
+  card.hass = { ...card.hass, states: { ...card.hass.states, [parcelId]: { ...h.states[parcelId], state: "2" } } };
+  assert.equal(draws, 1);
+});

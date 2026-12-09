@@ -124,6 +124,40 @@ def login(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
     return None
 
 
+VIEWER_LOGIN = "viewer_login"
+
+
+async def async_account_login(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
+    """Login of the GitHub integration's account: its device, else asked once from GitHub with its token (kept for
+    the entry). None when neither can say."""
+    if owner := login(hass, entry):
+        return owner
+    cache = hass.data.setdefault(DOMAIN, {})
+    cached = cache.get(VIEWER_LOGIN)
+    if cached and cached[0] == entry.entry_id:
+        return cached[1]
+    token = entry.data.get(CONF_ACCESS_TOKEN)
+    if not token:
+        return None
+    try:
+        async with async_get_clientsession(hass).post(
+            f"{API_URL}/graphql",
+            json={"query": "query { viewer { login } }"},
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+            timeout=aiohttp.ClientTimeout(total=20),
+        ) as resp:
+            if resp.status >= 400:
+                return None
+            body = await resp.json()
+    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+        _LOGGER.debug("Could not read the GitHub login: %s", err)
+        return None
+    owner = ((body.get("data") or {}).get("viewer") or {}).get("login")
+    if owner:
+        cache[VIEWER_LOGIN] = (entry.entry_id, owner)
+    return owner
+
+
 async def async_offered(hass: HomeAssistant, entry: ConfigEntry) -> list[str] | None:
     """Repositories the GitHub integration offers to add (not followed yet), or None if it cannot say.
 
@@ -222,7 +256,8 @@ async def async_overview(hass: HomeAssistant, options: dict[str, Any]) -> Overvi
     if entry is None:
         return Overview(configured=False)
     settings = {**DEFAULTS, **options}
-    owner = login(hass, entry)
+    # Without the account's device, the login comes from GitHub: your own repositories are never suggested
+    owner = await async_account_login(hass, entry)
     offered = await async_offered_cached(hass, entry) if entry.state is ConfigEntryState.LOADED else None
     names = []
     for name in offered or [] if settings[CONF_SUGGEST_STARRED] else []:

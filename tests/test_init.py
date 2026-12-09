@@ -377,3 +377,13 @@ async def test_card_registered_once_home_assistant_has_started(hass, entry):
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
     await hass.async_block_till_done()
     assert [item["url"] for item in resources.async_items()] == [f"{CARD_URL}?v={VERSION}"]
+
+
+async def test_update_settings_drops_keys_of_older_versions(hass, hass_ws_client):
+    entry = MockConfigEntry(domain=DOMAIN, data={}, options={"include_starred": True, "filter": "a/*"})
+    entry.add_to_hass(hass)
+    await _setup(hass, entry)
+    msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/settings"})
+    assert "include_starred" not in msg["result"]["settings"]
+    await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings"})
+    assert "include_starred" not in entry.options and entry.options["filter"] == "a/*"

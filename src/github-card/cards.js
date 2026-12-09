@@ -125,7 +125,7 @@ export class GitHubBase extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    const sig = renderSignature(hass);
+    const sig = renderSignature(hass, this._config);
     if (sameSignature(this._sig, sig)) return;
     this._sig = sig;
     this._update();

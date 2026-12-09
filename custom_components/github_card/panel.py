@@ -11,6 +11,7 @@ Issues and Pull requests (open ones of the followed repositories) and Settings. 
   GitHub confirms it exists and the token can read it;
 - ``github_card/items``: the open issues and pull requests of the followed repositories (GitHub GraphQL API,
   with the GitHub integration's token, cached for 5 minutes; ``refresh`` asks GitHub again);
+- ``github_card/subscribe_totals``: the open issue and pull request counts only (the sidebar badge, on every page);
 - ``github_card/mine``: the open pull requests authored by the token's user, in any repository (GitHub search,
   cached for 5 minutes; ``refresh`` asks GitHub again);
 - ``github_card/gh_status``: whether the GitHub CLI (``gh``) is installed on the Home Assistant host and signed in
@@ -108,6 +109,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         _ws_add_repository,
         _ws_items,
         _ws_subscribe_items,
+        _ws_subscribe_totals,
         _ws_mine,
         _ws_owned,
         _ws_subscribe_owned,
@@ -137,7 +139,8 @@ def hide_toolbar(value: Any) -> str:
 
 def settings(entry: ConfigEntry | None) -> dict[str, Any]:
     """The settings, defaults filled in."""
-    merged = {**DEFAULTS, **(entry.options if entry else {})}
+    options = entry.options if entry else {}
+    merged = {key: options.get(key, default) for key, default in DEFAULTS.items()}
     merged[CONF_HIDE_TOOLBAR] = hide_toolbar(merged[CONF_HIDE_TOOLBAR])
     return merged
 
@@ -229,6 +232,33 @@ async def _ws_subscribe_items(hass: HomeAssistant, connection: websocket_api.Act
     @callback
     def _forward() -> None:
         connection.send_message(websocket_api.event_message(msg["id"], current_items(hass).as_dict()))
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_ITEMS_UPDATED, _forward)
+    connection.send_result(msg["id"])
+    _forward()
+
+
+def totals(items: Any) -> dict[str, Any]:
+    """The open issue and pull request counts of the followed repositories (the sidebar badge), from the cache."""
+    counts = list((items.totals or {}).values())
+    return {
+        "issues": sum(t.get("issues", 0) for t in counts),
+        "pulls": sum(t.get("pulls", 0) for t in counts),
+        "pending": items.fetched_at is None and items.error is None,
+        "error": items.error,
+    }
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_totals"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_subscribe_totals(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Push the two counts of the sidebar badge (loaded on every page): now, then after each poll — not the lists,
+    which weigh hundreds of kilobytes with many followed repositories."""
+
+    @callback
+    def _forward() -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], totals(current_items(hass))))
 
     connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_ITEMS_UPDATED, _forward)
     connection.send_result(msg["id"])
@@ -412,9 +442,10 @@ async def _ws_update_settings(hass: HomeAssistant, connection: websocket_api.Act
         connection.send_result(msg["id"], {"ok": False, "error": "not_found"})
         return
     current = settings(entry)
-    updated = {**current, **{key: msg[key] for key in DEFAULTS if key in msg}}
+    updated = {key: msg.get(key, current[key]) for key in DEFAULTS}
     updated[CONF_FILTER] = ", ".join(p.strip() for p in updated[CONF_FILTER].split(",") if p.strip())
-    if updated != current:
+    # A key an older version saved (include_starred…) is dropped too
+    if updated != current or set(entry.options) - set(DEFAULTS):
         hass.config_entries.async_update_entry(entry, options=updated)
         if updated[CONF_HIDE_TOOLBAR] != current[CONF_HIDE_TOOLBAR]:
             # The title bar choice is in the panel's registration: registered again with it

@@ -1,6 +1,6 @@
 // GitHub Card sidebar badge, loaded on every page: the number of open issues and pull requests of the followed
 // repositories on the sidebar item, like the notifications count. An administrator's page subscribes to
-// github_card/subscribe_items: the server pushes the current totals at once and after each background fetch (no
+// github_card/subscribe_totals: the server pushes the current counts at once and after each background fetch (no
 // extra GitHub call), and the browser keeps the last one so the sidebar shows it at once. One badge with the total,
 // its colour set by the open issues: amber (the `warning` tone) when at least one issue is open, the accent
 // otherwise (only pull requests open).
@@ -146,9 +146,11 @@ window.ghCardSetBadge = (count, tone) => {
 // the last value. GitHub not configured, or no repository followed: nothing is shown.
 function ghbApplyItems(items) {
   if (!items || items.error || items.pending) return;
+  // The counts alone (subscribe_totals), or the per-repository totals of a full snapshot
   const totals = Object.values(items.totals || {});
-  const issues = totals.reduce((sum, t) => sum + (t.issues || 0), 0);
-  const pulls = totals.reduce((sum, t) => sum + (t.pulls || 0), 0);
+  const counts = typeof items.issues === "number";
+  const issues = counts ? items.issues : totals.reduce((sum, t) => sum + (t.issues || 0), 0);
+  const pulls = counts ? items.pulls || 0 : totals.reduce((sum, t) => sum + (t.pulls || 0), 0);
   window.ghCardSetBadge(issues + pulls, issues > 0 ? "warn" : "primary");
 }
 
@@ -164,7 +166,8 @@ function ghbSubscribe(tries = 60) {
     return;
   }
   window.__ghCardItemsSub = hass.connection
-    .subscribeMessage((items) => ghbApplyItems(items), { type: "github_card/subscribe_items" })
+    // The two counts only, not the lists (they weigh hundreds of kilobytes with many followed repositories)
+    .subscribeMessage((items) => ghbApplyItems(items), { type: "github_card/subscribe_totals" })
     .catch(() => {
       window.__ghCardItemsSub = null;
     });

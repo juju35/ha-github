@@ -159,3 +159,20 @@ async def test_add_repository_checked_on_github_then_followed(hass, aioclient_mo
         assert (await repos.async_add_repository(hass, "esphome/gone"))["error"] == "not_found"
         assert (await repos.async_add_repository(hass, "HOME-ASSISTANT/core"))["error"] == "already"
     assert applied.call_count == 1
+
+
+async def test_account_login_from_github_when_no_device(hass, aioclient_mock):
+    from custom_components.github_card import repositories as repos
+
+    gh = MockConfigEntry(domain="github", data={"access_token": "tok"})
+    gh.add_to_hass(hass)
+    aioclient_mock.post(f"{repos.API_URL}/graphql", json={"data": {"viewer": {"login": "juju35"}}})
+    assert await repos.async_account_login(hass, gh) == "juju35"
+    # Kept: GitHub is asked once
+    assert await repos.async_account_login(hass, gh) == "juju35"
+    assert aioclient_mock.call_count == 1
+    # Own repositories never suggested, even without the account's device
+    with patch.object(repos, "async_offered_cached", return_value=["juju35/mine", "esphome/esphome"]):
+        gh.mock_state(hass, repos.ConfigEntryState.LOADED)
+        overview = await repos.async_overview(hass, {})
+    assert overview.login == "juju35" and overview.offered == ["esphome/esphome"]

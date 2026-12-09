@@ -23,22 +23,23 @@ export const fmtLang = (hass, config) => {
 export const t = (hass, config, key) => STRINGS[lang(hass, config)][key] ?? STRINGS.en[key] ?? key;
 
 /** A count in the compact notation of the locale (1.2k, 1,2 k, 78K…), the exact number in `fmtFull`. */
-export const fmtCount = (v, loc = "en") => {
-  if (v === null || v === undefined) return "—";
-  try {
-    return new Intl.NumberFormat(loc, { notation: "compact", maximumFractionDigits: 1 }).format(v);
-  } catch {
-    return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(v);
+// One formatter per locale and style: creating an Intl.NumberFormat costs about 100 times formatting with one
+const ghFormatters = new Map();
+export const ghNumberFormat = (loc, compact) => {
+  const key = `${loc}|${compact ? "c" : "f"}`;
+  let f = ghFormatters.get(key);
+  if (!f) {
+    try {
+      f = new Intl.NumberFormat(loc, compact ? { notation: "compact", maximumFractionDigits: 1 } : undefined);
+    } catch {
+      f = new Intl.NumberFormat("en", compact ? { notation: "compact", maximumFractionDigits: 1 } : undefined);
+    }
+    ghFormatters.set(key, f);
   }
+  return f;
 };
-export const fmtFull = (v, loc = "en") => {
-  if (v === null || v === undefined) return "—";
-  try {
-    return new Intl.NumberFormat(loc).format(v);
-  } catch {
-    return String(v);
-  }
-};
+export const fmtCount = (v, loc = "en") => (v === null || v === undefined ? "—" : ghNumberFormat(loc, true).format(v));
+export const fmtFull = (v, loc = "en") => (v === null || v === undefined ? "—" : ghNumberFormat(loc, false).format(v));
 
 export const isUnknown = (s) => !s || s.state === "unavailable" || s.state === "unknown";
 
