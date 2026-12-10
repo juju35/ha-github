@@ -287,7 +287,7 @@ def test_todo_query_and_parse_leave_out_my_pull_requests():
     from custom_components.github_card import items
 
     query = items.build_todo_query("juju35")
-    assert '"user:juju35 is:open archived:false sort:updated-desc"' in query
+    assert '"user:juju35 is:open archived:false is:issue sort:updated-desc"' in query
     node = {
         "title": "T",
         "url": "u",
@@ -297,9 +297,11 @@ def test_todo_query_and_parse_leave_out_my_pull_requests():
     }
     data = {
         "viewer": {"login": "juju35"},
-        "search": {
+        "issues": {
+            "nodes": [{**node, "number": 1, "author": {"login": "octo"}, "repository": {"nameWithOwner": "juju35/a"}}]
+        },
+        "pulls": {
             "nodes": [
-                {**node, "number": 1, "author": {"login": "octo"}, "repository": {"nameWithOwner": "juju35/a"}},
                 {
                     **node,
                     "number": 2,
@@ -330,7 +332,9 @@ async def test_owned_todo_cached_and_login_from_github(hass, github, aioclient_m
     from custom_components.github_card import items
 
     # No account device: the login is asked from GitHub first, then the search
-    aioclient_mock.post(GRAPHQL_URL, json={"data": {"viewer": {"login": "juju35"}, "search": {"nodes": []}}})
+    aioclient_mock.post(
+        GRAPHQL_URL, json={"data": {"viewer": {"login": "juju35"}, "issues": {"nodes": []}, "pulls": {"nodes": []}}}
+    )
     result = await items.async_owned_todo(hass)
     assert result.error is None and result.issues == [] and aioclient_mock.call_count == 2
     await items.async_owned_todo(hass)
@@ -364,9 +368,8 @@ async def test_todo_counts_all_open_items_under_the_login(hass, github, aioclien
         json={
             "data": {
                 "viewer": {"login": "juju35"},
-                "issueCount": {"issueCount": 42},
-                "pullCount": {"issueCount": 7},
-                "search": {"nodes": []},
+                "issues": {"issueCount": 42, "nodes": []},
+                "pulls": {"issueCount": 7, "nodes": []},
             }
         },
     )
@@ -374,7 +377,7 @@ async def test_todo_counts_all_open_items_under_the_login(hass, github, aioclien
     assert result.totals == {"juju35": {"issues": 42, "pulls": 7}}
     assert items.current_todo(hass) is result
     query = items.build_todo_query("juju35")
-    assert '"user:juju35 is:open archived:false is:pr -author:juju35"' in query
+    assert '"user:juju35 is:open archived:false is:pr -author:juju35 sort:updated-desc"' in query
 
 
 async def test_caches_forgotten_when_the_token_changes(hass):

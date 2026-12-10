@@ -289,45 +289,48 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
 
 
 # ── To handle in My repositories ─────────────────────────────────────────────────────────────────────────────
-# The latest open issues and pull requests of all the token user's own repositories, followed or not: one GitHub
-# search (`user:<login> is:open`, most recently updated first), the pull requests the user authored left out (they
-# are in My pull requests). Kept a few minutes; the My repositories background fetch refreshes it too.
+# The latest open issues and pull requests of all the token user's own repositories, followed or not: two GitHub
+# searches, most recently updated first — the open issues (`user:<login> is:open is:issue`) and the open pull
+# requests the user did not author (`is:pr -author:<login>`; their own are in My pull requests). Two searches, not
+# one filtered afterwards: many open pull requests of the user's own would fill the page and hide the issues. Kept a
+# few minutes; the My repositories background fetch refreshes it too.
 TODO_CACHE = "owned_todo"
 TODO_FIRST = 30
 _LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 
 
 def build_todo_query(login: str) -> str:
-    """The search of the open issues and pull requests of ``login``'s repositories (a validated login), with the
-    counts of all of them (the tab's and the sidebar's badges): open issues, open pull requests not authored by
-    ``login``."""
-    search = f"user:{login} is:open archived:false sort:updated-desc"
-    issues = f"user:{login} is:open archived:false is:issue"
-    pulls = f"user:{login} is:open archived:false is:pr -author:{login}"
+    """The searches of the open issues and of the open pull requests not authored by ``login`` in ``login``'s
+    repositories (a validated login), each with the count of all of them (the tab's and the sidebar's badges)."""
+    issues = f"user:{login} is:open archived:false is:issue sort:updated-desc"
+    pulls = f"user:{login} is:open archived:false is:pr -author:{login} sort:updated-desc"
     return (
         "query { viewer { login } "
-        f"issueCount: search(query: {json.dumps(issues)}, type: ISSUE) {{ issueCount }} "
-        f"pullCount: search(query: {json.dumps(pulls)}, type: ISSUE) {{ issueCount }} "
-        f"search(query: {json.dumps(search)}, type: ISSUE, first: {TODO_FIRST}) {{ nodes {{ "
-        f"... on Issue {{ {_FIELDS} repository {{ nameWithOwner }} }} "
+        f"issues: search(query: {json.dumps(issues)}, type: ISSUE, first: {TODO_FIRST}) {{ issueCount nodes {{ "
+        f"... on Issue {{ {_FIELDS} repository {{ nameWithOwner }} }} }} }} "
+        f"pulls: search(query: {json.dumps(pulls)}, type: ISSUE, first: {TODO_FIRST}) {{ issueCount nodes {{ "
         f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision repository {{ nameWithOwner }} }} }} }} }}"
     )
 
 
+def _nodes(data: dict[str, Any], key: str) -> list[dict[str, Any]]:
+    return [n for n in (data.get(key) or {}).get("nodes") or [] if n and n.get("number")]
+
+
 def parse_todo(data: dict[str, Any]) -> tuple[list[dict], list[dict]]:
-    """Issues and pull requests of the search, the viewer's own pull requests left out, most recently updated first."""
+    """Issues and pull requests of the searches, the viewer's own pull requests left out, most recently updated
+    first."""
     viewer = ((data.get("viewer") or {}).get("login") or "").casefold()
-    issues, pulls = [], []
-    for node in (data.get("search") or {}).get("nodes") or []:
-        if not node or not node.get("number"):
-            continue
-        repo = (node.get("repository") or {}).get("nameWithOwner") or ""
-        if "isDraft" in node:
-            item = _item(repo, node, True)
-            if not viewer or (item["author"] or "").casefold() != viewer:
-                pulls.append(item)
-        else:
-            issues.append(_item(repo, node, False))
+
+    def repo(node: dict[str, Any]) -> str:
+        return (node.get("repository") or {}).get("nameWithOwner") or ""
+
+    issues = [_item(repo(n), n, False) for n in _nodes(data, "issues")]
+    pulls = [
+        item
+        for item in (_item(repo(n), n, True) for n in _nodes(data, "pulls"))
+        if not viewer or (item["author"] or "").casefold() != viewer
+    ]
     return sorted(issues, key=_newest, reverse=True), sorted(pulls, key=_newest, reverse=True)
 
 
@@ -373,13 +376,13 @@ async def async_owned_todo(hass: HomeAssistant, refresh: bool = False) -> Items:
     if isinstance(body, Items):
         return body
     data = body.get("data") or {}
-    if not data.get("search"):
+    if not data.get("issues") and not data.get("pulls"):
         return Items(error=_graphql_error(body))
     issues, pulls = parse_todo(data)
     # The counts of all of them, under the account's login (the lists stop at TODO_FIRST)
     counts = {
-        "issues": int((data.get("issueCount") or {}).get("issueCount") or len(issues)),
-        "pulls": int((data.get("pullCount") or {}).get("issueCount") or len(pulls)),
+        "issues": int((data.get("issues") or {}).get("issueCount") or len(issues)),
+        "pulls": int((data.get("pulls") or {}).get("issueCount") or len(pulls)),
     }
     items = cache[TODO_CACHE] = Items(issues, pulls, {owner: counts}, time.time())
     return items

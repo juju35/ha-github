@@ -27,7 +27,7 @@ class GitHubPanelOwned {
   }
 
   /** To handle in My repositories: the latest open pull requests and issues of all my repositories (followed or
-   * not), from one GitHub search; nothing before it loads. */
+   * not), from two GitHub searches; nothing before it loads. */
   _ownedHandleHtml() {
     const t = this._ownedTodo;
     if (!t || t.busy) return "";
