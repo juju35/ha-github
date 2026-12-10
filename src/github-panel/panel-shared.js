@@ -45,9 +45,9 @@ class GitHubPanelShared {
 
   /** The latest open pull requests and issues of `items` (at most `limit`), newest first, with the button that copies
    * their links (`action`). */
-  _handleCardHtml(items, limit, action, none) {
+  _handleCardHtml(items, limit, action, none, allIssues = false) {
     const esc = githubPanelEsc;
-    const pending = this._handleItems(items, limit);
+    const pending = this._handleItems(items, limit, allIssues);
     const copy = pending.length
       ? `<button class="act quiet" data-action="${action}">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>`
       : "";
@@ -57,11 +57,14 @@ class GitHubPanelShared {
       </div>`;
   }
 
-  /** `[item, kind]` of the open pull requests and issues of `items`, most recently updated first, at most `limit`. */
-  _handleItems(items, limit) {
-    return [...(items?.pulls || []).map((i) => [i, "pulls"]), ...(items?.issues || []).map((i) => [i, "issues"])]
-      .sort((a, b) => String(b[0].updated || "").localeCompare(String(a[0].updated || "")))
-      .slice(0, limit);
+  /** `[item, kind]` of the open pull requests and issues of `items`, most recently updated first, at most `limit`
+   * (`allIssues`: every issue, and at most `limit` pull requests). */
+  _handleItems(items, limit, allIssues = false) {
+    const newest = (a, b) => String(b[0].updated || "").localeCompare(String(a[0].updated || ""));
+    const pulls = (items?.pulls || []).map((i) => [i, "pulls"]);
+    const issues = (items?.issues || []).map((i) => [i, "issues"]);
+    if (allIssues) return [...pulls.sort(newest).slice(0, limit), ...issues].sort(newest);
+    return [...pulls, ...issues].sort(newest).slice(0, limit);
   }
 
   /** A row's counters from `value(key)` (a string or a number, null when unknown): stars, open issues, open pull

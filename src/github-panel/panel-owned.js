@@ -26,18 +26,18 @@ class GitHubPanelOwned {
     this._renderOwned();
   }
 
-  /** To handle in My repositories: the latest open pull requests and issues of all my repositories (followed or
-   * not), from two GitHub searches; nothing before it loads. */
+  /** To handle in My repositories: every open issue and the latest open pull requests of all my repositories
+   * (followed or not), from two GitHub searches; nothing before it loads. */
   _ownedHandleHtml() {
     const t = this._ownedTodo;
     if (!t || t.busy) return "";
     if (t.error) return `<div class="card list"><div class="note bad" role="status">${githubPanelEsc(this._t("items_error", { error: t.error }))}</div></div>`;
-    return this._handleCardHtml(t, GITHUB_PANEL_OWNED_TODO, "copy-owned-handle", "nothing_to_handle_owned");
+    return this._handleCardHtml(t, GITHUB_PANEL_OWNED_TODO, "copy-owned-handle", "nothing_to_handle_owned", true);
   }
 
   _bindOwnedHandle(host) {
     host.querySelector("[data-action=copy-owned-handle]")?.addEventListener("click", (ev) =>
-      this._copyLinks(this._handleItems(this._ownedTodo, GITHUB_PANEL_OWNED_TODO).map(([i]) => i), ev.currentTarget),
+      this._copyLinks(this._handleItems(this._ownedTodo, GITHUB_PANEL_OWNED_TODO, true).map(([i]) => i), ev.currentTarget),
     );
   }
 

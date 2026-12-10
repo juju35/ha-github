@@ -2,7 +2,7 @@
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
 from custom_components.github_card import owned
 from custom_components.github_card.branches import GRAPHQL_URL
@@ -398,3 +398,38 @@ async def test_caches_forgotten_when_the_token_changes(hass):
     hass.data[DOMAIN]["items"] = "x"
     forget_account(hass)
     assert "items" not in hass.data[DOMAIN]
+
+
+async def test_todo_reads_every_page_of_issues(hass, github, aioclient_mock: AiohttpClientMocker):
+    from custom_components.github_card import items
+
+    node = {"title": "T", "url": "u", "comments": {"totalCount": 0}, "labels": {"nodes": []}}
+
+    def issue(n):
+        return {**node, "number": n, "updatedAt": f"2026-12-01T00:00:{n:02d}Z", "author": {"login": "octo"},
+                "repository": {"nameWithOwner": "juju35/a"}}  # fmt: skip
+
+    first = {
+        "data": {
+            "viewer": {"login": "juju35"},
+            "issues": {
+                "issueCount": 3,
+                "pageInfo": {"hasNextPage": True, "endCursor": "c1"},
+                "nodes": [issue(1), issue(2)],
+            },
+            "pulls": {"issueCount": 0, "nodes": []},
+        }
+    }
+    second = {"data": {"issues": {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": [issue(3)]}}}
+    answers = iter([{"data": {"viewer": {"login": "juju35"}}}, first, second])
+    queries = []
+
+    async def answer(method, url, data):
+        queries.append(data["query"])
+        return AiohttpClientMockResponse(method, url, json=next(answers))
+
+    aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
+    result = await items.async_owned_todo(hass)
+    assert [i["number"] for i in result.issues] == [3, 2, 1]
+    assert result.totals == {"juju35": {"issues": 3, "pulls": 0}}
+    assert 'after: "c1"' in queries[-1] and "pulls:" not in queries[-1]

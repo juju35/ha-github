@@ -289,25 +289,38 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
 
 
 # ── To handle in My repositories ─────────────────────────────────────────────────────────────────────────────
-# The latest open issues and pull requests of all the token user's own repositories, followed or not: two GitHub
-# searches, most recently updated first — the open issues (`user:<login> is:open is:issue`) and the open pull
-# requests the user did not author (`is:pr -author:<login>`; their own are in My pull requests). Two searches, not
-# one filtered afterwards: many open pull requests of the user's own would fill the page and hide the issues. Kept a
-# few minutes; the My repositories background fetch refreshes it too.
+# The open issues and the latest open pull requests of all the token user's own repositories, followed or not: two
+# GitHub searches, most recently updated first — every open issue (`user:<login> is:open is:issue`, page after page
+# of 100, up to the 1,000 results a GitHub search returns) and the latest open pull requests the user did not author
+# (`is:pr -author:<login>`; their own are in My pull requests). Two searches, not one filtered afterwards: many open
+# pull requests of the user's own would fill the page and hide the issues. Kept a few minutes; the My repositories
+# background fetch refreshes it too.
 TODO_CACHE = "owned_todo"
 TODO_FIRST = 30
+TODO_ISSUES_PAGE = 100
+TODO_ISSUES_PAGES = 10  # a GitHub search returns at most 1,000 results
 _LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 
 
-def build_todo_query(login: str) -> str:
+def _todo_issues_search(login: str, after: str | None = None) -> str:
+    query = f"user:{login} is:open archived:false is:issue sort:updated-desc"
+    cursor = f", after: {json.dumps(after)}" if after else ""
+    return (
+        f"issues: search(query: {json.dumps(query)}, type: ISSUE, first: {TODO_ISSUES_PAGE}{cursor}) {{ "
+        f"issueCount pageInfo {{ hasNextPage endCursor }} "
+        f"nodes {{ ... on Issue {{ {_FIELDS} repository {{ nameWithOwner }} }} }} }}"
+    )
+
+
+def build_todo_query(login: str, after: str | None = None) -> str:
     """The searches of the open issues and of the open pull requests not authored by ``login`` in ``login``'s
-    repositories (a validated login), each with the count of all of them (the tab's and the sidebar's badges)."""
-    issues = f"user:{login} is:open archived:false is:issue sort:updated-desc"
+    repositories (a validated login), each with the count of all of them (the tab's and the sidebar's badges).
+    With ``after`` (the cursor of the previous page): the next page of the issues only."""
+    if after:
+        return f"query {{ {_todo_issues_search(login, after)} }}"
     pulls = f"user:{login} is:open archived:false is:pr -author:{login} sort:updated-desc"
     return (
-        "query { viewer { login } "
-        f"issues: search(query: {json.dumps(issues)}, type: ISSUE, first: {TODO_FIRST}) {{ issueCount nodes {{ "
-        f"... on Issue {{ {_FIELDS} repository {{ nameWithOwner }} }} }} }} "
+        f"query {{ viewer {{ login }} {_todo_issues_search(login)} "
         f"pulls: search(query: {json.dumps(pulls)}, type: ISSUE, first: {TODO_FIRST}) {{ issueCount nodes {{ "
         f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision repository {{ nameWithOwner }} }} }} }} }}"
     )
@@ -378,6 +391,7 @@ async def async_owned_todo(hass: HomeAssistant, refresh: bool = False) -> Items:
     data = body.get("data") or {}
     if not data.get("issues") and not data.get("pulls"):
         return Items(error=_graphql_error(body))
+    await _more_todo_issues(hass, token, owner, data)
     issues, pulls = parse_todo(data)
     # The counts of all of them, under the account's login (the lists stop at TODO_FIRST)
     counts = {
@@ -386,6 +400,24 @@ async def async_owned_todo(hass: HomeAssistant, refresh: bool = False) -> Items:
     }
     items = cache[TODO_CACHE] = Items(issues, pulls, {owner: counts}, time.time())
     return items
+
+
+async def _more_todo_issues(hass: HomeAssistant, token: str, owner: str, data: dict[str, Any]) -> None:
+    """Add the next pages of the issues search to ``data`` (a failed page keeps what was read so far)."""
+    search = data.get("issues") or {}
+    nodes = list(search.get("nodes") or [])
+    page = search.get("pageInfo") or {}
+    for _ in range(TODO_ISSUES_PAGES - 1):
+        if not page.get("hasNextPage") or not page.get("endCursor"):
+            break
+        body = await _answer(hass, token, build_todo_query(owner, page["endCursor"]))
+        more = None if isinstance(body, Items) else (body.get("data") or {}).get("issues")
+        if not more:
+            break
+        nodes += more.get("nodes") or []
+        page = more.get("pageInfo") or {}
+    if search:
+        search["nodes"] = nodes
 
 
 def current_todo(hass: HomeAssistant) -> Items | None:

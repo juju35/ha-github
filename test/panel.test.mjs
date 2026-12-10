@@ -853,6 +853,20 @@ test("My repositories: To handle lists the latest open items of all my repositor
   assert.doesNotMatch(p._ownedHandleHtml(), /copy-owned-handle/);
 });
 
+test("My repositories: To handle shows every open issue and at most 10 pull requests", () => {
+  const p = panel();
+  const item = (number, kind) => ({ repo: "juju35/a", number, title: `${kind}${number}`, url: `u${number}`, updated: `2026-12-01T00:${String(number).padStart(2, "0")}:00Z` });
+  const issues = Array.from({ length: 25 }, (_, i) => item(i + 1, "I"));
+  const pulls = Array.from({ length: 15 }, (_, i) => item(i + 30, "P"));
+  p._ownedTodo = { issues, pulls, fetched_at: 1 };
+  const shown = p._handleItems(p._ownedTodo, 10, true);
+  assert.equal(shown.filter(([, k]) => k === "issues").length, 25);
+  assert.equal(shown.filter(([, k]) => k === "pulls").length, 10);
+  assert.match(p._ownedHandleHtml(), /À traiter · 35/);
+  // Elsewhere (followed repositories): still at most the limit, all kinds together
+  assert.equal(p._handleItems(p._ownedTodo, 6).length, 6);
+});
+
 test("Performance: counters redrawn only when a shown GitHub sensor changes; formatters made once", () => {
   const p = panel();
   p._overview = { ...p._overview, sensors: { "juju35/ha-parcel": { stargazers_count: "sensor.s" } }, account: { followers: "sensor.f" } };

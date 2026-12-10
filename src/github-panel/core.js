@@ -50,7 +50,7 @@ export const GITHUB_PANEL_MAX_REFRESH = 1440;
 // Orders of the Repositories tab (see GitHubPanel._rows)
 export const GITHUB_PANEL_SORTS = ["followed", "name", "stars", "issues", "pulls"];
 // Orders of the My repositories tab (see GitHubPanel._ownedRows)
-// To handle in My repositories: at most this many of the latest open pull requests and issues
+// To handle in My repositories: at most this many of the latest open pull requests (every open issue is shown)
 export const GITHUB_PANEL_OWNED_TODO = 10;
 export const GITHUB_PANEL_OWNED_SORTS = ["name", "pushed", "stars", "issues", "pulls"];
 
