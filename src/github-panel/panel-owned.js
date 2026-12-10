@@ -74,7 +74,10 @@ class GitHubPanelOwned {
 
   /** A counter of one of my repositories, or its latest release's name (for the row). */
   _ownedValue(r, key) {
-    return key === "latest_release" ? (r.latest?.latest_release?.state ?? null) : (r.stats?.[key] ?? null);
+    if (key === "latest_release") return r.latest?.latest_release?.state ?? null;
+    // The row's downloads: every release (the latest release's alone in the details)
+    if (key === "latest_release_downloads") return r.stats?.downloads_total ?? r.stats?.[key] ?? null;
+    return r.stats?.[key] ?? null;
   }
 
   _ownedDetailHtml(r) {
@@ -204,7 +207,7 @@ class GitHubPanelOwned {
     // Every row is drawn, the search hides the others in place (see _filterOwned)
     const rows = this._ownedRows(false);
     const sum = (key) => {
-      const values = all.map((r) => r.stats?.[key]).filter((v) => typeof v === "number");
+      const values = all.map((r) => this._ownedValue(r, key)).filter((v) => typeof v === "number");
       return values.length ? values.reduce((a, b) => a + b, 0) : null;
     };
     const notes = this._owned.error ? `<div class="note bad" role="status">${esc(this._t("items_error", { error: this._owned.error }))}</div>` : "";

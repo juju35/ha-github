@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.25.4 - 2026-12-10
+
+### Fixes
+- My repositories → the Downloads tile and each row's downloads now count every release of a repository, not only its latest one: publishing a new release no longer brings a repository's downloads back to zero (and the total down with it). The latest release's downloads stay in a repository's details; repositories with more than 100 releases are counted in full.
+
 ## 2.25.3 - 2026-12-10
 
 ### Fixes
