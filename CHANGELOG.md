@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.25.3 - 2026-12-10
+
+### Fixes
+- My repositories → To handle no longer hides issues behind your own open pull requests: the issues and the pull requests of others are now fetched by two separate searches, so many open pull requests of yours no longer fill the list and leave a single issue while the badge counts more.
+- My repositories → To handle now lists every open issue of your repositories (no longer capped at 10 items with the pull requests); the pull requests of others stay limited to the 10 latest.
+
 ## 2.25.2 - 2026-12-09
 
 ### Fixes
