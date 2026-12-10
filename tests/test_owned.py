@@ -79,6 +79,7 @@ def test_repository_counters_and_latest_activity():
         "merged_pulls_count": 40,
         "discussions_count": 0,
         "latest_release_downloads": 12,
+        "downloads_total": None,
     }
     assert repo["latest"]["latest_release"] == {
         "state": "v1.2.0",
@@ -91,6 +92,46 @@ def test_repository_counters_and_latest_activity():
     # Nothing known: no entry, and no downloads without a release
     assert "latest_pull_request" not in repo["latest"]
     assert owned.repository(_node("ha-b"))["stats"]["latest_release_downloads"] is None
+
+
+def _releases(*counts, cursor=None):
+    return {
+        "pageInfo": {"hasNextPage": cursor is not None, "endCursor": cursor},
+        "nodes": [{"releaseAssets": {"nodes": [{"downloadCount": c}]}} for c in counts],
+    }
+
+
+def test_downloads_total_counts_every_release():
+    latest = {"name": "v2", "tagName": "v2", "url": "u", "releaseAssets": {"nodes": [{"downloadCount": 3}]}}
+    repo = owned.repository(_node("ha-a", latestRelease=latest, releases=_releases(3, 100, 40)))
+    # A new release does not bring the total back to zero
+    assert repo["stats"]["latest_release_downloads"] == 3
+    assert repo["stats"]["downloads_total"] == 143
+    assert "_releases_after" not in repo
+    assert owned.repository(_node("ha-b", releases=_releases()))["stats"]["downloads_total"] is None
+
+
+async def test_downloads_total_beyond_100_releases(hass, github, aioclient_mock: AiohttpClientMocker):
+    latest = {"name": "v9", "tagName": "v9", "url": "u", "releaseAssets": {"nodes": [{"downloadCount": 1}]}}
+    pages = iter(
+        [
+            _page([_node("ha-a", latestRelease=latest, releases=_releases(1, 9, cursor="c1"))]),
+            {"data": {"repository": {"releases": _releases(20, cursor="c2")}}},
+            {"data": {"repository": {"releases": _releases(70)}}},
+        ]
+    )
+
+    async def answer(method, url, data):
+        return AiohttpClientMockResponse(method, url, json=next(pages))
+
+    aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
+    result = await owned.async_owned(hass)
+    repo = result.repositories[0]
+    assert repo["stats"]["downloads_total"] == 100 and "_releases_after" not in repo
+    assert aioclient_mock.call_count == 3
+    # From the cache: nothing counted twice
+    assert (await owned.async_owned(hass)).repositories[0]["stats"]["downloads_total"] == 100
+    assert aioclient_mock.call_count == 3
 
 
 def test_parse_by_name_any_case():
