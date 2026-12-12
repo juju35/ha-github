@@ -36,6 +36,7 @@ GRAPHQL_URL = "https://api.github.com/graphql"
 CACHE_SECONDS = 300
 CACHE = "branches"
 MAX_PAGES = 40  # 2,000 repositories
+SERVER_ERROR_TRIES = 2
 MAX_DELETE = 200
 DELETE_PARALLEL = 4
 REPO_RE = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$")
@@ -135,16 +136,21 @@ async def async_viewer_pages(hass: HomeAssistant, token: str, query: str) -> tup
     cursor = None
     try:
         for _ in range(MAX_PAGES):
-            async with session.post(
-                GRAPHQL_URL,
-                json={"query": query, "variables": {"endCursor": cursor}},
-                headers=_headers(token),
-                timeout=aiohttp.ClientTimeout(total=60),
-            ) as resp:
-                if resp.status in (401, 403) or resp.status >= 500:
-                    return [], f"http_{resp.status}"  # 502 / 504: GitHub gave up on the query
-                resp.raise_for_status()
-                body = await resp.json()
+            for attempt in range(SERVER_ERROR_TRIES):
+                async with session.post(
+                    GRAPHQL_URL,
+                    json={"query": query, "variables": {"endCursor": cursor}},
+                    headers=_headers(token),
+                    timeout=aiohttp.ClientTimeout(total=60),
+                ) as resp:
+                    # 502 / 504: GitHub gave up on the query, often for a moment only: asked again once
+                    if resp.status >= 500 and attempt + 1 < SERVER_ERROR_TRIES:
+                        continue
+                    if resp.status in (401, 403) or resp.status >= 500:
+                        return [], f"http_{resp.status}"
+                    resp.raise_for_status()
+                    body = await resp.json()
+                    break
             data = body.get("data") or {}
             if body.get("errors") and not data.get("viewer"):
                 return [], f"graphql: {(body['errors'][0] or {}).get('message') or 'error'}"

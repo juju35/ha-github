@@ -107,14 +107,14 @@ def _releases(*assets, cursor=None):
 
 def test_downloads_total_counted_after_the_list():
     latest = {"name": "v2", "tagName": "v2", "url": "u", "releaseAssets": {"nodes": [{"downloadCount": 3}]}}
-    repo = owned.repository(_node("ha-a", latestRelease=latest, releases={"totalCount": 4}))
+    repo = owned.repository(_node("ha-a", latestRelease=latest))
     assert repo["stats"]["latest_release_downloads"] == 3
     assert repo["stats"]["downloads_total"] is None and repo["_count_releases"] is True
     assert owned._marketplace_file({"hacs": {"text": '{"name": "A", "filename": "a-card.js"}'}}) == "a-card.js"
     assert owned._marketplace_file({"hacs": {"text": "{"}}) == ""
     assert owned._marketplace_file({"hacs": None}) == ""
     # No release: nothing to count
-    assert "_count_releases" not in owned.repository(_node("ha-b", releases={"totalCount": 0}))
+    assert "_count_releases" not in owned.repository(_node("ha-b"))
 
 
 async def test_downloads_total_every_release_of_every_repository(hass, github, aioclient_mock: AiohttpClientMocker):
@@ -123,8 +123,8 @@ async def test_downloads_total_every_release_of_every_repository(hass, github, a
         [
             _page(
                 [
-                    _node("ha-a", latestRelease=latest, releases={"totalCount": 3}),
-                    _node("ha-b", releases={"totalCount": 0}),
+                    _node("ha-a", latestRelease=latest),
+                    _node("ha-b"),
                 ]
             ),
             # ha-a: two pages of releases; only the file the Marketplace installs counts (not the language files),
@@ -160,7 +160,8 @@ async def test_downloads_total_every_release_of_every_repository(hass, github, a
 
 
 async def test_downloads_total_unknown_on_error(hass, github, aioclient_mock: AiohttpClientMocker):
-    answers = iter([_page([_node("ha-a", releases={"totalCount": 2})]), {"errors": [{"message": "timeout"}]}])
+    latest = {"name": "v1", "tagName": "v1", "url": "u", "releaseAssets": {"nodes": []}}
+    answers = iter([_page([_node("ha-a", latestRelease=latest)]), {"errors": [{"message": "timeout"}]}])
 
     async def answer(method, url, data):
         return AiohttpClientMockResponse(method, url, json=next(answers))
@@ -194,6 +195,18 @@ async def test_owned_errors(hass, aioclient_mock: AiohttpClientMocker):
     aioclient_mock.clear_requests()
     aioclient_mock.post(GRAPHQL_URL, status=502)
     assert (await owned.async_owned(hass, refresh=True)).error == "http_502"
+    assert aioclient_mock.call_count == 2  # asked again once
+
+
+async def test_owned_server_error_asked_again(hass, github, aioclient_mock: AiohttpClientMocker):
+    answers = iter([AiohttpClientMockResponse("post", GRAPHQL_URL, status=502), None])
+
+    async def answer(method, url, data):
+        return next(answers) or AiohttpClientMockResponse(method, url, json=_page([_node("ha-a")]))
+
+    aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
+    result = await owned.async_owned(hass)
+    assert result.error is None and [r["name"] for r in result.repositories] == ["juju35/ha-a"]
 
 
 async def test_repo_items_one_repository_cached(hass, github, aioclient_mock: AiohttpClientMocker):

@@ -54,7 +54,6 @@ query($endCursor: String) {
         merged: pullRequests(states: MERGED) { totalCount }
         discussions { totalCount }
         latestRelease { name tagName url releaseAssets(first: 100) { nodes { downloadCount } } }
-        releases { totalCount }
         refs(refPrefix: "refs/tags/", first: 1, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes { name } }
         defaultBranchRef { target { ... on Commit { oid messageHeadline url } } }
         lastPull: pullRequests(LATEST) { nodes { title number url } }
@@ -84,7 +83,7 @@ query($owner: String!, $name: String!, $after: String) {
 }
 """
 MAX_RELEASE_PAGES = 40  # 2,000 releases per repository
-PARALLEL_COUNTS = 8  # repositories counted at once
+PARALLEL_COUNTS = 4  # repositories counted at once
 
 
 @dataclass
@@ -199,7 +198,7 @@ def repository(node: dict[str, Any]) -> dict[str, Any]:
         "stats": stats,
         "latest": {k: v for k, v in latest.items() if v},
     }
-    if _total(node, "releases"):
+    if release:  # a repository with releases has a latest one (the list's query stays as light as before)
         out[_COUNT] = True
     return out
 
