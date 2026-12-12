@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.25.5 - 2026-12-12
+
+### Fixes
+- My repositories → Downloads now shows the real total of every release of every repository. 2.25.4 asked for the releases inside the paged list of repositories, a query too heavy for GitHub once releases ship one file per language: most repositories came back without them and the total fell to a few dozen. The releases are now counted with one light query per repository after the list (a few at a time); a repository whose count fails shows its latest release's downloads instead.
+
 ## 2.25.4 - 2026-12-10
 
 ### Fixes

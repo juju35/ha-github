@@ -12,6 +12,7 @@ higher than at the previous fetch, or another latest release tag. The first fetc
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import quote
@@ -32,16 +33,12 @@ from .const import (
 )
 
 CACHE = "owned"
-_MORE = "_releases_after"  # cursor of the releases still to count, dropped once they are
+_COUNT = "_count_releases"  # set on a fresh fetch: the downloads of every release are still to count
 
 _LATEST = "first: 1, orderBy: {field: CREATED_AT, direction: DESC}"
-# Every release counts towards a repository's total downloads (a release usually ships one or two assets)
-_RELEASES = "first: 100, orderBy: {field: CREATED_AT, direction: DESC}"
-_ASSETS = "releaseAssets(first: 20) { nodes { downloadCount } }"
 
 QUERY = (
-    (
-        """
+    """
 query($endCursor: String) {
   viewer {
     login
@@ -56,7 +53,7 @@ query($endCursor: String) {
         merged: pullRequests(states: MERGED) { totalCount }
         discussions { totalCount }
         latestRelease { name tagName url releaseAssets(first: 100) { nodes { downloadCount } } }
-        releases(RELEASES) { pageInfo { hasNextPage endCursor } nodes { ASSETS } }
+        releases { totalCount }
         refs(refPrefix: "refs/tags/", first: 1, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes { name } }
         defaultBranchRef { target { ... on Commit { oid messageHeadline url } } }
         lastPull: pullRequests(LATEST) { nodes { title number url } }
@@ -67,27 +64,22 @@ query($endCursor: String) {
   }
 }
 """
-    )
-    .replace("LATEST", _LATEST)
-    .replace("RELEASES", _RELEASES)
-    .replace("ASSETS", _ASSETS)
-)
+).replace("LATEST", _LATEST)
 
-# The releases after the first 100 of a repository, page by page (only for repositories with more)
-MORE_RELEASES = (
-    (
-        """
+# Every release of one repository with the downloads of its assets, page by page: asked apart from QUERY, whose
+# pages of 50 repositories would be too heavy for GitHub with them (a release may ship one file per language)
+RELEASES = """
 query($owner: String!, $name: String!, $after: String) {
   repository(owner: $owner, name: $name) {
-    releases(RELEASES, after: $after) { pageInfo { hasNextPage endCursor } nodes { ASSETS } }
+    releases(first: 50, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes { releaseAssets(first: 100) { nodes { downloadCount } } }
+    }
   }
 }
 """
-    )
-    .replace("RELEASES", _RELEASES)
-    .replace("ASSETS", _ASSETS)
-)
-MAX_RELEASE_PAGES = 20  # 2,100 releases per repository
+MAX_RELEASE_PAGES = 40  # 2,000 releases per repository
+PARALLEL_COUNTS = 8  # repositories counted at once
 
 
 @dataclass
@@ -126,11 +118,6 @@ def _releases_downloads(releases: dict[str, Any] | None) -> int:
     return sum(_downloads(r) for r in (releases or {}).get("nodes") or [] if r)
 
 
-def _more_cursor(releases: dict[str, Any] | None) -> str | None:
-    info = (releases or {}).get("pageInfo") or {}
-    return info.get("endCursor") if info.get("hasNextPage") else None
-
-
 def _numbered(item: dict[str, Any] | None) -> dict[str, Any] | None:
     if not item:
         return None
@@ -152,10 +139,8 @@ def repository(node: dict[str, Any]) -> dict[str, Any]:
         "merged_pulls_count": _total(node, "merged"),
         "discussions_count": _total(node, "discussions"),
         "latest_release_downloads": _downloads(release) if release else None,
-        # Every release, not only the latest: a new release does not bring the count back to zero
-        "downloads_total": (
-            _releases_downloads(node.get("releases")) if (node.get("releases") or {}).get("nodes") else None
-        ),
+        # Every release, not only the latest (a new release does not bring it back to zero): counted after the list
+        "downloads_total": None,
     }
     latest: dict[str, dict[str, Any] | None] = {
         "latest_release": (
@@ -192,9 +177,8 @@ def repository(node: dict[str, Any]) -> dict[str, Any]:
         "stats": stats,
         "latest": {k: v for k, v in latest.items() if v},
     }
-    more = _more_cursor(node.get("releases"))
-    if more:
-        out[_MORE] = more
+    if _total(node, "releases"):
+        out[_COUNT] = True
     return out
 
 
@@ -228,35 +212,49 @@ def owned_interval(options: dict[str, Any]) -> int:
     return max(0, min(MAX_REFRESH_MINUTES, minutes))
 
 
-async def _count_more_releases(hass: HomeAssistant, repo: dict[str, Any]) -> None:
-    """Adds the downloads of the releases after the first 100 to ``repo``'s total (left as it is on an error)."""
-    after = repo.pop(_MORE, None)
-    token, error = _token(hass)
-    if not after or error or not token:
-        return
+async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict[str, Any]) -> None:
+    """Sets ``repo``'s total downloads over every release (left unknown on an error)."""
     owner, name = repo["name"].split("/", 1)
-    session = async_get_clientsession(hass)
-    extra = 0
+    total, after = 0, None
     try:
         for _ in range(MAX_RELEASE_PAGES):
             async with session.post(
                 GRAPHQL_URL,
-                json={"query": MORE_RELEASES, "variables": {"owner": owner, "name": name, "after": after}},
+                json={"query": RELEASES, "variables": {"owner": owner, "name": name, "after": after}},
                 headers=_headers(token),
                 timeout=aiohttp.ClientTimeout(total=60),
             ) as resp:
                 resp.raise_for_status()
                 body = await resp.json()
             releases = ((body.get("data") or {}).get("repository") or {}).get("releases")
-            if releases is None:
+            if releases is None or body.get("errors"):
                 return
-            extra += _releases_downloads(releases)
-            after = _more_cursor(releases)
-            if not after:
+            total += _releases_downloads(releases)
+            info = releases.get("pageInfo") or {}
+            if not info.get("hasNextPage"):
                 break
+            after = info.get("endCursor")
+        else:
+            return  # more releases than counted: no partial total
     except (aiohttp.ClientError, TimeoutError, ValueError, KeyError):
         return
-    repo["stats"]["downloads_total"] = (repo["stats"].get("downloads_total") or 0) + extra
+    repo["stats"]["downloads_total"] = total
+
+
+async def _count_all_releases(hass: HomeAssistant, repos: list[dict[str, Any]]) -> None:
+    """The total downloads of the repositories of a fresh fetch (each flagged once, so never counted twice)."""
+    pending = [r for r in repos if r.pop(_COUNT, False)]
+    token, error = _token(hass)
+    if not pending or error or not token:
+        return
+    session = async_get_clientsession(hass)
+    gate = asyncio.Semaphore(PARALLEL_COUNTS)
+
+    async def one(repo: dict[str, Any]) -> None:
+        async with gate:
+            await _count_releases(session, token, repo)
+
+    await asyncio.gather(*(one(r) for r in pending))
 
 
 async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:
@@ -267,10 +265,7 @@ async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:
     result = await async_cached_viewer(
         hass, CACHE, QUERY, refresh, _owned, lambda error: Owned(error=error), max(CACHE_SECONDS, minutes * 60 + 60)
     )
-    # A fresh fetch: the repositories with more than 100 releases count the others
-    for repo in result.repositories:
-        if _MORE in repo:
-            await _count_more_releases(hass, repo)
+    await _count_all_releases(hass, result.repositories)
     return result
 
 
