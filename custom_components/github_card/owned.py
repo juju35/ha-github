@@ -21,6 +21,7 @@ from urllib.parse import quote
 import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 
 from .branches import CACHE_SECONDS, GRAPHQL_URL, _headers, _token, async_cached_viewer
 from .const import (
@@ -34,6 +35,7 @@ from .const import (
 )
 
 CACHE = "owned"
+_STORE_KEY = "downloads_store"  # hass.data: the store of the highest totals and its data
 _COUNT = "_count_releases"  # set on a fresh fetch: the downloads of every release are still to count
 
 _LATEST = "first: 1, orderBy: {field: CREATED_AT, direction: DESC}"
@@ -265,20 +267,51 @@ async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict
     repo["stats"]["downloads_total"] = total
 
 
+async def _downloads_store(hass: HomeAssistant) -> tuple[Store, dict[str, int]]:
+    """The highest total downloads seen for each repository, kept across restarts (loaded once)."""
+    data = hass.data.setdefault(DOMAIN, {})
+    if _STORE_KEY not in data:
+        store: Store = Store(hass, 1, f"{DOMAIN}.downloads")
+        saved = await store.async_load()
+        data[_STORE_KEY] = (store, saved if isinstance(saved, dict) else {})
+    return data[_STORE_KEY]
+
+
+async def _keep_highest(hass: HomeAssistant, repos: list[dict[str, Any]]) -> None:
+    """A repository's total never goes down: the highest seen is kept (a release deleted, or a count that failed
+    — then the last total known is shown rather than nothing)."""
+    store, seen = await _downloads_store(hass)
+    changed = False
+    for repo in repos:
+        name, stats = repo["name"], repo["stats"]
+        before = seen.get(name)
+        known = [v for v in (stats.get("downloads_total"), before) if isinstance(v, int)]
+        if not known:
+            continue
+        best = max(known)
+        stats["downloads_total"] = best
+        if best != before:
+            seen[name] = best
+            changed = True
+    if changed:
+        store.async_delay_save(lambda: seen, 10)
+
+
 async def _count_all_releases(hass: HomeAssistant, repos: list[dict[str, Any]]) -> None:
     """The total downloads of the repositories of a fresh fetch (each flagged once, so never counted twice)."""
     pending = [r for r in repos if r.pop(_COUNT, False)]
     token, error = _token(hass)
-    if not pending or error or not token:
-        return
-    session = async_get_clientsession(hass)
-    gate = asyncio.Semaphore(PARALLEL_COUNTS)
+    if pending and not error and token:
+        session = async_get_clientsession(hass)
+        gate = asyncio.Semaphore(PARALLEL_COUNTS)
 
-    async def one(repo: dict[str, Any]) -> None:
-        async with gate:
-            await _count_releases(session, token, repo)
+        async def one(repo: dict[str, Any]) -> None:
+            async with gate:
+                await _count_releases(session, token, repo)
 
-    await asyncio.gather(*(one(r) for r in pending))
+        await asyncio.gather(*(one(r) for r in pending))
+    if pending:
+        await _keep_highest(hass, repos)
 
 
 async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:

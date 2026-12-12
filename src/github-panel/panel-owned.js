@@ -81,8 +81,9 @@ class GitHubPanelOwned {
   /** A counter of one of my repositories, or its latest release's name (for the row). */
   _ownedValue(r, key) {
     if (key === "latest_release") return r.latest?.latest_release?.state ?? null;
-    // The row's downloads: every release (the latest release's alone in the details)
-    if (key === "latest_release_downloads") return r.stats?.downloads_total ?? r.stats?.[key] ?? null;
+    // The row's downloads: every release, counted like the Marketplace and never going down (the latest release's
+    // alone in the details) — not mixed with the latest release's count, which would make the total jump
+    if (key === "latest_release_downloads") return r.stats?.downloads_total ?? null;
     return r.stats?.[key] ?? null;
   }
 

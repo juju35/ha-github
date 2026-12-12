@@ -159,6 +159,36 @@ async def test_downloads_total_every_release_of_every_repository(hass, github, a
     assert aioclient_mock.call_count == 3
 
 
+async def test_downloads_total_never_goes_down(hass, github, aioclient_mock: AiohttpClientMocker, hass_storage):
+    latest = {"name": "v1", "tagName": "v1", "url": "u", "releaseAssets": {"nodes": []}}
+    answers = iter(
+        [
+            _page([_node("ha-a", latestRelease=latest)]),
+            {"data": {"repository": {"releases": _releases({"a.js": 50})}}},
+            # Next fetch: a release deleted (lower), then a count that fails
+            _page([_node("ha-a", latestRelease=latest)]),
+            {"data": {"repository": {"releases": _releases({"a.js": 20})}}},
+            _page([_node("ha-a", latestRelease=latest)]),
+            {"errors": [{"message": "timeout"}]},
+            _page([_node("ha-a", latestRelease=latest)]),
+            {"data": {"repository": {"releases": _releases({"a.js": 60})}}},
+        ]
+    )
+
+    async def answer(method, url, data):
+        return AiohttpClientMockResponse(method, url, json=next(answers))
+
+    aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
+    totals = [
+        (await owned.async_owned(hass, refresh=True)).repositories[0]["stats"]["downloads_total"] for _ in range(4)
+    ]
+    assert totals == [50, 50, 50, 60]
+    # The highest, saved for the next restarts
+    await hass.async_block_till_done()
+    _store, seen = await owned._downloads_store(hass)
+    assert seen == {"juju35/ha-a": 60}
+
+
 async def test_downloads_total_unknown_on_error(hass, github, aioclient_mock: AiohttpClientMocker):
     latest = {"name": "v1", "tagName": "v1", "url": "u", "releaseAssets": {"nodes": []}}
     answers = iter([_page([_node("ha-a", latestRelease=latest)]), {"errors": [{"message": "timeout"}]}])
