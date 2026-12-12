@@ -1,9 +1,21 @@
 # Changelog
 
-## 2.25.6 - 2026-12-12
+## 2.25.8 - 2026-12-12
 
 ### Fixes
 - **Buttons follow the ha-* charter**: no filled button. The panel's buttons (Save, Create, Follow, Refresh, Copy links, Cancel, Unfollow) are an outline on a see-through face, 36 px high as before: the main action of a block shows by its accent outline, icon and text, Unfollow by red ones, the others are neutral. The filter chips and the segmented choices (refresh interval, sort, visibility…) are outlined too, the chosen one ringed in the accent instead of filled; the repository rows take the 10 px tile radius; the card's empty-state action is an accent outline, radius 18 px.
+
+## 2.25.7 - 2026-12-12
+
+### Fixes
+- My repositories no longer fails with `http_502`: the query of the list of repositories is back to the one of 2.25.3 (the release count it had gained since made GitHub give up on it); the downloads of every release are still counted after the list, one repository at a time (4 at once).
+- A GitHub server error (502, 504…) on a page of repositories is asked again once before it is shown.
+
+## 2.25.6 - 2026-12-12
+
+### Fixes
+- My repositories no longer fails with "ClientResponseError": 2.25.5 read every repository's `hacs.json` inside the paged list of repositories, which GitHub could not answer in time. It is now read with each repository's release count, after the list.
+- A GitHub server error (502, 504…) is now shown with its status (`http_502`) instead of a bare "ClientResponseError".
 
 ## 2.25.5 - 2026-12-12
 
