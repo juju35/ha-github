@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import quote
@@ -35,6 +37,8 @@ from .const import (
 )
 
 CACHE = "owned"
+_LOGGER = logging.getLogger(__name__)
+
 _STORE_KEY = "downloads_store"  # hass.data: the store of the highest totals and its data
 _COUNT = "_count_releases"  # set on a fresh fetch: the downloads of every release are still to count
 
@@ -85,7 +89,9 @@ query($owner: String!, $name: String!, $after: String) {
 }
 """
 MAX_RELEASE_PAGES = 40  # 2,000 releases per repository
-PARALLEL_COUNTS = 4  # repositories counted at once
+PARALLEL_COUNTS = 2  # repositories counted at once (GitHub limits bursts)
+COUNT_TRIES = 3  # a page turned down is asked again twice
+COUNT_RETRY_SECONDS = 5  # pause before asking again, longer each time
 
 
 @dataclass
@@ -235,36 +241,57 @@ def owned_interval(options: dict[str, Any]) -> int:
     return max(0, min(MAX_REFRESH_MINUTES, minutes))
 
 
-async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict[str, Any]) -> None:
-    """Sets ``repo``'s total downloads over every release (left unknown on an error)."""
-    owner, name = repo["name"].split("/", 1)
-    total, after, filename = 0, None, ""
-    try:
-        for _ in range(MAX_RELEASE_PAGES):
+async def _releases_page(
+    session: aiohttp.ClientSession, token: str, owner: str, name: str, after: str | None
+) -> tuple[dict[str, Any] | None, str | None]:
+    """One page of a repository's releases, asked again after a pause when GitHub turns it down for a moment
+    (rate limit, server error, query error): (repository, None), or (None, why) once it still fails."""
+    why = None
+    for attempt in range(COUNT_TRIES):
+        if attempt:
+            await asyncio.sleep(COUNT_RETRY_SECONDS * attempt)
+        try:
             async with session.post(
                 GRAPHQL_URL,
                 json={"query": RELEASES, "variables": {"owner": owner, "name": name, "after": after}},
                 headers=_headers(token),
                 timeout=aiohttp.ClientTimeout(total=60),
             ) as resp:
-                resp.raise_for_status()
+                if resp.status != 200:
+                    why = f"http_{resp.status}"
+                    continue
                 body = await resp.json()
-            repository = (body.get("data") or {}).get("repository") or {}
-            releases = repository.get("releases")
-            if releases is None or body.get("errors"):
-                return
-            if after is None:  # hacs.json, read with the first page
-                filename = _marketplace_file(repository)
-            total += _releases_downloads(releases, filename)
-            info = releases.get("pageInfo") or {}
-            if not info.get("hasNextPage"):
-                break
-            after = info.get("endCursor")
-        else:
-            return  # more releases than counted: no partial total
-    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError):
-        return
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            why = type(err).__name__
+            continue
+        repository = (body.get("data") or {}).get("repository") or {}
+        if body.get("errors") or repository.get("releases") is None:
+            why = str(((body.get("errors") or [{}])[0] or {}).get("type") or "no_data")
+            continue
+        return repository, None
+    return None, why
+
+
+async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict[str, Any]) -> str | None:
+    """Sets ``repo``'s total downloads over every release; on a failure leaves it unknown and says why."""
+    owner, name = repo["name"].split("/", 1)
+    total, after, filename = 0, None, ""
+    for _ in range(MAX_RELEASE_PAGES):
+        repository, why = await _releases_page(session, token, owner, name, after)
+        if repository is None:
+            return why
+        releases = repository["releases"]
+        if after is None:  # hacs.json, read with the first page
+            filename = _marketplace_file(repository)
+        total += _releases_downloads(releases, filename)
+        info = releases.get("pageInfo") or {}
+        if not info.get("hasNextPage"):
+            break
+        after = info.get("endCursor")
+    else:
+        return "too_many_releases"  # more releases than counted: no partial total
     repo["stats"]["downloads_total"] = total
+    return None
 
 
 async def _downloads_store(hass: HomeAssistant) -> tuple[Store, dict[str, int]]:
@@ -305,11 +332,18 @@ async def _count_all_releases(hass: HomeAssistant, repos: list[dict[str, Any]]) 
         session = async_get_clientsession(hass)
         gate = asyncio.Semaphore(PARALLEL_COUNTS)
 
-        async def one(repo: dict[str, Any]) -> None:
+        async def one(repo: dict[str, Any]) -> str | None:
             async with gate:
-                await _count_releases(session, token, repo)
+                return await _count_releases(session, token, repo)
 
-        await asyncio.gather(*(one(r) for r in pending))
+        failed = [why for why in await asyncio.gather(*(one(r) for r in pending)) if why]
+        if failed:
+            _LOGGER.warning(
+                "Downloads of %d of %d repositories not counted this time (their last total is kept): %s",
+                len(failed),
+                len(pending),
+                ", ".join(f"{why} ×{n}" for why, n in Counter(failed).most_common()),
+            )
     if pending:
         await _keep_highest(hass, repos)
 
