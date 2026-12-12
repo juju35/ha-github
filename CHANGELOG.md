@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.26.0 - 2026-12-12
+
+### Features
+- New **My issues** tab, next to My repositories: every open issue of all your repositories (followed or not), newest first, with **Copy the links** and **Refresh**; its badge gives their number.
+- My repositories → **To handle** now lists the open pull requests of others only (the issues moved to My issues), and the tab's badge counts those pull requests.
+
 ## 2.25.7 - 2026-12-12
 
 ### Fixes

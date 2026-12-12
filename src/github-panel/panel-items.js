@@ -10,22 +10,25 @@ class GitHubPanelItems {
 
   /** Open issues or pull requests across the followed repositories, for the tab badge; null for other tabs or before loading. */
   _tabCount(tab) {
-    // My repositories: its open issues and pull requests (To handle's counts, all your repositories)
-    if (tab === "owned") {
+    // My repositories: the open pull requests of others (its To handle); My issues: the open issues — of all my
+    // repositories, To handle's counts
+    if (tab === "owned" || tab === "myissues") {
       const t = this._ownedTodo;
       if (!t || t.busy || t.error) return null;
-      return Object.values(t.totals || {}).reduce((n, c) => n + (c.issues || 0) + (c.pulls || 0), 0);
+      const key = tab === "owned" ? "pulls" : "issues";
+      return Object.values(t.totals || {}).reduce((n, c) => n + (c[key] || 0), 0);
     }
     if (tab !== "issues" && tab !== "pulls") return null;
     if (!this._items || this._items.error) return null;
     return Object.values(this._items.totals || {}).reduce((n, t) => n + (t[tab] || 0), 0);
   }
 
-  /** Refresh the open-count badge on the My repositories, Issues and Pull requests tabs, after their items load. */
+  /** Refresh the open-count badge on the My repositories, My issues, Issues and Pull requests tabs, after their items
+   * load. */
   _updateTabBadges() {
     const root = this.shadowRoot;
     if (!root) return;
-    for (const tab of ["owned", "issues", "pulls"]) {
+    for (const tab of ["owned", "myissues", "issues", "pulls"]) {
       const button = root.getElementById?.(`tabbtn-${tab}`);
       if (!button) continue;
       const count = this._tabCount(tab);

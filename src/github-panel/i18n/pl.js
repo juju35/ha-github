@@ -43,4 +43,5 @@ export default [
   "Ukryj zarchiwizowane repozytoria", "Zarchiwizowane repozytoria nie pojawiają się w Moje repozytoria ani w sumach.",
   "Nic do zrobienia w Twoich repozytoriach",
   "Nie obserwujesz jeszcze repozytorium innego konta: wybierz sugestię lub dodaj je poniżej.",
+  "Moje zgłoszenia", "Brak otwartych zgłoszeń w Twoich repozytoriach.",
 ];

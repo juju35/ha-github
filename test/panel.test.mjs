@@ -471,7 +471,7 @@ test("New repository: the tab only once gh is signed in; an address to it waits 
   assert.ok(!p._tabShown("create"));
   p._hass.callWS = async () => ({ installed: true, authenticated: true, login: "juju35", error: null });
   await p._loadGh();
-  assert.deepEqual([...p._tabs()], ["repos", "owned", "issues", "pulls", "mine", "branches", "create", "settings"]);
+  assert.deepEqual([...p._tabs()], ["repos", "owned", "myissues", "issues", "pulls", "mine", "branches", "create", "settings"]);
   // An older integration without the command: no tab
   p._hass.callWS = async () => {
     throw new Error("unknown_command");
@@ -825,7 +825,7 @@ test("My repositories: the archived ones hidden when Settings say so", () => {
   assert.match(p._ownedSettingsHtml((key) => `<i data-key="${key}"></i>`), /data-key="owned_hide_archived"/);
 });
 
-test("My repositories: To handle lists the latest open items of all my repositories, their links copied", async () => {
+test("My repositories: To handle lists the latest open pull requests of others, their links copied; My issues the issues", async () => {
   const calls = [];
   const p = panel(calls);
   const item = (number, updated, kind) => ({ repo: "juju35/a", number, title: `T${number}`, url: `https://github.com/juju35/a/${kind}/${number}`, updated });
@@ -841,19 +841,25 @@ test("My repositories: To handle lists the latest open items of all my repositor
   await p._loadOwnedTodo(true);
   assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { type: "github_card/owned_todo", refresh: true });
   const html = p._ownedHandleHtml();
-  // Newest first, pull requests and issues together, the count and the copy button
-  assert.ok(html.indexOf("T3") < html.indexOf("T2") && html.indexOf("T2") < html.indexOf("T1"));
-  assert.match(html, /À traiter · 3/);
+  // The pull requests only (the issues are in My issues), the count and the copy button
+  assert.match(html, /T2/);
+  assert.doesNotMatch(html, /T1|T3/);
+  assert.match(html, /À traiter · 1/);
   assert.match(html, /data-action="copy-owned-handle"/);
   clipboard.length = 0;
-  await p._copyLinks(p._handleItems(p._ownedTodo, 10).map(([i]) => i), null);
-  assert.equal(clipboard.at(-1), "https://github.com/juju35/a/issues/3\nhttps://github.com/juju35/a/pull/2\nhttps://github.com/juju35/a/issues/1");
+  await p._copyLinks(p._handleItems(p._ownedPulls(), 10).map(([i]) => i), null);
+  assert.equal(clipboard.at(-1), "https://github.com/juju35/a/pull/2");
+  // My issues: every issue, newest first
+  assert.deepEqual([...p._myIssues().map((i) => i.number)], [3, 1]);
+  await p._copyLinks(p._myIssues(), null);
+  assert.equal(clipboard.at(-1), "https://github.com/juju35/a/issues/3\nhttps://github.com/juju35/a/issues/1");
   // Nothing open: the note, no copy button
   p._ownedTodo = { issues: [], pulls: [], fetched_at: 1 };
   assert.doesNotMatch(p._ownedHandleHtml(), /copy-owned-handle/);
+  assert.equal(p._myIssues().length, 0);
 });
 
-test("My repositories: To handle shows every open issue and at most 10 pull requests", () => {
+test("My repositories: To handle shows at most 10 pull requests; My issues every open issue", () => {
   const p = panel();
   const item = (number, kind) => ({ repo: "juju35/a", number, title: `${kind}${number}`, url: `u${number}`, updated: `2026-12-01T00:${String(number).padStart(2, "0")}:00Z` });
   const issues = Array.from({ length: 25 }, (_, i) => item(i + 1, "I"));
@@ -862,7 +868,8 @@ test("My repositories: To handle shows every open issue and at most 10 pull requ
   const shown = p._handleItems(p._ownedTodo, 10, true);
   assert.equal(shown.filter(([, k]) => k === "issues").length, 25);
   assert.equal(shown.filter(([, k]) => k === "pulls").length, 10);
-  assert.match(p._ownedHandleHtml(), /À traiter · 35/);
+  assert.match(p._ownedHandleHtml(), /À traiter · 10/);
+  assert.equal(p._myIssues().length, 25);
   // Elsewhere (followed repositories): still at most the limit, all kinds together
   assert.equal(p._handleItems(p._ownedTodo, 6).length, 6);
 });
@@ -904,13 +911,16 @@ test("My repositories: the search hides the rows in place", () => {
   assert.equal(empty.hidden, false);
 });
 
-test("My repositories: its tab shows the count of open issues and pull requests of all my repositories", () => {
+test("My repositories and My issues: their tabs show the open pull requests and the open issues of all my repositories", () => {
   const p = panel();
   assert.equal(p._tabCount("owned"), null);
+  assert.equal(p._tabCount("myissues"), null);
   p._ownedTodo = { issues: [], pulls: [], totals: { juju35: { issues: 42, pulls: 7 } }, fetched_at: 1 };
-  assert.equal(p._tabCount("owned"), 49);
+  assert.equal(p._tabCount("owned"), 7);
+  assert.equal(p._tabCount("myissues"), 42);
   p._ownedTodo = { error: "http_401" };
   assert.equal(p._tabCount("owned"), null);
+  assert.equal(p._tabCount("myissues"), null);
 });
 
 test("Repositories: To handle and the empty list are about other accounts only", () => {

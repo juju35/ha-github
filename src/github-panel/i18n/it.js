@@ -43,4 +43,5 @@ export default [
   "Nascondi i repository archiviati", "I repository archiviati non compaiono più in I miei repository né nei suoi totali.",
   "Niente da gestire nei tuoi repository",
   "Nessun repository di un altro account seguito: scegli un suggerimento o aggiungine uno qui sotto.",
+  "Le mie issue", "Nessuna issue aperta nei tuoi repository.",
 ];

@@ -12,6 +12,7 @@ import "./panel-repos.js";
 import "./panel-owned.js";
 import "./panel-items.js";
 import "./panel-mine.js";
+import "./panel-myissues.js";
 import "./panel-branches.js";
 import "./panel-create.js";
 import "./panel-settings.js";

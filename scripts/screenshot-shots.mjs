@@ -6,6 +6,7 @@ const pairs = [
   { light: "card-empty", dark: "card-empty-dark", type: "github-card", width: 460, config: {}, accountOnly: true },
   { light: "panel-repos", dark: "panel-repos-dark", width: 820, panel: "repos", expand: "home-assistant/core", select: ["esphome/esphome", "music-assistant/server"] },
   { light: "panel-owned", dark: "panel-owned-dark", width: 820, panel: "owned", ownedOpen: "juju35/ha-parcel" },
+  { light: "panel-myissues", dark: "panel-myissues-dark", width: 820, panel: "myissues" },
   { light: "panel-issues", dark: "panel-issues-dark", width: 820, panel: "issues" },
   { light: "panel-pulls", dark: "panel-pulls-dark", width: 820, panel: "pulls" },
   { light: "panel-mine", dark: "panel-mine-dark", width: 820, panel: "mine" },

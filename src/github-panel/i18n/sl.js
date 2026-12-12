@@ -43,4 +43,5 @@ export default [
   "Skrij arhivirane repozitorije", "Arhivirani repozitoriji se ne prikazujejo v Moji repozitoriji niti v seštevkih.",
   "V vaših repozitorijih ni ničesar za obravnavo",
   "Še ne spremljate nobenega repozitorija drugega računa: izberite predlog ali ga dodajte spodaj.",
+  "Moje težave", "V vaših repozitorijih ni odprtih težav.",
 ];
