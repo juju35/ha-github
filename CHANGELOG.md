@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.25.6 - 2026-12-12
+
+### Fixes
+- **Buttons follow the ha-* charter**: no filled button. The panel's buttons (Save, Create, Follow, Refresh, Copy links, Cancel, Unfollow) are an outline on a see-through face, 36 px high as before: the main action of a block shows by its accent outline, icon and text, Unfollow by red ones, the others are neutral. The filter chips and the segmented choices (refresh interval, sort, visibility…) are outlined too, the chosen one ringed in the accent instead of filled; the repository rows take the 10 px tile radius; the card's empty-state action is an accent outline, radius 18 px.
+
 ## 2.25.5 - 2026-12-12
 
 ### Fixes

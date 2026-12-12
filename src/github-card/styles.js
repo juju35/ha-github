@@ -62,11 +62,14 @@ export const BASE_STYLE = `
   .empty > .icon { color: var(--gh-accent); margin-top: 1px; }
   .empty .t { font-size: 14px; font-weight: 500; }
   .empty .h { font-size: 12px; color: var(--secondary-text-color); margin-top: 2px; }
-  .empty .action { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 12px;
-                   border-radius: 16px; font-size: 12px; font-weight: 500; color: var(--gh-accent);
-                   border: 1px solid color-mix(in srgb, var(--gh-accent) 50%, transparent); }
+  /* The main action of the empty card: an accent outline on a see-through face (ha-* charter). */
+  .empty .action { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 12px;
+                   border-radius: 18px; font-size: 13px; font-weight: 500; background: transparent;
+                   color: color-mix(in srgb, var(--gh-accent) 40%, var(--primary-text-color, #212121));
+                   border: 1px solid color-mix(in srgb, var(--gh-accent) 60%, transparent); }
+  .empty .action .icon { color: var(--gh-accent); }
   .empty .action .icon { width: 14px; height: 14px; }
-  .empty .action:hover { background: color-mix(in srgb, var(--gh-accent) 12%, transparent); }
+  .empty .action:hover { background: color-mix(in srgb, var(--gh-accent) 8%, transparent); }
   .empty .action:focus-visible { outline: 2px solid var(--gh-focus); outline-offset: 1px; }
 `;
 
