@@ -141,8 +141,8 @@ async def async_viewer_pages(hass: HomeAssistant, token: str, query: str) -> tup
                 headers=_headers(token),
                 timeout=aiohttp.ClientTimeout(total=60),
             ) as resp:
-                if resp.status in (401, 403):
-                    return [], f"http_{resp.status}"
+                if resp.status in (401, 403) or resp.status >= 500:
+                    return [], f"http_{resp.status}"  # 502 / 504: GitHub gave up on the query
                 resp.raise_for_status()
                 body = await resp.json()
             data = body.get("data") or {}
