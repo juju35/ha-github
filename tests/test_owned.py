@@ -94,44 +94,83 @@ def test_repository_counters_and_latest_activity():
     assert owned.repository(_node("ha-b"))["stats"]["latest_release_downloads"] is None
 
 
-def _releases(*counts, cursor=None):
+def _releases(*assets, cursor=None):
+    """A page of releases, each given by its assets: {name: downloads}."""
     return {
         "pageInfo": {"hasNextPage": cursor is not None, "endCursor": cursor},
-        "nodes": [{"releaseAssets": {"nodes": [{"downloadCount": c}]}} for c in counts],
+        "nodes": [
+            {"releaseAssets": {"nodes": [{"name": n, "downloadCount": c} for n, c in files.items()]}}
+            for files in assets
+        ],
     }
 
 
-def test_downloads_total_counts_every_release():
+def test_downloads_total_counted_after_the_list():
     latest = {"name": "v2", "tagName": "v2", "url": "u", "releaseAssets": {"nodes": [{"downloadCount": 3}]}}
-    repo = owned.repository(_node("ha-a", latestRelease=latest, releases=_releases(3, 100, 40)))
-    # A new release does not bring the total back to zero
+    repo = owned.repository(_node("ha-a", latestRelease=latest, releases={"totalCount": 4}))
     assert repo["stats"]["latest_release_downloads"] == 3
-    assert repo["stats"]["downloads_total"] == 143
-    assert "_releases_after" not in repo
-    assert owned.repository(_node("ha-b", releases=_releases()))["stats"]["downloads_total"] is None
+    assert repo["stats"]["downloads_total"] is None and repo["_count_releases"] == ""
+    hacs = {"text": '{"name": "A", "filename": "a-card.js"}'}
+    assert owned.repository(_node("ha-a", releases={"totalCount": 4}, hacs=hacs))["_count_releases"] == "a-card.js"
+    assert owned.repository(_node("ha-a", releases={"totalCount": 4}, hacs={"text": "{"}))["_count_releases"] == ""
+    # No release: nothing to count
+    assert "_count_releases" not in owned.repository(_node("ha-b", releases={"totalCount": 0}))
 
 
-async def test_downloads_total_beyond_100_releases(hass, github, aioclient_mock: AiohttpClientMocker):
+async def test_downloads_total_every_release_of_every_repository(hass, github, aioclient_mock: AiohttpClientMocker):
     latest = {"name": "v9", "tagName": "v9", "url": "u", "releaseAssets": {"nodes": [{"downloadCount": 1}]}}
-    pages = iter(
+    answers = iter(
         [
-            _page([_node("ha-a", latestRelease=latest, releases=_releases(1, 9, cursor="c1"))]),
-            {"data": {"repository": {"releases": _releases(20, cursor="c2")}}},
-            {"data": {"repository": {"releases": _releases(70)}}},
+            _page(
+                [
+                    _node(
+                        "ha-a",
+                        latestRelease=latest,
+                        releases={"totalCount": 3},
+                        hacs={"text": '{"filename": "a-card.js"}'},
+                    ),
+                    _node("ha-b", releases={"totalCount": 0}),
+                ]
+            ),
+            # ha-a: two pages of releases; only the file the Marketplace installs counts (not the language files),
+            # the first asset of an older release without it
+            {
+                "data": {
+                    "repository": {
+                        "releases": _releases(
+                            {"a-card.i18n.fr.js": 20, "a-card.js": 21, "a-card.i18n.de.js": 20},
+                            {"old-card.js": 9, "old-card.i18n.fr.js": 9},
+                            cursor="c1",
+                        )
+                    }
+                }
+            },
+            {"data": {"repository": {"releases": _releases({"a-card.js": 70})}}},
         ]
     )
 
     async def answer(method, url, data):
-        return AiohttpClientMockResponse(method, url, json=next(pages))
+        return AiohttpClientMockResponse(method, url, json=next(answers))
 
     aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
     result = await owned.async_owned(hass)
-    repo = result.repositories[0]
-    assert repo["stats"]["downloads_total"] == 100 and "_releases_after" not in repo
+    a, b = result.repositories
+    assert a["stats"]["downloads_total"] == 100 and "_count_releases" not in a
+    assert b["stats"]["downloads_total"] is None
     assert aioclient_mock.call_count == 3
-    # From the cache: nothing counted twice
+    # From the cache: nothing counted again
     assert (await owned.async_owned(hass)).repositories[0]["stats"]["downloads_total"] == 100
     assert aioclient_mock.call_count == 3
+
+
+async def test_downloads_total_unknown_on_error(hass, github, aioclient_mock: AiohttpClientMocker):
+    answers = iter([_page([_node("ha-a", releases={"totalCount": 2})]), {"errors": [{"message": "timeout"}]}])
+
+    async def answer(method, url, data):
+        return AiohttpClientMockResponse(method, url, json=next(answers))
+
+    aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
+    assert (await owned.async_owned(hass)).repositories[0]["stats"]["downloads_total"] is None
 
 
 def test_parse_by_name_any_case():
