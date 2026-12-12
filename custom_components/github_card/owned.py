@@ -34,8 +34,7 @@ from .const import (
 )
 
 CACHE = "owned"
-_COUNT = "_count_releases"  # set on a fresh fetch: the downloads of every release are still to count (its value:
-# the file the Marketplace installs, or "" for the first asset)
+_COUNT = "_count_releases"  # set on a fresh fetch: the downloads of every release are still to count
 
 _LATEST = "first: 1, orderBy: {field: CREATED_AT, direction: DESC}"
 
@@ -56,7 +55,6 @@ query($endCursor: String) {
         discussions { totalCount }
         latestRelease { name tagName url releaseAssets(first: 100) { nodes { downloadCount } } }
         releases { totalCount }
-        hacs: object(expression: "HEAD:hacs.json") { ... on Blob { text } }
         refs(refPrefix: "refs/tags/", first: 1, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes { name } }
         defaultBranchRef { target { ... on Commit { oid messageHeadline url } } }
         lastPull: pullRequests(LATEST) { nodes { title number url } }
@@ -77,6 +75,7 @@ query($endCursor: String) {
 RELEASES = """
 query($owner: String!, $name: String!, $after: String) {
   repository(owner: $owner, name: $name) {
+    hacs: object(expression: "HEAD:hacs.json") { ... on Blob { text } }
     releases(first: 50, after: $after) {
       pageInfo { hasNextPage endCursor }
       nodes { releaseAssets(first: 100) { nodes { name downloadCount } } }
@@ -201,7 +200,7 @@ def repository(node: dict[str, Any]) -> dict[str, Any]:
         "latest": {k: v for k, v in latest.items() if v},
     }
     if _total(node, "releases"):
-        out[_COUNT] = _marketplace_file(node)
+        out[_COUNT] = True
     return out
 
 
@@ -235,10 +234,10 @@ def owned_interval(options: dict[str, Any]) -> int:
     return max(0, min(MAX_REFRESH_MINUTES, minutes))
 
 
-async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict[str, Any], filename: str) -> None:
+async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict[str, Any]) -> None:
     """Sets ``repo``'s total downloads over every release (left unknown on an error)."""
     owner, name = repo["name"].split("/", 1)
-    total, after = 0, None
+    total, after, filename = 0, None, ""
     try:
         for _ in range(MAX_RELEASE_PAGES):
             async with session.post(
@@ -249,9 +248,12 @@ async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict
             ) as resp:
                 resp.raise_for_status()
                 body = await resp.json()
-            releases = ((body.get("data") or {}).get("repository") or {}).get("releases")
+            repository = (body.get("data") or {}).get("repository") or {}
+            releases = repository.get("releases")
             if releases is None or body.get("errors"):
                 return
+            if after is None:  # hacs.json, read with the first page
+                filename = _marketplace_file(repository)
             total += _releases_downloads(releases, filename)
             info = releases.get("pageInfo") or {}
             if not info.get("hasNextPage"):
@@ -266,18 +268,18 @@ async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict
 
 async def _count_all_releases(hass: HomeAssistant, repos: list[dict[str, Any]]) -> None:
     """The total downloads of the repositories of a fresh fetch (each flagged once, so never counted twice)."""
-    pending = [(r, r.pop(_COUNT)) for r in repos if _COUNT in r]
+    pending = [r for r in repos if r.pop(_COUNT, False)]
     token, error = _token(hass)
     if not pending or error or not token:
         return
     session = async_get_clientsession(hass)
     gate = asyncio.Semaphore(PARALLEL_COUNTS)
 
-    async def one(repo: dict[str, Any], filename: str) -> None:
+    async def one(repo: dict[str, Any]) -> None:
         async with gate:
-            await _count_releases(session, token, repo, filename)
+            await _count_releases(session, token, repo)
 
-    await asyncio.gather(*(one(r, f) for r, f in pending))
+    await asyncio.gather(*(one(r) for r in pending))
 
 
 async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:

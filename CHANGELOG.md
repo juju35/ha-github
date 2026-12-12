@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.25.6 - 2026-12-12
+
+### Fixes
+- My repositories no longer fails with "ClientResponseError": 2.25.5 read every repository's `hacs.json` inside the paged list of repositories, which GitHub could not answer in time. It is now read with each repository's release count, after the list.
+- A GitHub server error (502, 504…) is now shown with its status (`http_502`) instead of a bare "ClientResponseError".
+
 ## 2.25.5 - 2026-12-12
 
 ### Fixes
