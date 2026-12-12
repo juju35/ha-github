@@ -227,9 +227,9 @@ test("Repositories head: totals of the followed repositories (stars, open issues
   assert.match(html, /Ouvertes : 4/);
   p._overview.sensors = {};
   assert.equal(p._totalsHtml(), "");
-  // The former Activity address opens Repositories
+  // The former Activity address opens the first tab (My repositories)
   p.route = { path: "/activity" };
-  assert.equal(p._tab, "repos");
+  assert.equal(p._tab, "owned");
 });
 
 test("a failed load is tried again after 2 s, 5 s, 15 s then every 30 s, its error goes once it loads, and on reconnection", async () => {
@@ -471,7 +471,7 @@ test("New repository: the tab only once gh is signed in; an address to it waits 
   assert.ok(!p._tabShown("create"));
   p._hass.callWS = async () => ({ installed: true, authenticated: true, login: "juju35", error: null });
   await p._loadGh();
-  assert.deepEqual([...p._tabs()], ["repos", "owned", "myissues", "issues", "pulls", "mine", "branches", "create", "settings"]);
+  assert.deepEqual([...p._tabs()], ["owned", "myissues", "mine", "repos", "issues", "pulls", "branches", "create", "settings"]);
   // An older integration without the command: no tab
   p._hass.callWS = async () => {
     throw new Error("unknown_command");
@@ -740,7 +740,7 @@ test("Issues and Pull requests: hidden without followed repositories, an address
   await p._load();
   assert.ok(!p._tabs().includes("issues") && !p._tabs().includes("pulls"));
   assert.ok(!p._tabShown("pulls"));
-  assert.equal(p._tab, "repos");
+  assert.equal(p._tab, "owned");
   p._hass.callWS = async () => ({ configured: true, state: "loaded", followed: ["juju35/ha-iptv"], offered: [] });
   await p._load();
   assert.ok(p._tabs().includes("issues") && p._tabs().includes("pulls"));

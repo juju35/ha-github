@@ -1,4 +1,4 @@
-import { GITHUB_PANEL_OWNED_SORTS, GITHUB_PANEL_SORTS, GITHUB_PANEL_TABS } from "./core.js";
+import { GITHUB_PANEL_HOME, GITHUB_PANEL_OWNED_SORTS, GITHUB_PANEL_SORTS, GITHUB_PANEL_TABS } from "./core.js";
 import { GITHUB_PANEL_ICONS, GITHUB_PANEL_SCENE, GITHUB_PANEL_STRINGS, githubPanelEsc, githubPanelHideMode } from "./helpers.js";
 import { githubPanelFold } from "./fold.js";
 import { GITHUB_PANEL_STYLE } from "./panel-style.js";
@@ -49,7 +49,7 @@ export class GitHubPanel extends HTMLElement {
     };
     this.shadowRoot.addEventListener?.("click", moreInfo);
     this.shadowRoot.addEventListener?.("keydown", moreInfo);
-    this._tab = "repos";
+    this._tab = GITHUB_PANEL_HOME;
     this._overview = null;
     this._settings = null;
     this._draft = {};
@@ -91,10 +91,10 @@ export class GitHubPanel extends HTMLElement {
     }
   }
 
-  // /github-config/<tab> opens that tab (Home Assistant sets the route; the base address is Repositories)
+  // /github-config/<tab> opens that tab (Home Assistant sets the route; the base address is My repositories)
   set route(route) {
     const path = (route?.path || "").split("/").filter(Boolean)[0];
-    const tab = GITHUB_PANEL_TABS.includes(path) && this._tabShown(path) ? path : "repos";
+    const tab = GITHUB_PANEL_TABS.includes(path) && this._tabShown(path) ? path : GITHUB_PANEL_HOME;
     if (tab !== this._tab) this._showTab(tab);
   }
 
@@ -333,14 +333,14 @@ export class GitHubPanel extends HTMLElement {
     return Boolean(this._overview?.followed?.length);
   }
 
-  /** The row's tabs shown or hidden as `_tabs()` says; an open tab that is no longer offered goes back to Repositories. */
+  /** The row's tabs shown or hidden as `_tabs()` says; an open tab that is no longer offered goes back to the first tab (My repositories). */
   _syncTabs() {
     const shown = this._tabs();
     for (const tab of GITHUB_PANEL_TABS) {
       const button = this.shadowRoot?.getElementById?.(`tabbtn-${tab}`);
       if (button) button.hidden = !shown.includes(tab);
     }
-    if (!this._tabShown(this._tab)) this._goTab("repos");
+    if (!this._tabShown(this._tab)) this._goTab(GITHUB_PANEL_HOME);
   }
 
   _goTab(tab, focus) {
@@ -348,7 +348,7 @@ export class GitHubPanel extends HTMLElement {
     this._showTab(tab, focus);
     const base = (this._panel?.url_path || "github-config").replace(/^\//, "");
     try {
-      history.replaceState(history.state, "", `/${base}${tab === "repos" ? "" : `/${tab}`}`);
+      history.replaceState(history.state, "", `/${base}${tab === GITHUB_PANEL_HOME ? "" : `/${tab}`}`);
     } catch (_err) {
       // no history (a test, a sandboxed page): the tab still shows
     }
