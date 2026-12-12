@@ -159,7 +159,8 @@ async def test_downloads_total_every_release_of_every_repository(hass, github, a
     assert aioclient_mock.call_count == 3
 
 
-async def test_downloads_total_never_goes_down(hass, github, aioclient_mock: AiohttpClientMocker, hass_storage):
+async def test_downloads_total_never_goes_down(hass, github, aioclient_mock: AiohttpClientMocker, monkeypatch):
+    monkeypatch.setattr(owned, "COUNT_RETRY_SECONDS", 0)
     latest = {"name": "v1", "tagName": "v1", "url": "u", "releaseAssets": {"nodes": []}}
     answers = iter(
         [
@@ -169,7 +170,7 @@ async def test_downloads_total_never_goes_down(hass, github, aioclient_mock: Aio
             _page([_node("ha-a", latestRelease=latest)]),
             {"data": {"repository": {"releases": _releases({"a.js": 20})}}},
             _page([_node("ha-a", latestRelease=latest)]),
-            {"errors": [{"message": "timeout"}]},
+            *[{"errors": [{"message": "timeout"}]}] * 3,
             _page([_node("ha-a", latestRelease=latest)]),
             {"data": {"repository": {"releases": _releases({"a.js": 60})}}},
         ]
@@ -189,15 +190,36 @@ async def test_downloads_total_never_goes_down(hass, github, aioclient_mock: Aio
     assert seen == {"juju35/ha-a": 60}
 
 
-async def test_downloads_total_unknown_on_error(hass, github, aioclient_mock: AiohttpClientMocker):
+async def test_downloads_count_asked_again(hass, github, aioclient_mock: AiohttpClientMocker, monkeypatch):
+    monkeypatch.setattr(owned, "COUNT_RETRY_SECONDS", 0)
     latest = {"name": "v1", "tagName": "v1", "url": "u", "releaseAssets": {"nodes": []}}
-    answers = iter([_page([_node("ha-a", latestRelease=latest)]), {"errors": [{"message": "timeout"}]}])
+    answers = iter(
+        [
+            _page([_node("ha-a", latestRelease=latest)]),
+            AiohttpClientMockResponse("post", GRAPHQL_URL, status=403),  # a rate limit for a moment
+            {"data": {"repository": {"releases": _releases({"a.js": 7})}}},
+        ]
+    )
+
+    async def answer(method, url, data):
+        a = next(answers)
+        return a if isinstance(a, AiohttpClientMockResponse) else AiohttpClientMockResponse(method, url, json=a)
+
+    aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
+    assert (await owned.async_owned(hass)).repositories[0]["stats"]["downloads_total"] == 7
+
+
+async def test_downloads_total_unknown_on_error(hass, github, aioclient_mock: AiohttpClientMocker, monkeypatch, caplog):
+    monkeypatch.setattr(owned, "COUNT_RETRY_SECONDS", 0)
+    latest = {"name": "v1", "tagName": "v1", "url": "u", "releaseAssets": {"nodes": []}}
+    answers = iter([_page([_node("ha-a", latestRelease=latest)]), *[{"errors": [{"type": "RATE_LIMITED"}]}] * 3])
 
     async def answer(method, url, data):
         return AiohttpClientMockResponse(method, url, json=next(answers))
 
     aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
     assert (await owned.async_owned(hass)).repositories[0]["stats"]["downloads_total"] is None
+    assert "1 of 1 repositories not counted" in caplog.text and "RATE_LIMITED ×1" in caplog.text
 
 
 def test_parse_by_name_any_case():

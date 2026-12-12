@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.26.3 - 2026-12-12
+
+### Fixes
+- My repositories → Downloads: a repository whose releases GitHub turned down for a moment (rate limit, server error) is asked again twice after a pause instead of being left out of the total, and fewer repositories are counted at once (2). Those still not counted are logged once per fetch with the reason (`Downloads of N of M repositories not counted this time…`), their last total kept.
+
 ## 2.26.2 - 2026-12-12
 
 ### Fixes
