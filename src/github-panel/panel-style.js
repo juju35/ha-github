@@ -53,7 +53,7 @@ export const GITHUB_PANEL_STYLE = `
                  background:var(--card-background-color, #fff); border:1px solid var(--divider-color, rgba(127,127,127,.3)); border-radius:12px;
                  box-shadow:0 8px 24px rgba(0,0,0,.14); display:flex; flex-direction:column; gap:2px; }
     .more .pop .search { margin-bottom:4px; }
-    .more .pop .chip { justify-content:space-between; border-radius:8px; min-height:32px; }
+    .more .pop .chip { justify-content:space-between; border-radius:8px; min-height:32px; border-color:transparent; }
     .more .pop .chip[hidden] { display:none; }
     main { max-width:1040px; margin:0 auto; padding:16px; box-sizing:border-box; }
     section[hidden] { display:none; }
@@ -69,13 +69,13 @@ export const GITHUB_PANEL_STYLE = `
               background:var(--secondary-background-color, rgba(127,127,127,.08)); }
     .search:focus-within, .field:focus-within { border-color:var(--gh-accent); }
     .search input, .field input { flex:1; min-width:0; border:0; outline:0; background:none; color:inherit; font:inherit; font-size:14px; padding:8px 10px; }
-    /* Buttons: outlined or tinted, never filled */
+    /* Buttons: an outline on a see-through face, never filled (ha-* charter; the look is set below) */
     .act { display:inline-flex; align-items:center; gap:6px; cursor:pointer; font:inherit; font-size:13px; font-weight:500; padding:6px 12px;
-           border-radius:16px; color:var(--gh-accent); background:none; border:1px solid color-mix(in srgb, var(--gh-accent) 50%, transparent); white-space:nowrap; }
+           border-radius:18px; color:color-mix(in srgb, var(--gh-accent) 40%, var(--primary-text-color, #212121)); background:none; border:1px solid color-mix(in srgb, var(--gh-accent) 60%, transparent); white-space:nowrap; }
     .act .i { width:16px; height:16px; }
-    .act:hover:not([disabled]) { background:color-mix(in srgb, var(--gh-accent) 12%, transparent); }
-    .act.quiet { color:var(--secondary-text-color); border-color:var(--divider-color, rgba(127,127,127,.3)); }
-    .act.bad { color:color-mix(in srgb, var(--tone-bad) 50%, var(--primary-text-color)); border-color:color-mix(in srgb, var(--tone-bad) 45%, transparent); }
+    .act:hover:not([disabled]) { background:color-mix(in srgb, var(--gh-accent) 8%, transparent); }
+    .act.quiet { color:var(--primary-text-color); border-color:color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+    .act.bad { color:color-mix(in srgb, var(--tone-bad) 40%, var(--primary-text-color, #212121)); border-color:color-mix(in srgb, var(--tone-bad) 60%, transparent); }
     .act[disabled] { opacity:.5; cursor:default; }
     .act:focus-visible, .tab:focus-visible, a:focus-visible, input:focus-visible { outline:2px solid var(--gh-accent); outline-offset:1px; }
     .list { display:flex; flex-direction:column; }
@@ -274,7 +274,7 @@ export const GITHUB_PANEL_STYLE = `
     .ic.good { color:color-mix(in srgb, var(--tone-good) 70%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-good) 16%, transparent); }
     .ic.gold { color:#9a6b00; background:rgba(232,168,0,.18); }
     .ic.blue { color:color-mix(in srgb, #3b82f6 75%, var(--primary-text-color)); background:color-mix(in srgb, #3b82f6 16%, transparent); }
-    .row { border-top:0; padding:8px 10px 8px 8px; min-height:56px; border-radius:12px; background:var(--gh-sec); box-sizing:border-box; border:1px solid transparent; }
+    .row { border-top:0; padding:8px 10px 8px 8px; min-height:56px; border-radius:10px; background:var(--gh-sec); box-sizing:border-box; border:1px solid transparent; }
     .row.open { border-color:color-mix(in srgb, var(--gh-accent) 40%, transparent); }
     .row.sel { background:color-mix(in srgb, var(--gh-accent) 9%, var(--gh-sec)); border-color:color-mix(in srgb, var(--gh-accent) 26%, transparent); }
     .row.confirm { border-color:color-mix(in srgb, var(--tone-bad) 45%, transparent); background:color-mix(in srgb, var(--tone-bad) 8%, var(--gh-sec)); margin:0; }
@@ -295,36 +295,43 @@ export const GITHUB_PANEL_STYLE = `
     .row .link { width:36px; height:36px; background:var(--card-background-color, #fff); color:var(--primary-text-color); }
     .row .link:hover { color:var(--gh-ink); background:var(--card-background-color, #fff); }
     .detail { padding:0 0 4px 38px; }
-    /* Pill buttons, tinted, never filled */
-    .act { min-height:36px; box-sizing:border-box; padding:0 14px; border-radius:18px; border:0; color:var(--gh-ink); background:color-mix(in srgb, var(--gh-accent) 14%, transparent); }
-    .act:hover:not([disabled]) { background:color-mix(in srgb, var(--gh-accent) 22%, transparent); }
-    .act.quiet { color:var(--primary-text-color); background:var(--gh-sec); }
-    .act.quiet:hover:not([disabled]) { background:color-mix(in srgb, var(--primary-text-color) 10%, var(--card-background-color, #fff)); }
-    .row .act.quiet { background:var(--card-background-color, #fff); }
-    .act.bad { color:color-mix(in srgb, var(--tone-bad) 60%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-bad) 14%, transparent); }
+    /* No filled button (ha-* charter): an outline on a see-through face, 36 px high (border-box). The main action of a
+       block (save, create, follow) shows by its accent outline, icon and text, a destructive one in red; the others
+       are neutral. */
+    .act { min-height:36px; box-sizing:border-box; padding:0 13px; border-radius:18px; border:1px solid color-mix(in srgb, var(--gh-accent) 60%, transparent); color:color-mix(in srgb, var(--gh-accent) 40%, var(--primary-text-color, #212121)); background:transparent; }
+    .act .i { color:var(--gh-accent); }
+    .act:hover:not([disabled]) { background:color-mix(in srgb, var(--gh-accent) 8%, transparent); border-color:color-mix(in srgb, var(--gh-accent) 40%, transparent); }
+    .act.quiet { color:var(--primary-text-color); border-color:color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); background:transparent; }
+    .act.quiet .i { color:var(--secondary-text-color); }
+    .act.quiet:hover:not([disabled]) { background:color-mix(in srgb, var(--gh-accent) 8%, transparent); border-color:color-mix(in srgb, var(--gh-accent) 40%, transparent); }
+    .row .act.quiet { background:transparent; }
+    .act.bad { color:color-mix(in srgb, var(--tone-bad) 40%, var(--primary-text-color, #212121)); border-color:color-mix(in srgb, var(--tone-bad) 60%, transparent); background:transparent; }
     .row > .act { min-width:0; }
     .search { flex:0 1 260px; min-width:160px; height:36px; border:0; border-radius:18px; padding:0 4px 0 12px; gap:6px; color:var(--secondary-text-color); background:var(--gh-sec); }
     .search .i { width:16px; height:16px; }
     .search:focus-within { box-shadow:inset 0 0 0 2px var(--gh-accent); }
     .search input { padding:8px 6px; color:var(--primary-text-color); }
-    .seg { display:inline-flex; flex-wrap:wrap; gap:2px; padding:3px; border-radius:18px; background:var(--gh-sec); }
-    .seg button { border:0; background:none; cursor:pointer; font:inherit; font-size:12.5px; font-weight:500; padding:6px 12px; border-radius:15px; color:var(--secondary-text-color); }
-    .seg button[aria-pressed="true"] { background:var(--card-background-color, #fff); color:var(--gh-ink); box-shadow:0 1px 2px rgba(0,0,0,.14); }
+    /* Segmented choices: an outlined group on a see-through face, the chosen one ringed in the accent (no fill). */
+    .seg { display:inline-flex; flex-wrap:wrap; gap:2px; padding:2px; border-radius:18px; box-sizing:border-box; border:1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); background:transparent; }
+    .seg button { border:0; background:none; cursor:pointer; font:inherit; font-size:13px; font-weight:500; padding:6px 12px; border-radius:15px; color:var(--secondary-text-color); }
+    .seg button:hover { color:var(--primary-text-color); }
+    .seg button[aria-pressed="true"] { background:transparent; color:color-mix(in srgb, var(--gh-accent) 40%, var(--primary-text-color, #212121)); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gh-accent) 60%, transparent); }
     .seg button:focus-visible, .chip:focus-visible { outline:2px solid var(--gh-accent); outline-offset:1px; }
     .chips { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
     /* Branches: the date and age of the last commit, the select-all box */
-    .row .bdate { cursor:default; min-height:24px; font-size:12px; font-variant-numeric:tabular-nums; background:var(--gh-sec); }
+    .row .bdate { cursor:default; min-height:24px; font-size:12px; font-variant-numeric:tabular-nums; background:var(--gh-sec); border-color:transparent; }
     .row a.rev { text-decoration:none; display:inline-flex; align-items:center; gap:3px; }
     .ball { display:inline-flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; }
     /* New repository: the topics typed as chips (not buttons), the result next to the Create button */
     .ctopics:empty { display:none; }
-    .ctopics .chip { cursor:default; min-height:26px; font-size:12px; background:var(--gh-sec); }
+    .ctopics .chip { cursor:default; min-height:26px; font-size:12px; background:var(--gh-sec); border-color:transparent; }
     .cnote { display:flex; flex-direction:column; gap:2px; min-width:0; }
     .cnote a { color:var(--gh-accent); font-weight:600; }
-    .chip { display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 12px; border-radius:17px; border:1px solid transparent; cursor:pointer;
-            font:inherit; font-size:13px; font-weight:500; color:var(--primary-text-color); background:var(--gh-sec); }
+    .chip { display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 12px; border-radius:18px; box-sizing:border-box; border:1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); cursor:pointer;
+            font:inherit; font-size:13px; font-weight:500; color:var(--primary-text-color); background:transparent; }
+    button.chip:hover { background:color-mix(in srgb, var(--gh-accent) 8%, transparent); border-color:color-mix(in srgb, var(--gh-accent) 40%, transparent); }
     .chip em { font-style:normal; font-size:11.5px; opacity:.7; }
-    .chip[aria-pressed="true"] { color:var(--gh-ink); background:color-mix(in srgb, var(--gh-accent) 14%, transparent); border-color:color-mix(in srgb, var(--gh-accent) 35%, transparent); }
+    .chip[aria-pressed="true"] { color:color-mix(in srgb, var(--gh-accent) 40%, var(--primary-text-color, #212121)); background:transparent; border-color:color-mix(in srgb, var(--gh-accent) 60%, transparent); }
     .row .pick-repo { width:20px; height:20px; border-radius:6px; border-color:#9aa3ae; }
     /* Issues and pull requests: a row per item */
     a.row.item { gap:10px; align-items:center; text-decoration:none; color:inherit; }
@@ -351,7 +358,7 @@ export const GITHUB_PANEL_STYLE = `
     .toggle.row { cursor:pointer; gap:12px; }
     .toggle .who { cursor:pointer; }
     .toggle .who small { font-size:12px; color:var(--secondary-text-color); }
-    .toggle.row > .seg { flex:none; flex-direction:row; flex-wrap:nowrap; gap:2px; font-size:inherit; background:color-mix(in srgb, var(--primary-text-color) 7%, transparent); }
+    .toggle.row > .seg { flex:none; flex-direction:row; flex-wrap:nowrap; gap:2px; font-size:inherit; background:transparent; }
     input.sw { appearance:none; -webkit-appearance:none; width:40px; height:24px; margin:0; flex:none; border-radius:12px; position:relative; cursor:pointer;
                background:color-mix(in srgb, var(--secondary-text-color) 45%, transparent); transition:background .15s; }
     input.sw::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); transition:left .15s; }
