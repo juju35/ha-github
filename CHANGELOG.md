@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.26.2 - 2026-12-12
+
+### Fixes
+- My repositories → Downloads never goes down any more: the highest total seen for each repository is kept (across restarts), so a deleted release or a count that fails no longer lowers it. A repository whose count fails is no longer shown with its latest release's downloads (every file, language files included), which made the total jump.
+
 ## 2.26.1 - 2026-12-12
 
 ### Fixes
