@@ -13,6 +13,7 @@ higher than at the previous fetch, or another latest release tag. The first fetc
 from __future__ import annotations
 
 import asyncio
+import json
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import quote
@@ -33,7 +34,8 @@ from .const import (
 )
 
 CACHE = "owned"
-_COUNT = "_count_releases"  # set on a fresh fetch: the downloads of every release are still to count
+_COUNT = "_count_releases"  # set on a fresh fetch: the downloads of every release are still to count (its value:
+# the file the Marketplace installs, or "" for the first asset)
 
 _LATEST = "first: 1, orderBy: {field: CREATED_AT, direction: DESC}"
 
@@ -54,6 +56,7 @@ query($endCursor: String) {
         discussions { totalCount }
         latestRelease { name tagName url releaseAssets(first: 100) { nodes { downloadCount } } }
         releases { totalCount }
+        hacs: object(expression: "HEAD:hacs.json") { ... on Blob { text } }
         refs(refPrefix: "refs/tags/", first: 1, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes { name } }
         defaultBranchRef { target { ... on Commit { oid messageHeadline url } } }
         lastPull: pullRequests(LATEST) { nodes { title number url } }
@@ -67,13 +70,16 @@ query($endCursor: String) {
 ).replace("LATEST", _LATEST)
 
 # Every release of one repository with the downloads of its assets, page by page: asked apart from QUERY, whose
-# pages of 50 repositories would be too heavy for GitHub with them (a release may ship one file per language)
+# pages of 50 repositories would be too heavy for GitHub with them (a release may ship one file per language).
+# Like the Marketplace, a release counts the downloads of the file it installs (``filename`` of hacs.json, else
+# the first asset), not of the files it loads next (one per language): summed over every release, as the
+# Marketplace counts only the latest
 RELEASES = """
 query($owner: String!, $name: String!, $after: String) {
   repository(owner: $owner, name: $name) {
     releases(first: 50, after: $after) {
       pageInfo { hasNextPage endCursor }
-      nodes { releaseAssets(first: 100) { nodes { downloadCount } } }
+      nodes { releaseAssets(first: 100) { nodes { name downloadCount } } }
     }
   }
 }
@@ -113,9 +119,26 @@ def _downloads(release: dict[str, Any]) -> int:
     return sum(int((a or {}).get("downloadCount") or 0) for a in assets)
 
 
-def _releases_downloads(releases: dict[str, Any] | None) -> int:
-    """Downloads of a page of releases: the sum over every release's assets."""
-    return sum(_downloads(r) for r in (releases or {}).get("nodes") or [] if r)
+def _installed_downloads(release: dict[str, Any], filename: str) -> int:
+    """Downloads of the file the Marketplace installs from a release: the asset named ``filename``, else the first."""
+    assets = [a for a in (release.get("releaseAssets") or {}).get("nodes") or [] if a]
+    asset = next((a for a in assets if filename and a.get("name") == filename), assets[0] if assets else None)
+    return int((asset or {}).get("downloadCount") or 0)
+
+
+def _releases_downloads(releases: dict[str, Any] | None, filename: str) -> int:
+    """Downloads of a page of releases: the installed file of each, summed."""
+    return sum(_installed_downloads(r, filename) for r in (releases or {}).get("nodes") or [] if r)
+
+
+def _marketplace_file(node: dict[str, Any]) -> str:
+    """The ``filename`` of the repository's hacs.json ("" when none)."""
+    try:
+        data = json.loads((node.get("hacs") or {}).get("text") or "{}")
+    except ValueError:
+        return ""
+    name = data.get("filename") if isinstance(data, dict) else None
+    return name if isinstance(name, str) else ""
 
 
 def _numbered(item: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -178,7 +201,7 @@ def repository(node: dict[str, Any]) -> dict[str, Any]:
         "latest": {k: v for k, v in latest.items() if v},
     }
     if _total(node, "releases"):
-        out[_COUNT] = True
+        out[_COUNT] = _marketplace_file(node)
     return out
 
 
@@ -212,7 +235,7 @@ def owned_interval(options: dict[str, Any]) -> int:
     return max(0, min(MAX_REFRESH_MINUTES, minutes))
 
 
-async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict[str, Any]) -> None:
+async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict[str, Any], filename: str) -> None:
     """Sets ``repo``'s total downloads over every release (left unknown on an error)."""
     owner, name = repo["name"].split("/", 1)
     total, after = 0, None
@@ -229,7 +252,7 @@ async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict
             releases = ((body.get("data") or {}).get("repository") or {}).get("releases")
             if releases is None or body.get("errors"):
                 return
-            total += _releases_downloads(releases)
+            total += _releases_downloads(releases, filename)
             info = releases.get("pageInfo") or {}
             if not info.get("hasNextPage"):
                 break
@@ -243,18 +266,18 @@ async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict
 
 async def _count_all_releases(hass: HomeAssistant, repos: list[dict[str, Any]]) -> None:
     """The total downloads of the repositories of a fresh fetch (each flagged once, so never counted twice)."""
-    pending = [r for r in repos if r.pop(_COUNT, False)]
+    pending = [(r, r.pop(_COUNT)) for r in repos if _COUNT in r]
     token, error = _token(hass)
     if not pending or error or not token:
         return
     session = async_get_clientsession(hass)
     gate = asyncio.Semaphore(PARALLEL_COUNTS)
 
-    async def one(repo: dict[str, Any]) -> None:
+    async def one(repo: dict[str, Any], filename: str) -> None:
         async with gate:
-            await _count_releases(session, token, repo)
+            await _count_releases(session, token, repo, filename)
 
-    await asyncio.gather(*(one(r) for r in pending))
+    await asyncio.gather(*(one(r, f) for r, f in pending))
 
 
 async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:

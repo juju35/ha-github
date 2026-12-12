@@ -95,10 +95,13 @@ def test_repository_counters_and_latest_activity():
 
 
 def _releases(*assets, cursor=None):
-    """A page of releases, each given by the downloads of its assets."""
+    """A page of releases, each given by its assets: {name: downloads}."""
     return {
         "pageInfo": {"hasNextPage": cursor is not None, "endCursor": cursor},
-        "nodes": [{"releaseAssets": {"nodes": [{"downloadCount": c} for c in counts]}} for counts in assets],
+        "nodes": [
+            {"releaseAssets": {"nodes": [{"name": n, "downloadCount": c} for n, c in files.items()]}}
+            for files in assets
+        ],
     }
 
 
@@ -106,7 +109,10 @@ def test_downloads_total_counted_after_the_list():
     latest = {"name": "v2", "tagName": "v2", "url": "u", "releaseAssets": {"nodes": [{"downloadCount": 3}]}}
     repo = owned.repository(_node("ha-a", latestRelease=latest, releases={"totalCount": 4}))
     assert repo["stats"]["latest_release_downloads"] == 3
-    assert repo["stats"]["downloads_total"] is None and repo["_count_releases"] is True
+    assert repo["stats"]["downloads_total"] is None and repo["_count_releases"] == ""
+    hacs = {"text": '{"name": "A", "filename": "a-card.js"}'}
+    assert owned.repository(_node("ha-a", releases={"totalCount": 4}, hacs=hacs))["_count_releases"] == "a-card.js"
+    assert owned.repository(_node("ha-a", releases={"totalCount": 4}, hacs={"text": "{"}))["_count_releases"] == ""
     # No release: nothing to count
     assert "_count_releases" not in owned.repository(_node("ha-b", releases={"totalCount": 0}))
 
@@ -117,13 +123,29 @@ async def test_downloads_total_every_release_of_every_repository(hass, github, a
         [
             _page(
                 [
-                    _node("ha-a", latestRelease=latest, releases={"totalCount": 3}),
+                    _node(
+                        "ha-a",
+                        latestRelease=latest,
+                        releases={"totalCount": 3},
+                        hacs={"text": '{"filename": "a-card.js"}'},
+                    ),
                     _node("ha-b", releases={"totalCount": 0}),
                 ]
             ),
-            # ha-a: two pages of releases, one file per language each
-            {"data": {"repository": {"releases": _releases([1, 1, 1], [9, 9], cursor="c1")}}},
-            {"data": {"repository": {"releases": _releases([80])}}},
+            # ha-a: two pages of releases; only the file the Marketplace installs counts (not the language files),
+            # the first asset of an older release without it
+            {
+                "data": {
+                    "repository": {
+                        "releases": _releases(
+                            {"a-card.i18n.fr.js": 20, "a-card.js": 21, "a-card.i18n.de.js": 20},
+                            {"old-card.js": 9, "old-card.i18n.fr.js": 9},
+                            cursor="c1",
+                        )
+                    }
+                }
+            },
+            {"data": {"repository": {"releases": _releases({"a-card.js": 70})}}},
         ]
     )
 
@@ -133,11 +155,11 @@ async def test_downloads_total_every_release_of_every_repository(hass, github, a
     aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
     result = await owned.async_owned(hass)
     a, b = result.repositories
-    assert a["stats"]["downloads_total"] == 101 and "_count_releases" not in a
+    assert a["stats"]["downloads_total"] == 100 and "_count_releases" not in a
     assert b["stats"]["downloads_total"] is None
     assert aioclient_mock.call_count == 3
     # From the cache: nothing counted again
-    assert (await owned.async_owned(hass)).repositories[0]["stats"]["downloads_total"] == 101
+    assert (await owned.async_owned(hass)).repositories[0]["stats"]["downloads_total"] == 100
     assert aioclient_mock.call_count == 3
 
 
