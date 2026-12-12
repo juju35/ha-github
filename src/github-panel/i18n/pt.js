@@ -43,4 +43,5 @@ export default [
   "Ocultar os repositórios arquivados", "Os repositórios arquivados deixam de aparecer em Os meus repositórios e nos seus totais.",
   "Nada a tratar nos seus repositórios",
   "Ainda não segue nenhum repositório de outra conta: escolha uma sugestão ou adicione um abaixo.",
+  "As minhas issues", "Nenhuma issue aberta nos seus repositórios.",
 ];

@@ -43,4 +43,5 @@ export default [
   "Ocultar los repositorios archivados", "Los repositorios archivados no aparecen en Mis repositorios ni en sus totales.",
   "Nada pendiente en sus repositorios",
   "Aún no se sigue ningún repositorio de otra cuenta: elija una sugerencia o añada uno abajo.",
+  "Mis issues", "No hay issues abiertas en tus repositorios.",
 ];

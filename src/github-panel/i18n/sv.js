@@ -43,4 +43,5 @@ export default [
   "Dölj arkiverade repositorier", "Arkiverade repositorier visas inte längre under Mina repositorier och i summorna.",
   "Inget att hantera i dina repositorier",
   "Inget repositorium från ett annat konto följs ännu: välj ett förslag eller lägg till ett nedan.",
+  "Mina ärenden", "Inga öppna ärenden i dina repon.",
 ];

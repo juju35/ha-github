@@ -43,4 +43,5 @@ export default [
   "Hide archived repositories", "Archived repositories are left out of My repositories and its totals.",
   "Nothing to handle on your repositories",
   "No repository of another account followed yet: pick a suggestion or add one below.",
+  "My issues", "No open issue on your repositories.",
 ];

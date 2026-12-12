@@ -1,10 +1,17 @@
 # Changelog
 
-## 2.25.8 - 2026-12-12
+## 2.26.1 - 2026-12-12
 
 ### Fixes
 - **Buttons follow the ha-* charter**: no filled button. The panel's buttons (Save, Create, Follow, Refresh, Copy links, Cancel, Unfollow) are an outline on a see-through face, 36 px high as before: the main action of a block shows by its accent outline, icon and text, Unfollow by red ones, the others are neutral. The filter chips and the segmented choices (refresh interval, sort, visibility…) are outlined too, the chosen one ringed in the accent instead of filled; the repository rows take the 10 px tile radius; the card's empty-state action is an accent outline, radius 18 px.
 - Folded top bar: the tab pills and the round buttons look as in the other ha-* panels — a thin grey outline at rest, the selected tab and the active button outlined in the accent (1.5 px) with the icon in the accent, without a tinted fill.
+
+## 2.26.0 - 2026-12-12
+
+### Features
+- New **My issues** tab, next to My repositories: every open issue of all your repositories (followed or not), newest first, with **Copy the links** and **Refresh**; its badge gives their number.
+- My repositories → **To handle** now lists the open pull requests of others only (the issues moved to My issues), and the tab's badge counts those pull requests.
+- The tabs put yours first — My repositories, My issues, My pull requests — then Repositories, Issues and Pull requests of the followed repositories; the panel opens on My repositories (`/github-config/repos` opens Repositories).
 
 ## 2.25.7 - 2026-12-12
 
