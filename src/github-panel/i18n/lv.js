@@ -43,4 +43,5 @@ export default [
   "Slēpt arhivētos repozitorijus", "Arhivētie repozitoriji vairs netiek rādīti sadaļā Mani repozitoriji un kopsummās.",
   "Jūsu repozitorijos nav nekā, kas jāapstrādā",
   "Vēl netiek sekots nevienam cita konta repozitorijam: izvēlieties ieteikumu vai pievienojiet to zemāk.",
+  "Manas problēmas", "Jūsu repozitorijos nav atvērtu problēmu.",
 ];

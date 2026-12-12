@@ -43,4 +43,5 @@ export default [
   "Skjul arkiverede repositories", "Arkiverede repositories vises ikke længere under Mine repositories og i totalerne.",
   "Intet at håndtere i dine repositories",
   "Intet repository fra en anden konto følges endnu: vælg et forslag, eller tilføj et nedenfor.",
+  "Mine issues", "Ingen åbne issues i dine repositories.",
 ];

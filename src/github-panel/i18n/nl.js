@@ -43,4 +43,5 @@ export default [
   "Gearchiveerde repositories verbergen", "Gearchiveerde repositories verschijnen niet meer in Mijn repositories en de totalen.",
   "Niets te doen in je repositories",
   "Nog geen repository van een ander account gevolgd: kies een suggestie of voeg er hieronder een toe.",
+  "Mijn issues", "Geen open issues in je repositories.",
 ];

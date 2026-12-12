@@ -43,4 +43,5 @@ export default [
   "Skrýt archivované repozitáře", "Archivované repozitáře se nezobrazují v Moje repozitáře ani v součtech.",
   "Ve vašich repozitářích není co řešit",
   "Zatím nesledujete žádný repozitář jiného účtu: vyberte návrh nebo jej přidejte níže.",
+  "Moje problémy", "Ve vašich repozitářích není žádný otevřený problém.",
 ];

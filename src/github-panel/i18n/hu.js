@@ -43,4 +43,5 @@ export default [
   "Archivált tárolók elrejtése", "Az archivált tárolók nem jelennek meg a Saját tárolók között és az összesítésekben.",
   "Nincs teendő a tárolóidban",
   "Még nem követsz más fiókhoz tartozó tárolót: válassz egy javaslatot, vagy adj hozzá egyet lent.",
+  "Saját hibajegyeim", "Nincs nyitott hibajegy a tárolóidban.",
 ];

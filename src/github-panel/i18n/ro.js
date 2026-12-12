@@ -43,4 +43,5 @@ export default [
   "Ascunde depozitele arhivate", "Depozitele arhivate nu mai apar în Depozitele mele și nici în totaluri.",
   "Nimic de rezolvat în depozitele dvs.",
   "Niciun depozit al altui cont urmărit încă: alegeți o sugestie sau adăugați unul mai jos.",
+  "Issue-urile mele", "Niciun issue deschis în depozitele tale.",
 ];

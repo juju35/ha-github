@@ -43,4 +43,5 @@ export default [
   "Archivierte Repositorys ausblenden", "Archivierte Repositorys erscheinen nicht mehr unter Meine Repositories und in deren Summen.",
   "Nichts zu erledigen in deinen Repositorys",
   "Noch kein Repository eines anderen Kontos verfolgt: wähle einen Vorschlag oder füge unten eines hinzu.",
+  "Meine Issues", "Keine offenen Issues in deinen Repositories.",
 ];

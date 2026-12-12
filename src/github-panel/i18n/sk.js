@@ -43,4 +43,5 @@ export default [
   "Skryť archivované repozitáre", "Archivované repozitáre sa nezobrazujú v Moje repozitáre ani v súčtoch.",
   "Vo vašich repozitároch nie je čo riešiť",
   "Zatiaľ nesledujete žiadny repozitár iného účtu: vyberte návrh alebo ho pridajte nižšie.",
+  "Moje problémy", "Vo vašich repozitároch nie je žiadny otvorený problém.",
 ];

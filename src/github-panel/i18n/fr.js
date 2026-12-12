@@ -43,4 +43,5 @@ export default [
   "Masquer les dépôts archivés", "Les dépôts archivés n’apparaissent plus dans Mes dépôts ni dans ses totaux.",
   "Rien à traiter sur vos dépôts",
   "Aucun dépôt d’un autre compte suivi : choisissez une suggestion ou ajoutez-en un ci-dessous.",
+  "Mes issues", "Aucune issue ouverte sur vos dépôts.",
 ];
