@@ -225,7 +225,7 @@ class GitHubPanelOwned {
     ).join("");
     host.innerHTML = `
       ${top({ tone: this._owned.error ? "bad" : "", text: this._t("b_repos", { n: all.length }) }, sub,
-        `<div class="kpis">${this._kpiTilesHtml(sum)}</div>
+        `<div class="kpis">${this._kpiTilesHtml(sum, true)}</div>
         <div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-owned-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._ownedQuery)}"></label>
           <span class="grow"></span><button class="act quiet" data-action="owned-refresh"${this._ownedBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes}`)}
       <div class="card list">

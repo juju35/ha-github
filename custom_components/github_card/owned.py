@@ -358,11 +358,23 @@ async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:
     its result is kept until the next one."""
     poller = hass.data.get(DOMAIN, {}).get("owned_poller")
     minutes = poller.minutes if poller else 0
-    result = await async_cached_viewer(
-        hass, CACHE, QUERY, refresh, _owned, lambda error: Owned(error=error), max(CACHE_SECONDS, minutes * 60 + 60)
-    )
-    await _count_all_releases(hass, result.repositories)
-    return result
+
+    async def prepare(result: Owned) -> None:
+        await _count_all_releases(hass, result.repositories)
+
+    # Subscribers read current_owned directly, so publish only after all counts finish.
+    lock = hass.data.setdefault(DOMAIN, {}).setdefault("owned_fetch_lock", asyncio.Lock())
+    async with lock:
+        return await async_cached_viewer(
+            hass,
+            CACHE,
+            QUERY,
+            refresh,
+            _owned,
+            lambda error: Owned(error=error),
+            max(CACHE_SECONDS, minutes * 60 + 60),
+            prepare=prepare,
+        )
 
 
 def current_owned(hass: HomeAssistant) -> Owned | None:
