@@ -16,7 +16,7 @@ import asyncio
 import logging
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import quote
@@ -172,6 +172,7 @@ async def async_cached_viewer(
     build: Callable[[list[dict[str, Any]], float], Any],
     failed: Callable[[str], Any],
     max_age: float = CACHE_SECONDS,
+    prepare: Callable[[Any], Awaitable[None]] | None = None,
 ) -> Any:
     """The result kept under ``key`` unless older than ``max_age`` seconds or ``refresh``; else the pages of
     ``query`` made into a result by ``build(pages, now)`` and kept, or ``failed(error)`` (not kept)."""
@@ -186,7 +187,12 @@ async def async_cached_viewer(
     pages, error = await async_viewer_pages(hass, token, query)
     if error:
         return failed(error)
-    result = cache[key] = build(pages, now)
+    result = build(pages, now)
+    if prepare:
+        await prepare(result)
+        if _token(hass)[0] != token:
+            return failed("account_changed")
+    cache[key] = result
     return result
 
 

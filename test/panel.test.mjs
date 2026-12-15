@@ -977,3 +977,9 @@ test("structured errors show the message or code and a failed refresh keeps owne
   await p._loadOwned(true);
   assert.equal(p._owned.error, undefined);
 });
+
+test("My repositories displays the exact downloads total", () => {
+  const p = panel();
+  const html = p._kpiTilesHtml((key) => (key === "latest_release_downloads" ? 1234567 : null), true);
+  assert.ok(html.includes(p._nf(false).format(1234567)));
+});

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.27.3 - 2026-12-15
+
+### Fixes
+- My repositories keeps the previous snapshot available while counting downloads and displays the exact total without rounding.
+
 ## 2.27.2 - 2026-12-15
 
 ### Fixes

@@ -588,3 +588,19 @@ async def test_downloads_without_assets(monkeypatch, assets, expected):
     repo = {"name": "owner/card", "stats": {}}
     assert await owned._count_releases(None, "", repo) is None
     assert repo["stats"]["downloads_total"] == expected
+
+
+async def test_owned_cache_stays_complete_during_refresh(hass, github, aioclient_mock, monkeypatch):
+    previous = owned.Owned([{"name": "owner/a", "stats": {"downloads_total": 150}}])
+    hass.data.setdefault(owned.DOMAIN, {})[owned.CACHE] = previous
+    aioclient_mock.post(GRAPHQL_URL, json=_page([_node("a"), _node("b")]))
+
+    async def count(hass, repos):
+        repos[0]["stats"]["downloads_total"] = 151
+        assert owned.current_owned(hass) is previous
+        repos[1]["stats"]["downloads_total"] = 42
+
+    monkeypatch.setattr(owned, "_count_all_releases", count)
+    result = await owned.async_owned(hass, refresh=True)
+    assert owned.current_owned(hass) is result
+    assert sum(r["stats"]["downloads_total"] for r in result.repositories) == 193

@@ -16,11 +16,12 @@ class GitHubPanelShared {
   }
 
   /** The header tiles of a list of repositories: `sum(key)` totals a counter over them (null when none is known). */
-  _kpiTilesHtml(sum) {
+  _kpiTilesHtml(sum, exactDownloads = false) {
     const esc = githubPanelEsc;
     const tile = (key, icon, tone, label) => {
       const v = sum(key);
-      return `<div class="tile"><span class="ic ${tone}">${githubPanelIcon(icon)}</span><div class="kv"><b>${esc(v === null ? "—" : this._compact(v))}</b><span>${esc(this._t(label))}</span></div></div>`;
+      const exact = exactDownloads && key === "latest_release_downloads";
+      return `<div class="tile"><span class="ic ${tone}">${githubPanelIcon(icon)}</span><div class="kv"><b>${esc(v === null ? "—" : exact ? this._nf(false).format(v) : this._compact(v))}</b><span>${esc(this._t(label))}</span></div></div>`;
     };
     return [
       tile("stargazers_count", "star", "gold", "stars"),
