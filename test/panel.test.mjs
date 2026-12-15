@@ -948,3 +948,10 @@ test("Performance: an entity registry change redraws the counters", () => {
   assert.equal(p._watchedChanged({ ...p._hass, entities: {} }), true);
   assert.equal(p._watchedChanged({ ...p._hass }), false);
 });
+
+test("My repositories shows cumulative downloads even when the latest release has zero", () => {
+  const p = panel();
+  const repo = { name: "owner/card", stats: { downloads_total: 261, latest_release_downloads: 0 } };
+  assert.equal(p._ownedValue(repo, "latest_release_downloads"), 261);
+  assert.match(p._ownedDetailHtml(repo), />261</);
+});

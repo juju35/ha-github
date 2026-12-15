@@ -276,6 +276,7 @@ async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict
     """Sets ``repo``'s total downloads over every release; on a failure leaves it unknown and says why."""
     owner, name = repo["name"].split("/", 1)
     total, after, filename = 0, None, ""
+    has_assets = False
     for _ in range(MAX_RELEASE_PAGES):
         repository, why = await _releases_page(session, token, owner, name, after)
         if repository is None:
@@ -283,6 +284,9 @@ async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict
         releases = repository["releases"]
         if after is None:  # hacs.json, read with the first page
             filename = _marketplace_file(repository)
+        has_assets = has_assets or any(
+            any((r.get("releaseAssets") or {}).get("nodes") or []) for r in releases.get("nodes") or [] if r
+        )
         total += _releases_downloads(releases, filename)
         info = releases.get("pageInfo") or {}
         if not info.get("hasNextPage"):
@@ -290,7 +294,7 @@ async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict
         after = info.get("endCursor")
     else:
         return "too_many_releases"  # more releases than counted: no partial total
-    repo["stats"]["downloads_total"] = total
+    repo["stats"]["downloads_total"] = total if has_assets else None
     return None
 
 
@@ -312,7 +316,8 @@ async def _keep_highest(hass: HomeAssistant, repos: list[dict[str, Any]]) -> Non
     for repo in repos:
         name, stats = repo["name"], repo["stats"]
         before = seen.get(name)
-        known = [v for v in (stats.get("downloads_total"), before) if isinstance(v, int)]
+        # Older versions stored zero even when no release had any assets.
+        known = [v for v in (stats.get("downloads_total"), before or None) if isinstance(v, int)]
         if not known:
             continue
         best = max(known)

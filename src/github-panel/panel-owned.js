@@ -81,14 +81,13 @@ class GitHubPanelOwned {
   /** A counter of one of my repositories, or its latest release's name (for the row). */
   _ownedValue(r, key) {
     if (key === "latest_release") return r.latest?.latest_release?.state ?? null;
-    // The row's downloads: every release, counted like the Marketplace and never going down (the latest release's
-    // alone in the details) — not mixed with the latest release's count, which would make the total jump
+    // Rows, totals and details all use the cumulative Marketplace count.
     if (key === "latest_release_downloads") return r.stats?.downloads_total ?? null;
     return r.stats?.[key] ?? null;
   }
 
   _ownedDetailHtml(r) {
-    const tiles = this._statTilesHtml(GITHUB_PANEL_REPO_STATS, (key) => ({ v: r.stats?.[key] ?? null }));
+    const tiles = this._statTilesHtml(GITHUB_PANEL_REPO_STATS, (key) => ({ v: this._ownedValue(r, key) }));
     const latest = GITHUB_PANEL_LATEST.map(([key, icon]) => [key, icon, r.latest?.[key] || null]);
     return `${this._detailBodyHtml(tiles, latest)}${this._repoItemsHtml(r.name)}`;
   }
