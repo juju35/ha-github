@@ -577,3 +577,14 @@ async def test_todo_reads_every_page_of_issues(hass, github, aioclient_mock: Aio
     assert [i["number"] for i in result.issues] == [3, 2, 1]
     assert result.totals == {"juju35": {"issues": 3, "pulls": 0}}
     assert 'after: "c1"' in queries[-1] and "pulls:" not in queries[-1]
+
+
+@pytest.mark.parametrize(("assets", "expected"), [({}, None), ({"card.js": 0}, 0), ({"card.js": 42}, 42)])
+async def test_downloads_without_assets(monkeypatch, assets, expected):
+    async def page(*args):
+        return {"releases": _releases({}, assets)}, None
+
+    monkeypatch.setattr(owned, "_releases_page", page)
+    repo = {"name": "owner/card", "stats": {}}
+    assert await owned._count_releases(None, "", repo) is None
+    assert repo["stats"]["downloads_total"] == expected

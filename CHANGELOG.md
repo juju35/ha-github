@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.27.1 - 2026-12-15
+
+### Fixes
+- My repositories now shows cumulative downloads in both the row and its details. Repositories without release assets no longer show a misleading zero.
+
 ## 2.27.0 - 2026-12-13
 
 ### Features
