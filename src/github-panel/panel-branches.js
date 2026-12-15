@@ -16,7 +16,7 @@ class GitHubPanelBranches {
     try {
       this._branches = await this._hass.callWS({ type: "github_card/branches", refresh });
     } catch (err) {
-      this._branches = { branches: [], error: err?.message || String(err) };
+      this._branches = { branches: [], error: this._errorText(err) };
     }
     this._branchesBusy = false;
     // A branch no longer listed is no longer ticked
@@ -168,7 +168,7 @@ class GitHubPanelBranches {
       });
       if (!this._branchResult?.ok) this._branchResult = { results: shown.map((b) => ({ repo: b.repo, branch: b.branch, ok: false, error: this._branchResult?.error || "error" })) };
     } catch (err) {
-      this._branchResult = { results: shown.map((b) => ({ repo: b.repo, branch: b.branch, ok: false, error: err?.message || String(err) })) };
+      this._branchResult = { results: shown.map((b) => ({ repo: b.repo, branch: b.branch, ok: false, error: this._errorText(err) })) };
     }
     const gone = new Set(this._branchResult.results.filter((x) => x.ok).map((x) => `${x.repo}\n${x.branch}`));
     if (this._branches?.branches) this._branches = { ...this._branches, branches: this._branches.branches.filter((b) => !gone.has(this._branchKey(b))) };

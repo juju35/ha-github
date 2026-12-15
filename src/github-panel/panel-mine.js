@@ -16,7 +16,7 @@ class GitHubPanelMine {
     try {
       this._mine = await this._hass.callWS({ type: "github_card/mine", refresh });
     } catch (err) {
-      this._mine = { pulls: [], error: err?.message || String(err) };
+      this._mine = { pulls: [], error: this._errorText(err) };
     }
     this._mineBusy = false;
     this._renderMine();

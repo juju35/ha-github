@@ -57,7 +57,7 @@ class GitHubPanelItems {
     try {
       this._items = await this._hass.callWS({ type: "github_card/items", refresh: true });
     } catch (err) {
-      this._items = { issues: [], pulls: [], totals: {}, error: err?.message || String(err) };
+      this._items = { issues: [], pulls: [], totals: {}, error: this._errorText(err) };
     }
     this._itemsBusy = false;
     this._renderItems("issues");

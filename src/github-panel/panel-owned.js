@@ -18,9 +18,11 @@ class GitHubPanelOwned {
     this._ownedBusy = true;
     this._renderOwned();
     try {
-      this._owned = await this._hass.callWS({ type: "github_card/owned", refresh });
+      const result = await this._hass.callWS({ type: "github_card/owned", refresh });
+      if (result.error) throw result.error;
+      this._owned = result;
     } catch (err) {
-      this._owned = { repositories: [], error: err?.message || String(err) };
+      this._owned = { repositories: this._owned?.repositories ?? [], error: this._errorText(err) };
     }
     this._ownedBusy = false;
     this._renderOwned();
@@ -53,7 +55,7 @@ class GitHubPanelOwned {
     try {
       this._ownedTodo = await this._hass.callWS({ type: "github_card/owned_todo", refresh });
     } catch (err) {
-      this._ownedTodo = { issues: [], pulls: [], error: err?.message || String(err) };
+      this._ownedTodo = { issues: [], pulls: [], error: this._errorText(err) };
     }
     const slot = this.shadowRoot?.getElementById?.("owned-handle");
     if (slot && githubPanelSetHtml(slot, this._ownedHandleHtml())) this._bindOwnedHandle(slot);
@@ -119,7 +121,7 @@ class GitHubPanelOwned {
     try {
       data = await this._hass.callWS({ type: "github_card/repo_items", repo, refresh });
     } catch (err) {
-      data = { error: err?.message || String(err) };
+      data = { error: this._errorText(err) };
     }
     if (this._repoItems.get(repo)?.seq !== seq) return;
     this._repoItems.set(repo, data);

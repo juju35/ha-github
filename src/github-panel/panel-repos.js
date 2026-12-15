@@ -169,7 +169,7 @@ class GitHubPanelRepos {
     try {
       this._addResult = await this._hass.callWS({ type: "github_card/add_repository", repo: text });
     } catch (err) {
-      this._addResult = { ok: false, error: err?.message || String(err) };
+      this._addResult = { ok: false, error: this._errorText(err) };
     }
     this._adding = false;
     if (this._addResult.ok) this._addText = "";
