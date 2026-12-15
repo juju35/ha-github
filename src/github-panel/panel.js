@@ -209,9 +209,17 @@ export class GitHubPanel extends HTMLElement {
     return GITHUB_PANEL_STRINGS[base] ? base : "en";
   }
 
+  _errorText(err) {
+    for (const value of [err?.message, err?.error?.message, err?.error, err?.code, err?.error?.code, err]) {
+      if (typeof value === "number") return String(value);
+      if (typeof value === "string" && value.trim() && value !== "[object Object]") return value;
+    }
+    return "—";
+  }
+
   _t(key, vars = {}) {
     let text = GITHUB_PANEL_STRINGS[this._lang()][key] ?? GITHUB_PANEL_STRINGS.en[key] ?? key;
-    for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, v);
+    for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, () => (k === "error" ? this._errorText(v) : v));
     return text;
   }
 

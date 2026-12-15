@@ -192,7 +192,7 @@ class GitHubPanelCreate {
         protect,
       });
     } catch (err) {
-      this._created = { ok: false, error: "gh_failed", message: err?.message || String(err) };
+      this._created = { ok: false, error: "gh_failed", message: this._errorText(err) };
     }
     this._creating = false;
     // Created: the form starts again from the defaults of Settings (the owner kept)

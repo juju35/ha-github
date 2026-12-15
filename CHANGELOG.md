@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.27.2 - 2026-12-15
+
+### Fixes
+- Show the message or code returned by Home Assistant instead of `[object Object]`. Keep the last repository list visible when a refresh fails.
+
 ## 2.27.1 - 2026-12-15
 
 ### Fixes

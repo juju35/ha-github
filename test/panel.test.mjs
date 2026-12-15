@@ -955,3 +955,25 @@ test("My repositories shows cumulative downloads even when the latest release ha
   assert.equal(p._ownedValue(repo, "latest_release_downloads"), 261);
   assert.match(p._ownedDetailHtml(repo), />261</);
 });
+
+test("structured errors show the message or code and a failed refresh keeps owned rows", async () => {
+  const p = panel();
+  const repositories = [{ name: "owner/card" }];
+  p._owned = { repositories };
+  p._renderOwned = () => {};
+  p._hass.callWS = async () => {
+    throw { error: { code: "failed", message: "GitHub unavailable" } };
+  };
+  await p._loadOwned(true);
+  assert.equal(p._owned.repositories, repositories);
+  assert.equal(p._owned.error, "GitHub unavailable");
+  assert.match(p._t("items_error", { error: { code: "timeout" } }), /timeout/);
+  assert.doesNotMatch(p._t("items_error", { error: {} }), /object Object/);
+  p._hass.callWS = async () => ({ repositories: [], error: "no_token" });
+  await p._loadOwned(true);
+  assert.equal(p._owned.repositories, repositories);
+  assert.equal(p._owned.error, "no_token");
+  p._hass.callWS = async () => ({ repositories: [] });
+  await p._loadOwned(true);
+  assert.equal(p._owned.error, undefined);
+});
