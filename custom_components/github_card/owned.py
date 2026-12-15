@@ -366,8 +366,14 @@ async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:
     lock = hass.data.setdefault(DOMAIN, {}).setdefault("owned_fetch_lock", asyncio.Lock())
     async with lock:
         return await async_cached_viewer(
-            hass, CACHE, QUERY, refresh, _owned, lambda error: Owned(error=error),
-            max(CACHE_SECONDS, minutes * 60 + 60), prepare=prepare,
+            hass,
+            CACHE,
+            QUERY,
+            refresh,
+            _owned,
+            lambda error: Owned(error=error),
+            max(CACHE_SECONDS, minutes * 60 + 60),
+            prepare=prepare,
         )
 
 
