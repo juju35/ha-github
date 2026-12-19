@@ -44,4 +44,6 @@ export default [
   "Nada pendiente en sus repositorios",
   "Aún no se sigue ningún repositorio de otra cuenta: elija una sugerencia o añada uno abajo.",
   "Mis issues", "No hay issues abiertas en tus repositorios.",
+  // Closed issues commented after closing
+  "Comentadas tras el cierre", "No hay comentarios nuevos en tus issues cerradas.", "{author} comentó {when}", "Marcar como leída", "Marcar como no leída", "Mostrar leídas ({n})", "Ocultar leídas",
 ];

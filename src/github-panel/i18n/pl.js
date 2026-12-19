@@ -44,4 +44,6 @@ export default [
   "Nic do zrobienia w Twoich repozytoriach",
   "Nie obserwujesz jeszcze repozytorium innego konta: wybierz sugestię lub dodaj je poniżej.",
   "Moje zgłoszenia", "Brak otwartych zgłoszeń w Twoich repozytoriach.",
+  // Closed issues commented after closing
+  "Skomentowane po zamknięciu", "Brak nowych komentarzy w Twoich zamkniętych zgłoszeniach.", "{author} skomentował(a) {when}", "Oznacz jako przeczytane", "Oznacz jako nieprzeczytane", "Pokaż przeczytane ({n})", "Ukryj przeczytane",
 ];

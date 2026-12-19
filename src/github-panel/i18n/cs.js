@@ -44,4 +44,6 @@ export default [
   "Ve vašich repozitářích není co řešit",
   "Zatím nesledujete žádný repozitář jiného účtu: vyberte návrh nebo jej přidejte níže.",
   "Moje problémy", "Ve vašich repozitářích není žádný otevřený problém.",
+  // Closed issues commented after closing
+  "Komentováno po uzavření", "Žádné nové komentáře u vašich uzavřených problémů.", "{author} komentoval(a) {when}", "Označit jako přečtené", "Označit jako nepřečtené", "Zobrazit přečtené ({n})", "Skrýt přečtené",
 ];

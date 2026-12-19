@@ -272,6 +272,15 @@ export const GITHUB_PANEL_STYLE = `
     .ic .i { width:20px; height:20px; }
     .ic.acc { color:var(--gh-ink); background:color-mix(in srgb, var(--gh-accent) 16%, transparent); }
     .ic.good { color:color-mix(in srgb, var(--tone-good) 70%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-good) 16%, transparent); }
+    .ic.done { color:color-mix(in srgb, #8250df 75%, var(--primary-text-color)); background:color-mix(in srgb, #8250df 16%, transparent); }
+    .crow { display:flex; align-items:center; gap:6px; min-width:0; }
+    .crow > .item { flex:1; min-width:0; }
+    .crow.dim > .item { opacity:.7; }
+    .crow .rd { all:unset; width:36px; height:36px; flex:none; border-radius:50%; display:grid; place-items:center; cursor:pointer;
+                color:var(--primary-text-color); background:var(--card-background-color, #fff); }
+    .crow .rd:hover { color:var(--gh-ink); }
+    .crow .rd:focus-visible { outline:2px solid var(--gh-accent); outline-offset:1px; }
+    .crow .rd .i { width:18px; height:18px; }
     .ic.gold { color:#9a6b00; background:rgba(232,168,0,.18); }
     .ic.blue { color:color-mix(in srgb, #3b82f6 75%, var(--primary-text-color)); background:color-mix(in srgb, #3b82f6 16%, transparent); }
     .row { border-top:0; padding:8px 10px 8px 8px; min-height:56px; border-radius:10px; background:var(--gh-sec); box-sizing:border-box; border:1px solid transparent; }

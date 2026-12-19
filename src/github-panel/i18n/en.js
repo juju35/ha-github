@@ -44,4 +44,6 @@ export default [
   "Nothing to handle on your repositories",
   "No repository of another account followed yet: pick a suggestion or add one below.",
   "My issues", "No open issue on your repositories.",
+  // Closed issues commented after closing
+  "Commented after closing", "No new comment on your closed issues.", "{author} commented {when}", "Mark as read", "Mark as unread", "Show read ({n})", "Hide read",
 ];

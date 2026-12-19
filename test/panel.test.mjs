@@ -983,3 +983,47 @@ test("My repositories displays the exact downloads total", () => {
   const html = p._kpiTilesHtml((key) => (key === "latest_release_downloads" ? 1234567 : null), true);
   assert.ok(html.includes(p._nf(false).format(1234567)));
 });
+
+test("My issues: closed issues commented after closing, hidden once read, the unread ones on the tab badge", () => {
+  const p = panel();
+  const closed = (number, read) => ({
+    repo: "juju35/a", number, title: `C${number}`, url: `https://github.com/juju35/a/issues/${number}`, labels: [], read,
+    closed: "2026-12-01T00:00:00Z", comment: { at: "2026-12-02T00:00:00Z", author: "octo", url: `https://github.com/juju35/a/issues/${number}#c` },
+  });
+  p._ownedTodo = { issues: [], pulls: [], closed: [closed(1, false), closed(2, true)], totals: { juju35: { issues: 3, pulls: 0 } }, fetched_at: 1 };
+  assert.deepEqual([...p._closedCommented().map((i) => i.number)], [1]);
+  assert.deepEqual([...p._closedCommented(true).map((i) => i.number)], [2]);
+  assert.equal(p._tabCount("myissues"), 4);
+  let html = p._closedHtml();
+  assert.match(html, /Commentées après fermeture · 1/);
+  assert.match(html, /octo a commenté/);
+  assert.match(html, /issues\/1#c/);
+  assert.doesNotMatch(html, />C2</);
+  assert.match(html, /Afficher les lues \(1\)/);
+  p._showRead = true;
+  html = p._closedHtml();
+  assert.match(html, />C2</);
+  assert.match(html, /Masquer les lues/);
+  // Nothing commented after closing: no card
+  p._ownedTodo = { issues: [], pulls: [], closed: [], fetched_at: 1 };
+  assert.equal(p._closedHtml(), "");
+});
+
+test("My issues: marking a closed issue read saves the time of its latest comment, unread forgets it", async () => {
+  const p = panel();
+  const calls = [];
+  p._hass = { ...p._hass, callWS: async (msg) => calls.push(msg) };
+  p._renderMyIssues = () => {};
+  p._updateTabBadges = () => {};
+  const item = { repo: "juju35/a", number: 5, read: false, comment: { at: "2026-12-02T00:00:00Z" } };
+  await p._markClosed(item, true);
+  assert.equal(item.read, true);
+  assert.deepEqual({ ...calls.at(-1) }, { type: "github_card/closed_read", repo: "juju35/a", number: 5, at: "2026-12-02T00:00:00Z" });
+  await p._markClosed(item, false);
+  assert.equal(item.read, false);
+  assert.equal(calls.at(-1).at, null);
+  // A failed save: back as it was
+  p._hass = { ...p._hass, callWS: async () => { throw new Error("x"); } };
+  await p._markClosed(item, true);
+  assert.equal(item.read, false);
+});

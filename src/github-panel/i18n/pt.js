@@ -44,4 +44,6 @@ export default [
   "Nada a tratar nos seus repositórios",
   "Ainda não segue nenhum repositório de outra conta: escolha uma sugestão ou adicione um abaixo.",
   "As minhas issues", "Nenhuma issue aberta nos seus repositórios.",
+  // Closed issues commented after closing
+  "Comentadas após o fecho", "Nenhum comentário novo nas suas issues fechadas.", "{author} comentou {when}", "Marcar como lida", "Marcar como não lida", "Mostrar lidas ({n})", "Ocultar lidas",
 ];

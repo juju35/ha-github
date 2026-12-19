@@ -44,4 +44,6 @@ export default [
   "Intet at håndtere i dine repositories",
   "Intet repository fra en anden konto følges endnu: vælg et forslag, eller tilføj et nedenfor.",
   "Mine issues", "Ingen åbne issues i dine repositories.",
+  // Closed issues commented after closing
+  "Kommenteret efter lukning", "Ingen nye kommentarer på dine lukkede issues.", "{author} kommenterede {when}", "Markér som læst", "Markér som ulæst", "Vis læste ({n})", "Skjul læste",
 ];

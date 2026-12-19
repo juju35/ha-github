@@ -22,6 +22,8 @@ Issues and Pull requests (open ones of the followed repositories) and Settings. 
   activity (GitHub GraphQL API, cached for 5 minutes; ``refresh`` asks GitHub again);
 - ``github_card/owned_todo``: the latest open issues and pull requests of all your repositories, followed or not
   (one GitHub search, your own pull requests left out; cached 5 minutes, ``refresh`` asks GitHub again);
+- ``github_card/closed_read``: marks a closed issue commented after closing as read up to its latest comment (hidden
+  from My issues until a newer comment comes), or unread;
 - ``github_card/subscribe_owned``: My repositories pushed after each background fetch (Settings: an interval);
 - ``github_card/repo_items``: the open issues and pull requests of one repository, followed or not (a repository
   unfolded in My repositories; cached for 5 minutes per repository, ``refresh`` asks GitHub again);
@@ -42,6 +44,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
 from .branches import MAX_DELETE, async_branches, async_delete
+from .closed_read import annotate, async_mark, async_marks
 from .const import (
     CONF_BRANCH_AGE_DAYS,
     CONF_FILTER,
@@ -113,6 +116,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         _ws_owned,
         _ws_subscribe_owned,
         _ws_owned_todo,
+        _ws_closed_read,
         _ws_repo_items,
         _ws_branches,
         _ws_delete_branches,
@@ -277,8 +281,28 @@ async def _ws_owned(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_owned_todo(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
-    """To handle in My repositories: the latest open issues and pull requests of all your repositories."""
-    connection.send_result(msg["id"], (await async_owned_todo(hass, refresh=msg["refresh"])).as_dict())
+    """To handle in My repositories: the latest open issues and pull requests of all your repositories, and the
+    closed issues commented after closing, each with ``read``."""
+    result = (await async_owned_todo(hass, refresh=msg["refresh"])).as_dict()
+    result["closed"] = annotate(result["closed"], await async_marks(hass))
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/closed_read",
+        vol.Required("repo"): vol.All(str, vol.Length(min=3, max=200), vol.Match(r"^[^/\s]+/[^/\s]+$")),
+        vol.Required("number"): vol.All(int, vol.Range(min=1)),
+        # The time of the latest comment read (ISO 8601, as GitHub gives it); null: unread again
+        vol.Required("at"): vol.Any(None, vol.All(str, vol.Length(min=10, max=40))),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_closed_read(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Mark a closed issue commented after closing read (hidden until a newer comment) or unread."""
+    await async_mark(hass, msg["repo"], msg["number"], msg["at"])
+    connection.send_result(msg["id"], {"ok": True})
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_owned"})

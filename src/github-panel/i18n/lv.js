@@ -44,4 +44,6 @@ export default [
   "Jūsu repozitorijos nav nekā, kas jāapstrādā",
   "Vēl netiek sekots nevienam cita konta repozitorijam: izvēlieties ieteikumu vai pievienojiet to zemāk.",
   "Manas problēmas", "Jūsu repozitorijos nav atvērtu problēmu.",
+  // Closed issues commented after closing
+  "Komentētas pēc slēgšanas", "Nav jaunu komentāru jūsu slēgtajām problēmām.", "{author} komentēja {when}", "Atzīmēt kā lasītu", "Atzīmēt kā nelasītu", "Rādīt lasītās ({n})", "Paslēpt lasītās",
 ];
