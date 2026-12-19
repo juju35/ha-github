@@ -6,6 +6,7 @@ comes. Saved in Home Assistant's storage, so the marks outlive restarts and are 
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -17,6 +18,7 @@ STORAGE_KEY = f"{DOMAIN}.closed_read"
 STORAGE_VERSION = 1
 CACHE = "closed_read"  # hass.data[DOMAIN] key of the loaded marks (not an account cache: kept when the token changes)
 MAX_MARKS = 1000  # the oldest marks go beyond this many
+LOCK = "closed_read_lock"
 
 
 def key(repo: str, number: int) -> str:
@@ -25,11 +27,17 @@ def key(repo: str, number: int) -> str:
 
 async def _store(hass: HomeAssistant) -> tuple[Store, dict[str, str]]:
     data = hass.data.setdefault(DOMAIN, {})
-    if CACHE not in data:
-        store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        loaded = await store.async_load()
-        marks = loaded.get("marks") if isinstance(loaded, dict) else None
-        data[CACHE] = (store, {k: v for k, v in (marks or {}).items() if isinstance(k, str) and isinstance(v, str)})
+    if CACHE in data:
+        return data[CACHE]
+    # Loaded once: calls arriving together wait for the first load, rather than each loading its own copy (a mark
+    # made in a copy replaced by another would be lost)
+    async with data.setdefault(LOCK, asyncio.Lock()):
+        if CACHE not in data:
+            store: Store = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+            loaded = await store.async_load()
+            marks = loaded.get("marks") if isinstance(loaded, dict) else None
+            marks = {k: v for k, v in (marks or {}).items() if isinstance(k, str) and isinstance(v, str)}
+            data[CACHE] = (store, marks)
     return data[CACHE]
 
 

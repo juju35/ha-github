@@ -325,7 +325,8 @@ def _closed_search(login: str) -> str:
     return (
         f"closed: search(query: {json.dumps(query)}, type: ISSUE, first: {CLOSED_FIRST}) {{ nodes {{ ... on Issue {{ "
         f"{_FIELDS} closedAt repository {{ nameWithOwner }} "
-        f"recent: comments(last: {CLOSED_COMMENTS}) {{ nodes {{ createdAt url author {{ login }} }} }} }} }} }}"
+        f"recent: comments(last: {CLOSED_COMMENTS}) {{ nodes {{ createdAt url author {{ __typename login }} }} }} "
+        "} } }"
     )
 
 
@@ -347,13 +348,18 @@ def build_todo_query(login: str, after: str | None = None) -> str:
 
 def parse_closed(data: dict[str, Any]) -> list[dict]:
     """The closed issues whose latest comment came after their closing from someone else than the viewer (a reply
-    of the viewer's own answers it), latest comment first. Each has ``closed`` and its ``comment`` (at, author,
+    of the viewer's own answers it), latest comment first. Comments of bots (release notes, stale or dependency
+    bots) are left out. Each has ``closed`` and its ``comment`` (at, author,
     url)."""
     viewer = ((data.get("viewer") or {}).get("login") or "").casefold()
     closed = []
     for node in _nodes(data, "closed"):
         closed_at = node.get("closedAt") or ""
-        comments = [c for c in (node.get("recent") or {}).get("nodes") or [] if c and c.get("createdAt")]
+        comments = [
+            c
+            for c in (node.get("recent") or {}).get("nodes") or []
+            if c and c.get("createdAt") and (c.get("author") or {}).get("__typename") != "Bot"
+        ]
         if not closed_at or not comments:
             continue
         last = max(comments, key=lambda c: c["createdAt"])

@@ -631,12 +631,15 @@ def test_closed_issues_commented_after_closing():
                 issue(4, [("2026-12-02T08:00:00Z", None)]),  # a deleted account
                 issue(5, []),
                 issue(6, [("2026-12-02T00:00:00Z", "octo")], closed=None),
+                issue(7, [("2026-12-02T00:00:00Z", "octo"), ("2026-12-02T09:00:00Z", "github-actions")]),  # a bot
                 None,
             ]
         },
     }
+    data["closed"]["nodes"][6]["recent"]["nodes"][1]["author"]["__typename"] = "Bot"
     closed = items.parse_closed(data)
-    assert [i["number"] for i in closed] == [4, 2]
+    # The bot's comment left out: the one before it counts
+    assert [i["number"] for i in closed] == [4, 2, 7]
     assert closed[1]["comment"] == {"at": "2026-12-02T00:00:00Z", "author": "octo", "url": "c2"}
     assert closed[1]["closed"] == "2026-12-01T00:00:00Z" and closed[1]["repo"] == "juju35/a"
 
@@ -671,6 +674,32 @@ async def test_closed_read_marks_until_a_newer_comment(hass, github, hass_ws_cli
     bad = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/closed_read", "repo": "bad", "number": 2, "at": None})
     assert bad["success"] is False
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_closed_read_loaded_once_by_calls_together(hass, monkeypatch):
+    import asyncio
+
+    from custom_components.github_card import closed_read
+
+    class SlowStore:
+        """A store whose load takes a while: the second call comes during the first load."""
+
+        def __init__(self, *args):
+            pass
+
+        async def async_load(self):
+            await asyncio.sleep(0.01)
+            return {"marks": {}}
+
+        async def async_save(self, data):
+            pass
+
+    monkeypatch.setattr(closed_read, "Store", SlowStore)
+    await asyncio.gather(
+        closed_read.async_mark(hass, "o/r", 1, "2026-12-01T00:00:00Z"),
+        closed_read.async_mark(hass, "o/r", 2, "2026-12-01T00:00:00Z"),
+    )
+    assert sorted(await closed_read.async_marks(hass)) == ["o/r#1", "o/r#2"]
 
 
 async def test_closed_read_keeps_the_newest_marks(hass):

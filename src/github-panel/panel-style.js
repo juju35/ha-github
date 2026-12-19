@@ -277,7 +277,7 @@ export const GITHUB_PANEL_STYLE = `
     .crow > .item { flex:1; min-width:0; }
     .crow.dim > .item { opacity:.7; }
     .crow .rd { all:unset; width:36px; height:36px; flex:none; border-radius:50%; display:grid; place-items:center; cursor:pointer;
-                color:var(--primary-text-color); background:var(--card-background-color, #fff); }
+                color:var(--primary-text-color); background:var(--gh-sec); }
     .crow .rd:hover { color:var(--gh-ink); }
     .crow .rd:focus-visible { outline:2px solid var(--gh-accent); outline-offset:1px; }
     .crow .rd .i { width:18px; height:18px; }
