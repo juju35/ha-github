@@ -46,4 +46,5 @@ export default [
   "Mine issues", "Ingen åbne issues i dine repositories.",
   // Closed issues commented after closing
   "Kommenteret efter lukning", "Ingen nye kommentarer på dine lukkede issues.", "{author} kommenterede {when}", "Markér som læst", "Markér som ulæst", "Vis læste ({n})", "Skjul læste",
+  "GitHub kunne ikke læse alle branches: listen kan være ufuldstændig. Opdater for at prøve igen.",
 ];

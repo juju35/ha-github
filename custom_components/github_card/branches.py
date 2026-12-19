@@ -2,8 +2,11 @@
 
 The list comes from one paginated GitHub GraphQL query with the access token of the GitHub integration (the
 token user's own repositories, archived ones left out, 50 per page): every branch but the default one, with the
-date of its last commit and its open pull request, if any. The panel keeps the ones older than the age set in
-Settings. Kept a few minutes; ``refresh`` asks GitHub again.
+date of its last commit and its open pull request, if any. A repository with more than 100 branches has the rest
+read by follow-up queries, side by side, newest first. In a fork, only the user's own branches are kept: an open pull
+request from it, or its last commit theirs and no branch of that name in the upstream project (a branch of the
+upstream project it carries is not theirs, even when its last commit is a contribution of theirs). The panel keeps
+the ones older than the age set in Settings. Kept a few minutes; ``refresh`` asks GitHub again.
 
 A branch is deleted with the GitHub CLI signed in on the host (``gh api --method DELETE
 repos/{repo}/git/refs/heads/{branch}``): the GitHub integration's token may not delete branches. The default branch
@@ -13,6 +16,7 @@ of a repository is never deleted.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 import time
@@ -38,6 +42,10 @@ CACHE = "branches"
 MAX_PAGES = 40  # 2,000 repositories
 SERVER_ERROR_TRIES = 2
 MAX_DELETE = 200
+REF_PAGES = 20  # 2,000 branches per repository
+REF_BATCH = 10  # repositories per follow-up query
+UPSTREAM_BATCH = 50  # branch names looked up in upstream projects per query
+REFS_ORDER = "orderBy: {field: TAG_COMMIT_DATE, direction: DESC}"  # newest first: one's own work is read first
 DELETE_PARALLEL = 4
 REPO_RE = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$")
 # A branch name git accepts (no '..', no control characters, spaces, '~^:?*[\', no leading '-' or '/', no '.lock')
@@ -45,7 +53,12 @@ BRANCH_RE = re.compile(
     r"^(?!-)(?!/)(?!.*\.\.)(?!.*//)(?!.*@\{)(?!.*\.lock$)(?!.*/$)(?!.*\.$)[^\x00-\x20~^:?*\[\\\x7f]{1,250}$"
 )
 
-QUERY = """
+REF = (
+    "name target { ... on Commit { committedDate author { user { login } } } } "
+    "associatedPullRequests(states: OPEN, first: 1) { nodes { number url } }"
+)
+QUERY = (
+    """
 query($endCursor: String) {
   viewer {
     login
@@ -53,20 +66,24 @@ query($endCursor: String) {
       pageInfo { hasNextPage endCursor }
       nodes {
         nameWithOwner
+        isFork
+        parent { nameWithOwner }
         defaultBranchRef { name }
-        refs(refPrefix: "refs/heads/", first: 100) {
+        refs(refPrefix: "refs/heads/", first: 100, """
+    + REFS_ORDER
+    + """) {
           totalCount
-          nodes {
-            name
-            target { ... on Commit { committedDate } }
-            associatedPullRequests(states: OPEN, first: 1) { nodes { number url } }
-          }
+          pageInfo { hasNextPage endCursor }
+          nodes { """
+    + REF
+    + """ }
         }
       }
     }
   }
 }
 """
+)
 
 
 @dataclass
@@ -76,6 +93,9 @@ class Branches:
     repositories: int = 0
     fetched_at: float | None = None
     error: str | None = None
+    partial: bool = False  # GitHub could not read some repositories or branches: the list may lack some
+    # The repositories as read, until their remaining branches are read (not sent to the panel)
+    raw: list[dict[str, Any]] = field(default_factory=list, repr=False)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -83,38 +103,189 @@ class Branches:
             "login": self.login,
             "repositories": self.repositories,
             "fetched_at": self.fetched_at,
-            "error": self.error,
+            "partial": self.partial,
         }
 
 
-def parse(pages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int, str | None]:
-    """The branches (default ones left out), oldest first; the number of repositories; the viewer's login."""
-    branches: list[dict[str, Any]] = []
-    repos = 0
+def read(pages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str | None]:
+    """The repositories of the pages (``name``, ``default``, ``fork``, ``refs``, ``cursor`` of their next branches
+    or None) and the viewer's login."""
+    repos: list[dict[str, Any]] = []
     login = None
     for page in pages:
         viewer = page.get("viewer") or {}
         login = login or viewer.get("login")
         for repo in (viewer.get("repositories") or {}).get("nodes") or []:
-            if not repo:
+            if not repo or not repo.get("nameWithOwner"):
                 continue
-            repos += 1
-            default = (repo.get("defaultBranchRef") or {}).get("name")
-            for ref in (repo.get("refs") or {}).get("nodes") or []:
-                if not ref or ref.get("name") == default:
-                    continue
-                pr = ((ref.get("associatedPullRequests") or {}).get("nodes") or [None])[0]
-                branches.append(
-                    {
-                        "repo": repo["nameWithOwner"],
-                        "branch": ref["name"],
-                        "date": (ref.get("target") or {}).get("committedDate"),
-                        "default": default,
-                        "pr": {"number": pr["number"], "url": pr["url"]} if pr else None,
-                    }
-                )
+            refs = repo.get("refs") or {}
+            info = refs.get("pageInfo") or {}
+            repos.append(
+                {
+                    "name": repo["nameWithOwner"],
+                    "default": (repo.get("defaultBranchRef") or {}).get("name"),
+                    "fork": bool(repo.get("isFork")),
+                    "parent": (repo.get("parent") or {}).get("nameWithOwner"),
+                    "refs": [r for r in refs.get("nodes") or [] if r],
+                    "cursor": info.get("endCursor") if info.get("hasNextPage") else None,
+                }
+            )
+    return repos, login
+
+
+def _with_pr(ref: dict[str, Any]) -> bool:
+    return bool((ref.get("associatedPullRequests") or {}).get("nodes"))
+
+
+def _mine(ref: dict[str, Any], login: str | None) -> bool:
+    author = ((((ref.get("target") or {}).get("author") or {}).get("user")) or {}).get("login") or ""
+    return bool(login) and author.casefold() == login.casefold()
+
+
+def _own(repo: dict[str, Any], ref: dict[str, Any], login: str | None) -> bool:
+    """A branch of a fork that is the user's: an open pull request from it, or its last commit theirs and no branch
+    of that name in the upstream project (``upstream``: the names found there)."""
+    if _with_pr(ref):
+        return True
+    return _mine(ref, login) and ref.get("name") not in repo.get("upstream", set())
+
+
+def upstream_candidates(repos: list[dict[str, Any]], login: str | None) -> list[tuple[dict[str, Any], str]]:
+    """The branches of forks to look up in their upstream project: the user's last commit, no pull request."""
+    return [
+        (repo, ref["name"])
+        for repo in repos
+        if repo["fork"] and repo.get("parent")
+        for ref in repo["refs"]
+        if ref.get("name") != repo["default"] and not _with_pr(ref) and _mine(ref, login)
+    ]
+
+
+def branches_of(repos: list[dict[str, Any]], login: str | None) -> list[dict[str, Any]]:
+    """The branches (default ones left out; in a fork, the user's own only), oldest first."""
+    branches: list[dict[str, Any]] = []
+    for repo in repos:
+        for ref in repo["refs"]:
+            if ref.get("name") == repo["default"] or (repo["fork"] and not _own(repo, ref, login)):
+                continue
+            pr = ((ref.get("associatedPullRequests") or {}).get("nodes") or [None])[0]
+            branches.append(
+                {
+                    "repo": repo["name"],
+                    "branch": ref["name"],
+                    "date": (ref.get("target") or {}).get("committedDate"),
+                    "default": repo["default"],
+                    "pr": {"number": pr["number"], "url": pr["url"]} if pr else None,
+                }
+            )
     branches.sort(key=lambda b: (b["date"] or "", b["repo"].casefold(), b["branch"]))
-    return branches, repos, login
+    return branches
+
+
+def parse(pages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int, str | None]:
+    """The branches of the pages (default ones left out), oldest first; the number of repositories; the login."""
+    repos, login = read(pages)
+    return branches_of(repos, login), len(repos), login
+
+
+def build_refs_query(repos: list[dict[str, Any]]) -> str:
+    """The next branches of these repositories (each after its ``cursor``), one alias per repository."""
+    parts = []
+    for i, repo in enumerate(repos):
+        owner, name = repo["name"].split("/", 1)
+        parts.append(
+            f"r{i}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ "
+            f'refs(refPrefix: "refs/heads/", first: 100, {REFS_ORDER}, after: {json.dumps(repo["cursor"])}) {{ '
+            f"pageInfo {{ hasNextPage endCursor }} nodes {{ {REF} }} }} }}"
+        )
+    return "query { " + " ".join(parts) + " }"
+
+
+def build_upstream_query(lookups: list[tuple[str, str]]) -> str:
+    """Whether each branch name exists in its upstream project (``(owner/name, branch)``): one alias per lookup."""
+    parts = []
+    for i, (parent, branch) in enumerate(lookups):
+        owner, name = parent.split("/", 1)
+        parts.append(
+            f"u{i}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ "
+            f"ref(qualifiedName: {json.dumps('refs/heads/' + branch)}) {{ name }} }}"
+        )
+    return "query { " + " ".join(parts) + " }"
+
+
+async def _post(session: aiohttp.ClientSession, token: str, query: str) -> dict[str, Any] | None:
+    """The ``data`` of a follow-up query (asked again once on a 5xx), or None when it failed or came malformed."""
+    for attempt in range(SERVER_ERROR_TRIES):
+        try:
+            async with session.post(
+                GRAPHQL_URL, json={"query": query}, headers=_headers(token), timeout=aiohttp.ClientTimeout(total=60)
+            ) as resp:
+                if resp.status >= 500 and attempt + 1 < SERVER_ERROR_TRIES:
+                    continue
+                resp.raise_for_status()
+                body = await resp.json()
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            _LOGGER.warning("GitHub Card: a follow-up query of the branches failed: %s", type(err).__name__)
+            return None
+        # Errors beside the data (a repository not readable): its alias comes back empty, the others are kept
+        data = body.get("data") if isinstance(body, dict) else None
+        return data if isinstance(data, dict) else None
+    return None
+
+
+def _refs_page(data: dict[str, Any] | None, alias: str) -> dict[str, Any] | None:
+    refs = ((data or {}).get(alias) or {}).get("refs") if isinstance((data or {}).get(alias), dict) else None
+    return refs if isinstance(refs, dict) and isinstance(refs.get("nodes", []), list) else None
+
+
+async def _more_refs(hass: HomeAssistant, token: str, repos: list[dict[str, Any]]) -> bool:
+    """Read the remaining branches of the repositories with more than 100 (``cursor`` set) into their ``refs``: the
+    follow-up queries of a round run side by side. False when some could not be read — a fork beyond the cap aside,
+    whose unread branches are the oldest ones, of the upstream project."""
+    session = async_get_clientsession(hass)
+    complete = True
+    for _ in range(REF_PAGES):
+        pending = [r for r in repos if r["cursor"]]
+        if not pending:
+            break
+        batches = [pending[i : i + REF_BATCH] for i in range(0, len(pending), REF_BATCH)]
+        answers = await asyncio.gather(*(_post(session, token, build_refs_query(b)) for b in batches))
+        for batch, data in zip(batches, answers, strict=True):
+            for i, repo in enumerate(batch):
+                refs = _refs_page(data, f"r{i}")
+                if refs is None:
+                    repo["cursor"] = None  # not read: given up, the list lacks the rest
+                    complete = False
+                    continue
+                repo["refs"] += [r for r in refs.get("nodes") or [] if isinstance(r, dict)]
+                info = refs.get("pageInfo") or {}
+                repo["cursor"] = info.get("endCursor") if info.get("hasNextPage") else None
+    if any(r["cursor"] and not r["fork"] for r in repos):
+        complete = False  # a repository of the user's own beyond REF_PAGES pages
+    return complete
+
+
+async def _upstream_names(hass: HomeAssistant, token: str, repos: list[dict[str, Any]], login: str | None) -> bool:
+    """Look up in their upstream project the fork branches that look like the user's (``repo["upstream"]``: the
+    names found there). False when some could not be checked (those are kept)."""
+    lookups = upstream_candidates(repos, login)
+    if not lookups:
+        return True
+    session = async_get_clientsession(hass)
+    batches = [lookups[i : i + UPSTREAM_BATCH] for i in range(0, len(lookups), UPSTREAM_BATCH)]
+    answers = await asyncio.gather(
+        *(_post(session, token, build_upstream_query([(r["parent"], b) for r, b in batch])) for batch in batches)
+    )
+    complete = True
+    for batch, data in zip(batches, answers, strict=True):
+        if data is None:
+            complete = False
+            continue
+        for i, (repo, branch) in enumerate(batch):
+            node = data.get(f"u{i}")
+            if isinstance(node, dict) and isinstance(node.get("ref"), dict):
+                repo.setdefault("upstream", set()).add(branch)
+    return complete
 
 
 def _token(hass: HomeAssistant) -> tuple[str | None, str | None]:
@@ -129,8 +300,11 @@ def _headers(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
 
 
-async def async_viewer_pages(hass: HomeAssistant, token: str, query: str) -> tuple[list[dict[str, Any]], str | None]:
-    """Every page of a GraphQL query over ``viewer.repositories`` (paged by ``$endCursor``): the pages, or an error."""
+async def async_viewer_pages(
+    hass: HomeAssistant, token: str, query: str, warnings: list[str] | None = None
+) -> tuple[list[dict[str, Any]], str | None]:
+    """Every page of a GraphQL query over ``viewer.repositories`` (paged by ``$endCursor``): the pages, or an error.
+    A page GitHub answered only in part (``errors`` beside the data) is kept; its messages go to ``warnings``."""
     session = async_get_clientsession(hass)
     pages: list[dict[str, Any]] = []
     cursor = None
@@ -154,6 +328,8 @@ async def async_viewer_pages(hass: HomeAssistant, token: str, query: str) -> tup
             data = body.get("data") or {}
             if body.get("errors") and not data.get("viewer"):
                 return [], f"graphql: {(body['errors'][0] or {}).get('message') or 'error'}"
+            if body.get("errors") and warnings is not None:
+                warnings += [str((e or {}).get("message") or "error") for e in body["errors"]]
             pages.append(data)
             info = ((data.get("viewer") or {}).get("repositories") or {}).get("pageInfo") or {}
             if not info.get("hasNextPage"):
@@ -173,6 +349,7 @@ async def async_cached_viewer(
     failed: Callable[[str], Any],
     max_age: float = CACHE_SECONDS,
     prepare: Callable[[Any], Awaitable[None]] | None = None,
+    warnings: list[str] | None = None,
 ) -> Any:
     """The result kept under ``key`` unless older than ``max_age`` seconds or ``refresh``; else the pages of
     ``query`` made into a result by ``build(pages, now)`` and kept, or ``failed(error)`` (not kept)."""
@@ -184,7 +361,7 @@ async def async_cached_viewer(
     now = time.time()
     if not refresh and cached and cached.fetched_at and now - cached.fetched_at < max_age:
         return cached
-    pages, error = await async_viewer_pages(hass, token, query)
+    pages, error = await async_viewer_pages(hass, token, query, warnings)
     if error:
         return failed(error)
     result = build(pages, now)
@@ -196,14 +373,28 @@ async def async_cached_viewer(
     return result
 
 
-def _branches(pages: list[dict[str, Any]], now: float) -> Branches:
-    branches, repos, login = parse(pages)
-    return Branches(branches, login, repos, now)
-
-
 async def async_branches(hass: HomeAssistant, refresh: bool = False) -> Branches:
     """The branches of the token user's repositories, from the cache unless stale or ``refresh``."""
-    return await async_cached_viewer(hass, CACHE, QUERY, refresh, _branches, lambda error: Branches(error=error))
+    warnings: list[str] = []
+
+    def build(pages: list[dict[str, Any]], now: float) -> Branches:
+        repos, login = read(pages)
+        return Branches([], login, len(repos), now, raw=repos)
+
+    async def prepare(result: Branches) -> None:
+        token = _token(hass)[0]
+        complete = await _more_refs(hass, token, result.raw) if token else False
+        if token:
+            complete = await _upstream_names(hass, token, result.raw, result.login) and complete
+        if warnings:
+            _LOGGER.warning("GitHub Card: GitHub read the branches only in part: %s", "; ".join(warnings[:3]))
+        result.partial = bool(warnings) or not complete
+        result.branches = branches_of(result.raw, result.login)
+        result.raw = []
+
+    return await async_cached_viewer(
+        hass, CACHE, QUERY, refresh, build, lambda error: Branches(error=error), prepare=prepare, warnings=warnings
+    )
 
 
 async def _delete_one(repo: str, branch: str) -> str | None:

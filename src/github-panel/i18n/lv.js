@@ -46,4 +46,5 @@ export default [
   "Manas problēmas", "Jūsu repozitorijos nav atvērtu problēmu.",
   // Closed issues commented after closing
   "Komentētas pēc slēgšanas", "Nav jaunu komentāru jūsu slēgtajām problēmām.", "{author} komentēja {when}", "Atzīmēt kā lasītu", "Atzīmēt kā nelasītu", "Rādīt lasītās ({n})", "Paslēpt lasītās",
+  "GitHub nevarēja nolasīt visus zarus: saraksts var būt nepilnīgs. Atsvaidziniet, lai mēģinātu vēlreiz.",
 ];

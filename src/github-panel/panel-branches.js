@@ -86,6 +86,8 @@ class GitHubPanelBranches {
     const all = rows.some((b) => !b.pr) && rows.every((b) => b.pr || this._branchSel.has(this._branchKey(b)));
     const notes = [];
     if (this._branches.error) notes.push(`<div class="note bad" role="status">${esc(this._t("items_error", { error: this._branches.error }))}</div>`);
+    // GitHub read some repositories or branches only in part: the list may lack some
+    else if (this._branches.partial) notes.push(`<div class="note warn" role="status">${esc(this._t("b_partial"))}</div>`);
     const r = this._branchResult;
     if (r) {
       const ok = r.results.filter((x) => x.ok).length;
