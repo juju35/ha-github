@@ -112,3 +112,5 @@ MAX_FILTER_LENGTH = 500
 SIGNAL_ITEMS_UPDATED = f"{DOMAIN}_items_updated"
 # Sent after the background fetch of My repositories, so open panels update
 SIGNAL_OWNED_UPDATED = f"{DOMAIN}_owned_updated"
+# Sent when a closed issue commented after closing is marked read or unread, so open panels and the sidebar follow
+SIGNAL_CLOSED_READ = f"{DOMAIN}_closed_read"

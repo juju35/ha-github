@@ -51,12 +51,21 @@ class GitHubPanelMyIssues {
     this._renderMyIssues();
     this._updateTabBadges();
     try {
-      await this._hass.callWS({ type: "github_card/closed_read", repo: item.repo, number: item.number, at: read ? item.comment?.at || null : null });
+      await this._hass.callWS({ type: "github_card/closed_read", issue: item.id, at: read ? item.comment?.at || null : null });
     } catch (_err) {
       item.read = !read;
       this._renderMyIssues();
       this._updateTabBadges();
     }
+  }
+
+  /** The read marks changed (on this device or another): each closed issue read up to its latest comment or not. */
+  _applyClosedMarks(marks) {
+    const closed = this._ownedTodo?.closed;
+    if (!closed?.length) return;
+    for (const item of closed) item.read = String(marks?.[item.id] || "") >= String(item.comment?.at || "");
+    this._renderMyIssues();
+    this._updateTabBadges();
   }
 
   _renderMyIssues() {

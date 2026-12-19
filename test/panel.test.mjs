@@ -1015,10 +1015,10 @@ test("My issues: marking a closed issue read saves the time of its latest commen
   p._hass = { ...p._hass, callWS: async (msg) => calls.push(msg) };
   p._renderMyIssues = () => {};
   p._updateTabBadges = () => {};
-  const item = { repo: "juju35/a", number: 5, read: false, comment: { at: "2026-12-02T00:00:00Z" } };
+  const item = { id: "I_5", repo: "juju35/a", number: 5, read: false, comment: { at: "2026-12-02T00:00:00Z" } };
   await p._markClosed(item, true);
   assert.equal(item.read, true);
-  assert.deepEqual({ ...calls.at(-1) }, { type: "github_card/closed_read", repo: "juju35/a", number: 5, at: "2026-12-02T00:00:00Z" });
+  assert.deepEqual({ ...calls.at(-1) }, { type: "github_card/closed_read", issue: "I_5", at: "2026-12-02T00:00:00Z" });
   await p._markClosed(item, false);
   assert.equal(item.read, false);
   assert.equal(calls.at(-1).at, null);
@@ -1026,4 +1026,16 @@ test("My issues: marking a closed issue read saves the time of its latest commen
   p._hass = { ...p._hass, callWS: async () => { throw new Error("x"); } };
   await p._markClosed(item, true);
   assert.equal(item.read, false);
+});
+
+test("My issues: the read marks pushed by another device apply at once", () => {
+  const p = panel();
+  let drawn = 0;
+  p._renderMyIssues = () => (drawn += 1);
+  p._updateTabBadges = () => {};
+  const item = (id) => ({ id, repo: "juju35/a", number: 1, read: false, comment: { at: "2026-12-02T00:00:00Z" } });
+  p._ownedTodo = { issues: [], pulls: [], closed: [item("I_1"), item("I_2"), item("I_3")], fetched_at: 1 };
+  p._applyClosedMarks({ I_1: "2026-12-02T00:00:00Z", I_2: "2026-12-01T00:00:00Z" });
+  assert.deepEqual([...p._ownedTodo.closed.map((i) => i.read)], [true, false, false]);
+  assert.equal(drawn, 1);
 });

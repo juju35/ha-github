@@ -502,6 +502,11 @@ def test_sidebar_totals_followed_others_plus_my_repositories():
     assert totals(items, todo) == {"issues": 6, "pulls": 4, "pending": False, "error": None}
     # Nothing followed yet: only your repositories, not pending
     assert totals(Items(), todo)["pending"] is False and totals(Items(), todo)["issues"] == 4
+    # The unread comments on your closed issues count among the issues; a read one no longer
+    comment = {"at": "2026-12-02T00:00:00Z"}
+    todo.closed = [{"id": "I_1", "comment": comment}, {"id": "I_2", "comment": comment}]
+    assert totals(items, todo)["issues"] == 8
+    assert totals(items, todo, {"I_1": "2026-12-02T00:00:00Z"})["issues"] == 7
 
 
 async def test_todo_counts_all_open_items_under_the_login(hass, github, aioclient_mock: AiohttpClientMocker):
@@ -616,7 +621,7 @@ def test_closed_issues_commented_after_closing():
 
     def issue(n, comments, closed="2026-12-01T00:00:00Z"):
         recent = [{"createdAt": at, "url": f"c{n}", "author": {"login": who}} for at, who in comments]
-        return {"number": n, "title": f"T{n}", "url": f"u{n}", "updatedAt": "2026-12-03T00:00:00Z",
+        return {"id": f"I_{n}", "number": n, "title": f"T{n}", "url": f"u{n}", "updatedAt": "2026-12-03T00:00:00Z",
                 "author": {"login": "octo"}, "comments": {"totalCount": len(comments)}, "labels": {"nodes": []},
                 "closedAt": closed, "repository": {"nameWithOwner": "juju35/a"},
                 "recent": {"nodes": recent}}  # fmt: skip
@@ -642,6 +647,10 @@ def test_closed_issues_commented_after_closing():
     assert [i["number"] for i in closed] == [4, 2, 7]
     assert closed[1]["comment"] == {"at": "2026-12-02T00:00:00Z", "author": "octo", "url": "c2"}
     assert closed[1]["closed"] == "2026-12-01T00:00:00Z" and closed[1]["repo"] == "juju35/a"
+    assert closed[1]["id"] == "I_2"
+    # Without GitHub's id (no stable key for the read mark): left out
+    del data["closed"]["nodes"][1]["id"]
+    assert [i["number"] for i in items.parse_closed(data)] == [4, 7]
 
 
 async def test_closed_read_marks_until_a_newer_comment(hass, github, hass_ws_client, aioclient_mock, hass_storage):
@@ -654,14 +663,19 @@ async def test_closed_read_marks_until_a_newer_comment(hass, github, hass_ws_cli
     entry = MockConfigEntry(domain=DOMAIN, data={}, options={})
     entry.add_to_hass(hass)
     await _setup(hass, entry)
-    item = {"repo": "juju35/a", "number": 2, "comment": {"at": "2026-12-02T00:00:00Z"}}
+    item = {"id": "I_2", "repo": "juju35/a", "number": 2, "comment": {"at": "2026-12-02T00:00:00Z"}}
     hass.data[DOMAIN][TODO_CACHE] = Items([], [], {}, 9e9, closed=[item])
     todo = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/owned_todo"})
     assert todo["result"]["closed"][0]["read"] is False
     at = "2026-12-02T00:00:00Z"
-    msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/closed_read", "repo": "juju35/A", "number": 2, "at": at})
+    # Another panel is open: it gets the marks
+    other = await hass_ws_client(hass)
+    await other.send_json_auto_id({"type": f"{DOMAIN}/subscribe_closed_read"})
+    assert (await other.receive_json())["success"] is True
+    msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/closed_read", "issue": "I_2", "at": at})
     assert msg["result"] == {"ok": True}
-    assert hass_storage[closed_read.STORAGE_KEY]["data"]["marks"] == {"juju35/a#2": at}
+    assert hass_storage[closed_read.STORAGE_KEY]["data"]["marks"] == {"I_2": at}
+    assert (await other.receive_json())["event"] == {"marks": {"I_2": at}}
     todo = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/owned_todo"})
     assert todo["result"]["closed"][0]["read"] is True
     # A newer comment: unread again
@@ -669,9 +683,9 @@ async def test_closed_read_marks_until_a_newer_comment(hass, github, hass_ws_cli
     todo = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/owned_todo"})
     assert todo["result"]["closed"][0]["read"] is False
     # Unread by hand
-    await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/closed_read", "repo": "juju35/a", "number": 2, "at": None})
+    await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/closed_read", "issue": "I_2", "at": None})
     assert hass_storage[closed_read.STORAGE_KEY]["data"]["marks"] == {}
-    bad = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/closed_read", "repo": "bad", "number": 2, "at": None})
+    bad = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/closed_read", "issue": "a b", "at": None})
     assert bad["success"] is False
     await hass.config_entries.async_unload(entry.entry_id)
 
@@ -696,10 +710,10 @@ async def test_closed_read_loaded_once_by_calls_together(hass, monkeypatch):
 
     monkeypatch.setattr(closed_read, "Store", SlowStore)
     await asyncio.gather(
-        closed_read.async_mark(hass, "o/r", 1, "2026-12-01T00:00:00Z"),
-        closed_read.async_mark(hass, "o/r", 2, "2026-12-01T00:00:00Z"),
+        closed_read.async_mark(hass, "I_1", "2026-12-01T00:00:00Z"),
+        closed_read.async_mark(hass, "I_2", "2026-12-01T00:00:00Z"),
     )
-    assert sorted(await closed_read.async_marks(hass)) == ["o/r#1", "o/r#2"]
+    assert sorted(await closed_read.async_marks(hass)) == ["I_1", "I_2"]
 
 
 async def test_closed_read_keeps_the_newest_marks(hass):
@@ -708,7 +722,7 @@ async def test_closed_read_keeps_the_newest_marks(hass):
     closed_read.MAX_MARKS, old = 2, closed_read.MAX_MARKS
     try:
         for n, at in enumerate(["2026-12-03", "2026-12-01", "2026-12-02"], 1):
-            await closed_read.async_mark(hass, "o/r", n, f"{at}T00:00:00Z")
-        assert sorted(await closed_read.async_marks(hass)) == ["o/r#1", "o/r#3"]
+            await closed_read.async_mark(hass, f"I_{n}", f"{at}T00:00:00Z")
+        assert sorted(await closed_read.async_marks(hass)) == ["I_1", "I_3"]
     finally:
         closed_read.MAX_MARKS = old

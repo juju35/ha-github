@@ -3,7 +3,7 @@
 ## 2.28.0 - 2026-12-19
 
 ### Features
-- My issues lists the closed issues of your repositories that someone commented on after their closing (not you), latest comment first, with a link to that comment. **Mark as read** hides one until a newer comment comes; **Show read** lists the read ones, to mark them unread. The marks are kept by Home Assistant, shared by every device. The tab's badge counts the unread ones too.
+- My issues lists the closed issues of your repositories that someone commented on after their closing (not you), latest comment first, with a link to that comment. **Mark as read** hides one until a newer comment comes; **Show read** lists the read ones, to mark them unread. The marks are kept by Home Assistant, shared by every device and applied at once on the other open panels; they follow an issue when its repository is renamed. Comments of bots are left out. The tab's badge and the sidebar badge count the unread ones too.
 
 ## 2.27.3 - 2026-12-15
 

@@ -324,7 +324,7 @@ def _closed_search(login: str) -> str:
     query = f"user:{login} is:closed archived:false is:issue sort:updated-desc"
     return (
         f"closed: search(query: {json.dumps(query)}, type: ISSUE, first: {CLOSED_FIRST}) {{ nodes {{ ... on Issue {{ "
-        f"{_FIELDS} closedAt repository {{ nameWithOwner }} "
+        f"id {_FIELDS} closedAt repository {{ nameWithOwner }} "
         f"recent: comments(last: {CLOSED_COMMENTS}) {{ nodes {{ createdAt url author {{ __typename login }} }} }} "
         "} } }"
     )
@@ -350,7 +350,7 @@ def parse_closed(data: dict[str, Any]) -> list[dict]:
     """The closed issues whose latest comment came after their closing from someone else than the viewer (a reply
     of the viewer's own answers it), latest comment first. Comments of bots (release notes, stale or dependency
     bots) are left out. Each has ``closed`` and its ``comment`` (at, author,
-    url)."""
+    url) and GitHub's ``id``."""
     viewer = ((data.get("viewer") or {}).get("login") or "").casefold()
     closed = []
     for node in _nodes(data, "closed"):
@@ -366,7 +366,10 @@ def parse_closed(data: dict[str, Any]) -> list[dict]:
         author = (last.get("author") or {}).get("login") or ""
         if last["createdAt"] <= closed_at or (viewer and author.casefold() == viewer):
             continue
+        if not node.get("id"):
+            continue
         item = _item((node.get("repository") or {}).get("nameWithOwner") or "", node, False)
+        item["id"] = node["id"]  # GitHub's id of the issue: kept when its repository is renamed or transferred
         item["closed"] = closed_at
         item["comment"] = {"at": last["createdAt"], "author": author, "url": last.get("url") or ""}
         closed.append(item)

@@ -22,8 +22,9 @@ Issues and Pull requests (open ones of the followed repositories) and Settings. 
   activity (GitHub GraphQL API, cached for 5 minutes; ``refresh`` asks GitHub again);
 - ``github_card/owned_todo``: the latest open issues and pull requests of all your repositories, followed or not
   (one GitHub search, your own pull requests left out; cached 5 minutes, ``refresh`` asks GitHub again);
-- ``github_card/closed_read``: marks a closed issue commented after closing as read up to its latest comment (hidden
-  from My issues until a newer comment comes), or unread;
+- ``github_card/closed_read``: marks a closed issue commented after closing (``issue``: its GitHub id) as read up to
+  its latest comment (hidden from My issues until a newer comment comes), or unread;
+  ``github_card/subscribe_closed_read`` pushes the marks to the open panels when they change;
 - ``github_card/subscribe_owned``: My repositories pushed after each background fetch (Settings: an interval);
 - ``github_card/repo_items``: the open issues and pull requests of one repository, followed or not (a repository
   unfolded in My repositories; cached for 5 minutes per repository, ``refresh`` asks GitHub again);
@@ -44,7 +45,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
 from .branches import MAX_DELETE, async_branches, async_delete
-from .closed_read import annotate, async_mark, async_marks
+from .closed_read import annotate, async_mark, async_marks, current_marks, unread
 from .const import (
     CONF_BRANCH_AGE_DAYS,
     CONF_FILTER,
@@ -74,6 +75,7 @@ from .const import (
     PANEL_PATH,
     PANEL_URL,
     REPO_PROTECTIONS,
+    SIGNAL_CLOSED_READ,
     SIGNAL_ITEMS_UPDATED,
     SIGNAL_OWNED_UPDATED,
     VERSION,
@@ -117,6 +119,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         _ws_subscribe_owned,
         _ws_owned_todo,
         _ws_closed_read,
+        _ws_subscribe_closed_read,
         _ws_repo_items,
         _ws_branches,
         _ws_delete_branches,
@@ -214,15 +217,18 @@ async def _ws_subscribe_items(hass: HomeAssistant, connection: websocket_api.Act
     _forward()
 
 
-def totals(items: Any, todo: Any = None) -> dict[str, Any]:
+def totals(items: Any, todo: Any = None, marks: dict[str, str] | None = None) -> dict[str, Any]:
     """The open issue and pull request counts of the sidebar badge, from the caches: the followed repositories of
-    other accounts, plus all of your own repositories (To handle of My repositories, followed or not)."""
+    other accounts, plus all of your own repositories (To handle of My repositories, followed or not), with the
+    unread comments on your closed issues among the issues."""
     owner, own = next(iter((todo.totals or {}).items()), (None, None)) if todo and not todo.error else (None, None)
     counts = [
         t for repo, t in (items.totals or {}).items() if not owner or repo.split("/")[0].casefold() != owner.casefold()
     ]
     if own:
         counts.append(own)
+    if todo and not todo.error and (closed := unread(todo.closed or [], marks or {})):
+        counts.append({"issues": closed})
     return {
         "issues": sum(t.get("issues", 0) for t in counts),
         "pulls": sum(t.get("pulls", 0) for t in counts),
@@ -240,15 +246,19 @@ async def _ws_subscribe_totals(hass: HomeAssistant, connection: websocket_api.Ac
 
     @callback
     def _forward() -> None:
-        connection.send_message(websocket_api.event_message(msg["id"], totals(current_items(hass), current_todo(hass))))
+        totals_now = totals(current_items(hass), current_todo(hass), current_marks(hass))
+        connection.send_message(websocket_api.event_message(msg["id"], totals_now))
 
-    off_items = async_dispatcher_connect(hass, SIGNAL_ITEMS_UPDATED, _forward)
-    off_owned = async_dispatcher_connect(hass, SIGNAL_OWNED_UPDATED, _forward)
+    await async_marks(hass)  # loaded before the first count
+    offs = [
+        async_dispatcher_connect(hass, signal, _forward)
+        for signal in (SIGNAL_ITEMS_UPDATED, SIGNAL_OWNED_UPDATED, SIGNAL_CLOSED_READ)
+    ]
 
     @callback
     def _unsubscribe() -> None:
-        off_items()
-        off_owned()
+        for off in offs:
+            off()
 
     connection.subscriptions[msg["id"]] = _unsubscribe
     connection.send_result(msg["id"])
@@ -291,8 +301,8 @@ async def _ws_owned_todo(hass: HomeAssistant, connection: websocket_api.ActiveCo
 @websocket_api.websocket_command(
     {
         vol.Required("type"): f"{DOMAIN}/closed_read",
-        vol.Required("repo"): vol.All(str, vol.Length(min=3, max=200), vol.Match(r"^[^/\s]+/[^/\s]+$")),
-        vol.Required("number"): vol.All(int, vol.Range(min=1)),
+        # GitHub's id of the issue (a node id such as I_kwDO…)
+        vol.Required("issue"): vol.All(str, vol.Length(min=1, max=100), vol.Match(r"^[A-Za-z0-9_=-]+$")),
         # The time of the latest comment read (ISO 8601, as GitHub gives it); null: unread again
         vol.Required("at"): vol.Any(None, vol.All(str, vol.Length(min=10, max=40))),
     }
@@ -301,8 +311,23 @@ async def _ws_owned_todo(hass: HomeAssistant, connection: websocket_api.ActiveCo
 @websocket_api.async_response
 async def _ws_closed_read(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     """Mark a closed issue commented after closing read (hidden until a newer comment) or unread."""
-    await async_mark(hass, msg["repo"], msg["number"], msg["at"])
+    await async_mark(hass, msg["issue"], msg["at"])
     connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_closed_read"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_subscribe_closed_read(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Push the read marks ``{issue id: time of the comment read}`` when one changes (another device marked one)."""
+
+    @callback
+    def _forward() -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], {"marks": current_marks(hass)}))
+
+    await async_marks(hass)
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_CLOSED_READ, _forward)
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe_owned"})
