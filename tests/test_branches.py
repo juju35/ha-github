@@ -243,3 +243,96 @@ async def test_branches_read_in_part_are_flagged(hass, github, aioclient_mock: A
     aioclient_mock.post(br.GRAPHQL_URL, json=page)
     result = await br.async_branches(hass)
     assert result.error is None and result.partial is True and [b["branch"] for b in result.branches] == ["dev"]
+
+
+def _fork(refs, cursor=None):
+    return {
+        "nameWithOwner": "juju35/core",
+        "isFork": True,
+        "parent": {"nameWithOwner": "home-assistant/core"},
+        "defaultBranchRef": {"name": "dev"},
+        "refs": {"pageInfo": {"hasNextPage": bool(cursor), "endCursor": cursor}, "nodes": refs},
+    }
+
+
+def _answering(aioclient_mock, answers):
+    from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
+
+    queries = []
+    answers = iter(answers)
+
+    async def answer(method, url, data):
+        queries.append(data["query"])
+        status, body = next(answers)
+        return AiohttpClientMockResponse(method, url, status=status, json=body)
+
+    aioclient_mock.post(br.GRAPHQL_URL, side_effect=answer)
+    return queries
+
+
+async def test_a_fork_branch_named_as_upstream_is_not_mine(hass, github, aioclient_mock: AiohttpClientMocker):
+    fork = _fork([_ref("rc", "2026-10-01T00:00:00Z", "juju35"), _ref("fix/mine", "2026-10-01T00:00:00Z", "juju35")])
+    # The upstream project has a branch "rc" (my contribution merged on it), not "fix/mine"
+    queries = _answering(
+        aioclient_mock,
+        [(200, _page([fork])), (200, {"data": {"u0": {"ref": {"name": "rc"}}, "u1": {"ref": None}}})],
+    )
+    result = await br.async_branches(hass)
+    assert [b["branch"] for b in result.branches] == ["fix/mine"] and result.partial is False
+    assert 'repository(owner: "home-assistant", name: "core")' in queries[-1]
+    assert 'ref(qualifiedName: "refs/heads/rc")' in queries[-1]
+
+
+async def test_follow_ups_asked_again_on_a_server_error_and_survive_bad_answers(
+    hass, github, aioclient_mock: AiohttpClientMocker
+):
+    big = _repo("ha-a", "main", [("b1", "2026-10-01T00:00:00Z", None)])
+    big["refs"]["pageInfo"] = {"hasNextPage": True, "endCursor": "c1"}
+    more = {
+        "data": {"r0": {"refs": {"pageInfo": {"hasNextPage": False}, "nodes": [_ref("b2", "2026-10-02T00:00:00Z")]}}}
+    }
+    _answering(aioclient_mock, [(200, _page([big])), (502, {}), (200, more)])
+    result = await br.async_branches(hass)
+    assert [b["branch"] for b in result.branches] == ["b1", "b2"] and result.partial is False
+    # A malformed answer: the list stays, flagged incomplete
+    aioclient_mock.clear_requests()
+    _answering(aioclient_mock, [(200, _page([big])), (200, ["not", "an", "object"])])
+    result = await br.async_branches(hass, refresh=True)
+    assert result.error is None and [b["branch"] for b in result.branches] == ["b1"] and result.partial is True
+
+
+async def test_a_fork_beyond_the_cap_is_not_flagged(hass, github, aioclient_mock: AiohttpClientMocker, monkeypatch):
+    monkeypatch.setattr(br, "REF_PAGES", 1)
+    fork = _fork([_ref("dev", "2026-12-01T00:00:00Z", "octo")], cursor="c1")
+    page2 = {"data": {"r0": {"refs": {"pageInfo": {"hasNextPage": True, "endCursor": "c2"}, "nodes": []}}}}
+    _answering(aioclient_mock, [(200, _page([fork])), (200, page2)])
+    result = await br.async_branches(hass)
+    assert result.partial is False
+
+
+async def test_follow_ups_run_side_by_side(hass, github, aioclient_mock: AiohttpClientMocker, monkeypatch):
+    import asyncio
+
+    from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
+
+    monkeypatch.setattr(br, "REF_BATCH", 1)
+    repos = []
+    for name in ("ha-a", "ha-b"):
+        repo = _repo(name, "main", [("x", "2026-10-01T00:00:00Z", None)])
+        repo["refs"]["pageInfo"] = {"hasNextPage": True, "endCursor": "c1"}
+        repos.append(repo)
+    running = {"now": 0, "most": 0}
+
+    async def answer(method, url, data):
+        if "viewer" in data["query"]:
+            return AiohttpClientMockResponse(method, url, json=_page(repos))
+        running["now"] += 1
+        running["most"] = max(running["most"], running["now"])
+        await asyncio.sleep(0.01)
+        running["now"] -= 1
+        empty = {"pageInfo": {"hasNextPage": False}, "nodes": []}
+        return AiohttpClientMockResponse(method, url, json={"data": {"r0": {"refs": empty}}})
+
+    aioclient_mock.post(br.GRAPHQL_URL, side_effect=answer)
+    await br.async_branches(hass)
+    assert running["most"] == 2
