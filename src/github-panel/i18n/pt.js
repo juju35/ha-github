@@ -46,4 +46,5 @@ export default [
   "As minhas issues", "Nenhuma issue aberta nos seus repositórios.",
   // Closed issues commented after closing
   "Comentadas após o fecho", "Nenhum comentário novo nas suas issues fechadas.", "{author} comentou {when}", "Marcar como lida", "Marcar como não lida", "Mostrar lidas ({n})", "Ocultar lidas",
+  "O GitHub não conseguiu ler todos os ramos: a lista pode estar incompleta. Atualize para tentar novamente.",
 ];

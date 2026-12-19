@@ -1039,3 +1039,15 @@ test("My issues: the read marks pushed by another device apply at once", () => {
   assert.deepEqual([...p._ownedTodo.closed.map((i) => i.read)], [true, false, false]);
   assert.equal(drawn, 1);
 });
+
+test("Branches: a list GitHub read only in part says so", () => {
+  const p = panel();
+  const host = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  p.shadowRoot.getElementById = (id) => (id === "branches" ? host : null);
+  p._branches = { branches: [], repositories: 1, fetched_at: 1, error: null, partial: true };
+  p._renderBranches();
+  assert.match(host.innerHTML, /note warn[^>]*>[^<]*la liste peut être incomplète/);
+  p._branches = { ...p._branches, partial: false };
+  p._renderBranches();
+  assert.doesNotMatch(host.innerHTML, /incomplète/);
+});

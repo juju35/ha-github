@@ -177,3 +177,69 @@ async def test_panel_commands(hass, entry, github, hass_ws_client, aioclient_moc
     await client.send_json_auto_id({"type": f"{DOMAIN}/delete_branches", "branches": []})
     msg = await client.receive_json()
     assert not msg["success"]
+
+
+def _ref(name, date, author=None, pr=None, repo="r"):
+    return {
+        "name": name,
+        "target": {"committedDate": date, "author": {"user": {"login": author} if author else None}},
+        "associatedPullRequests": {
+            "nodes": [{"number": pr, "url": f"https://github.com/juju35/{repo}/pull/{pr}"}] if pr else []
+        },
+    }
+
+
+def test_a_fork_keeps_only_my_branches():
+    fork = {
+        "nameWithOwner": "juju35/core",
+        "isFork": True,
+        "defaultBranchRef": {"name": "dev"},
+        "refs": {
+            "pageInfo": {"hasNextPage": False},
+            "nodes": [
+                _ref("dev", "2026-12-01T00:00:00Z", "octo"),
+                _ref("rc", "2026-12-01T00:00:00Z", "octo"),  # the upstream project's
+                _ref("fix/mine", "2026-11-01T00:00:00Z", "JUJU35"),  # my last commit
+                _ref("feat/pr", "2026-10-01T00:00:00Z", "octo", pr=7),  # my open pull request from it
+                _ref("orphan", "2026-10-01T00:00:00Z"),  # no GitHub account behind the commit
+            ],
+        },
+    }
+    own = _repo("ha-a", "main", [("other", "2026-09-01T00:00:00Z", None)])
+    found, repos, _ = br.parse([_page([fork, own])["data"]])
+    assert repos == 2
+    assert [(b["repo"], b["branch"]) for b in found] == [
+        ("juju35/ha-a", "other"),
+        ("juju35/core", "feat/pr"),
+        ("juju35/core", "fix/mine"),
+    ]
+
+
+async def test_more_than_100_branches_are_all_read(hass, github, aioclient_mock: AiohttpClientMocker):
+    from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
+
+    big = _repo("ha-a", "main", [(f"b{n:03d}", "2026-10-01T00:00:00Z", None) for n in range(100)])
+    big["refs"]["pageInfo"] = {"hasNextPage": True, "endCursor": "c1"}
+    more = {
+        "data": {"r0": {"refs": {"pageInfo": {"hasNextPage": False}, "nodes": [_ref("b100", "2026-10-02T00:00:00Z")]}}}
+    }
+    answers = iter([_page([big]), more])
+    queries = []
+
+    async def answer(method, url, data):
+        queries.append(data["query"])
+        return AiohttpClientMockResponse(method, url, json=next(answers))
+
+    aioclient_mock.post(br.GRAPHQL_URL, side_effect=answer)
+    result = await br.async_branches(hass)
+    assert len(result.branches) == 101 and result.branches[-1]["branch"] == "b100"
+    assert result.partial is False and "raw" not in result.as_dict()
+    assert 'after: "c1"' in queries[-1] and 'repository(owner: "juju35", name: "ha-a")' in queries[-1]
+
+
+async def test_branches_read_in_part_are_flagged(hass, github, aioclient_mock: AiohttpClientMocker):
+    page = _page([_repo("ha-a", "main", [("dev", "2026-10-01T00:00:00Z", None)]), None])
+    page["errors"] = [{"message": "Something went wrong while executing your query"}]
+    aioclient_mock.post(br.GRAPHQL_URL, json=page)
+    result = await br.async_branches(hass)
+    assert result.error is None and result.partial is True and [b["branch"] for b in result.branches] == ["dev"]

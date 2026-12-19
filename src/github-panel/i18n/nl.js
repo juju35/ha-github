@@ -46,4 +46,5 @@ export default [
   "Mijn issues", "Geen open issues in je repositories.",
   // Closed issues commented after closing
   "Gereageerd na sluiten", "Geen nieuwe reacties op je gesloten issues.", "{author} reageerde {when}", "Markeren als gelezen", "Markeren als ongelezen", "Gelezen tonen ({n})", "Gelezen verbergen",
+  "GitHub kon niet alle branches lezen: de lijst is mogelijk onvolledig. Vernieuw om het opnieuw te proberen.",
 ];

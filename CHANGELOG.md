@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.28.1 - 2026-12-19
+
+### Fixes
+- Branches lists every branch of a repository with more than 100, and in a fork only your own branches (your last commit, or your open pull request from it), not those of the upstream project. A list GitHub read only in part says so.
+
 ## 2.28.0 - 2026-12-19
 
 ### Features

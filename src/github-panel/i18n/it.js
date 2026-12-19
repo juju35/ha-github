@@ -46,4 +46,5 @@ export default [
   "Le mie issue", "Nessuna issue aperta nei tuoi repository.",
   // Closed issues commented after closing
   "Commentate dopo la chiusura", "Nessun nuovo commento sulle tue issue chiuse.", "{author} ha commentato {when}", "Segna come letta", "Segna come non letta", "Mostra lette ({n})", "Nascondi lette",
+  "GitHub non ha potuto leggere tutti i branch: l’elenco potrebbe essere incompleto. Aggiorna per riprovare.",
 ];

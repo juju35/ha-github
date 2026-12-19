@@ -46,4 +46,5 @@ export default [
   "Moje problémy", "Vo vašich repozitároch nie je žiadny otvorený problém.",
   // Closed issues commented after closing
   "Komentované po zatvorení", "Žiadne nové komentáre k vašim zatvoreným problémom.", "{author} komentoval(a) {when}", "Označiť ako prečítané", "Označiť ako neprečítané", "Zobraziť prečítané ({n})", "Skryť prečítané",
+  "GitHub nedokázal načítať všetky vetvy: zoznam môže byť neúplný. Obnovte a skúste to znova.",
 ];

@@ -46,4 +46,5 @@ export default [
   "Moje zgłoszenia", "Brak otwartych zgłoszeń w Twoich repozytoriach.",
   // Closed issues commented after closing
   "Skomentowane po zamknięciu", "Brak nowych komentarzy w Twoich zamkniętych zgłoszeniach.", "{author} skomentował(a) {when}", "Oznacz jako przeczytane", "Oznacz jako nieprzeczytane", "Pokaż przeczytane ({n})", "Ukryj przeczytane",
+  "GitHub nie mógł odczytać wszystkich gałęzi: lista może być niepełna. Odśwież, aby spróbować ponownie.",
 ];

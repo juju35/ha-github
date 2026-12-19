@@ -46,4 +46,5 @@ export default [
   "Saját hibajegyeim", "Nincs nyitott hibajegy a tárolóidban.",
   // Closed issues commented after closing
   "Lezárás után hozzászólt", "Nincs új hozzászólás a lezárt hibajegyeidnél.", "{author} hozzászólt {when}", "Megjelölés olvasottként", "Megjelölés olvasatlanként", "Olvasottak mutatása ({n})", "Olvasottak elrejtése",
+  "A GitHub nem tudott minden ágat beolvasni: a lista hiányos lehet. Frissíts az újrapróbáláshoz.",
 ];

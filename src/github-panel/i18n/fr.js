@@ -46,4 +46,5 @@ export default [
   "Mes issues", "Aucune issue ouverte sur vos dépôts.",
   // Closed issues commented after closing
   "Commentées après fermeture", "Aucun nouveau commentaire sur vos issues fermées.", "{author} a commenté {when}", "Marquer comme lu", "Marquer comme non lu", "Afficher les lues ({n})", "Masquer les lues",
+  "GitHub n’a pas pu lire toutes les branches : la liste peut être incomplète. Actualisez pour réessayer.",
 ];
