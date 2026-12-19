@@ -44,4 +44,6 @@ export default [
   "Nichts zu erledigen in deinen Repositorys",
   "Noch kein Repository eines anderen Kontos verfolgt: wähle einen Vorschlag oder füge unten eines hinzu.",
   "Meine Issues", "Keine offenen Issues in deinen Repositories.",
+  // Closed issues commented after closing
+  "Nach dem Schließen kommentiert", "Kein neuer Kommentar zu deinen geschlossenen Issues.", "{author} hat {when} kommentiert", "Als gelesen markieren", "Als ungelesen markieren", "Gelesene anzeigen ({n})", "Gelesene ausblenden",
 ];

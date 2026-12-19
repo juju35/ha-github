@@ -44,4 +44,6 @@ export default [
   "Nincs teendő a tárolóidban",
   "Még nem követsz más fiókhoz tartozó tárolót: válassz egy javaslatot, vagy adj hozzá egyet lent.",
   "Saját hibajegyeim", "Nincs nyitott hibajegy a tárolóidban.",
+  // Closed issues commented after closing
+  "Lezárás után hozzászólt", "Nincs új hozzászólás a lezárt hibajegyeidnél.", "{author} hozzászólt {when}", "Megjelölés olvasottként", "Megjelölés olvasatlanként", "Olvasottak mutatása ({n})", "Olvasottak elrejtése",
 ];

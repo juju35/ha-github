@@ -44,4 +44,6 @@ export default [
   "Nimic de rezolvat în depozitele dvs.",
   "Niciun depozit al altui cont urmărit încă: alegeți o sugestie sau adăugați unul mai jos.",
   "Issue-urile mele", "Niciun issue deschis în depozitele tale.",
+  // Closed issues commented after closing
+  "Comentate după închidere", "Niciun comentariu nou la issue-urile tale închise.", "{author} a comentat {when}", "Marchează ca citit", "Marchează ca necitit", "Afișează citite ({n})", "Ascunde citite",
 ];

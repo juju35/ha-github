@@ -44,4 +44,6 @@ export default [
   "Rien à traiter sur vos dépôts",
   "Aucun dépôt d’un autre compte suivi : choisissez une suggestion ou ajoutez-en un ci-dessous.",
   "Mes issues", "Aucune issue ouverte sur vos dépôts.",
+  // Closed issues commented after closing
+  "Commentées après fermeture", "Aucun nouveau commentaire sur vos issues fermées.", "{author} a commenté {when}", "Marquer comme lu", "Marquer comme non lu", "Afficher les lues ({n})", "Masquer les lues",
 ];

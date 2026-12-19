@@ -44,4 +44,6 @@ export default [
   "V vaših repozitorijih ni ničesar za obravnavo",
   "Še ne spremljate nobenega repozitorija drugega računa: izberite predlog ali ga dodajte spodaj.",
   "Moje težave", "V vaših repozitorijih ni odprtih težav.",
+  // Closed issues commented after closing
+  "Komentirano po zaprtju", "Ni novih komentarjev na vaših zaprtih težavah.", "{author} je komentiral(a) {when}", "Označi kot prebrano", "Označi kot neprebrano", "Prikaži prebrane ({n})", "Skrij prebrane",
 ];

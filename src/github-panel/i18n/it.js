@@ -44,4 +44,6 @@ export default [
   "Niente da gestire nei tuoi repository",
   "Nessun repository di un altro account seguito: scegli un suggerimento o aggiungine uno qui sotto.",
   "Le mie issue", "Nessuna issue aperta nei tuoi repository.",
+  // Closed issues commented after closing
+  "Commentate dopo la chiusura", "Nessun nuovo commento sulle tue issue chiuse.", "{author} ha commentato {when}", "Segna come letta", "Segna come non letta", "Mostra lette ({n})", "Nascondi lette",
 ];

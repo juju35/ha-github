@@ -44,4 +44,6 @@ export default [
   "Niets te doen in je repositories",
   "Nog geen repository van een ander account gevolgd: kies een suggestie of voeg er hieronder een toe.",
   "Mijn issues", "Geen open issues in je repositories.",
+  // Closed issues commented after closing
+  "Gereageerd na sluiten", "Geen nieuwe reacties op je gesloten issues.", "{author} reageerde {when}", "Markeren als gelezen", "Markeren als ongelezen", "Gelezen tonen ({n})", "Gelezen verbergen",
 ];

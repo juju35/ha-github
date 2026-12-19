@@ -16,7 +16,9 @@ class GitHubPanelItems {
       const t = this._ownedTodo;
       if (!t || t.busy || t.error) return null;
       const key = tab === "owned" ? "pulls" : "issues";
-      return Object.values(t.totals || {}).reduce((n, c) => n + (c[key] || 0), 0);
+      const open = Object.values(t.totals || {}).reduce((n, c) => n + (c[key] || 0), 0);
+      // My issues: the closed issues with an unread comment after closing too
+      return tab === "myissues" ? open + (t.closed || []).filter((i) => !i.read).length : open;
     }
     if (tab !== "issues" && tab !== "pulls") return null;
     if (!this._items || this._items.error) return null;
@@ -117,6 +119,7 @@ class GitHubPanelItems {
       hideRepo ? `#${esc(item.number)}` : `${esc(item.repo)} #${esc(item.number)}`,
       item.author && !hideAuthor ? esc(this._t("by", { author: item.author })) : "",
       item.updated ? esc(this._t("updated", { when: this._ago(item.updated) })) : "",
+      item.note ? esc(item.note) : "",
     ].filter(Boolean);
     const pills = [];
     if (kind === "pulls") {
@@ -140,7 +143,7 @@ class GitHubPanelItems {
     }
     if (item.comments) pills.push(`<span class="com" title="${esc(this._t("comments", { n: item.comments }))}">${githubPanelIcon("comment")}${esc(item.comments)}</span>`);
     const url = /^https:\/\/github\.com\//.test(item.url) ? item.url : `https://github.com/${item.repo}`;
-    const tone = item.draft ? "" : kind === "pulls" ? "acc" : "good";
+    const tone = item.draft ? "" : kind === "pulls" ? "acc" : kind === "closed" ? "done" : "good";
     return `<a class="row item${item.draft ? " draft" : ""}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
         <span class="ic ${tone}">${githubPanelIcon(kind === "pulls" ? "pr" : "issue")}</span>
         <div class="who"><span class="n t">${esc(item.title)}</span><span class="s">${meta.join(" · ")}</span></div>

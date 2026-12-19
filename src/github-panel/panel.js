@@ -154,17 +154,10 @@ export class GitHubPanel extends HTMLElement {
     this._fold = null;
     this._watchConnection(false);
     clearTimeout(this._retryTimer);
-    if (this._unsub) {
-      this._unsub.then((off) => off()).catch(() => {});
-      this._unsub = null;
-    }
-    if (this._itemsUnsub) {
-      this._itemsUnsub.then((off) => off()).catch(() => {});
-      this._itemsUnsub = null;
-    }
-    if (this._ownedUnsub) {
-      this._ownedUnsub.then((off) => off()).catch(() => {});
-      this._ownedUnsub = null;
+    for (const key of ["_unsub", "_itemsUnsub", "_ownedUnsub", "_closedUnsub"]) {
+      if (!this[key]) continue;
+      this[key].then((off) => off()).catch(() => {});
+      this[key] = null;
     }
   }
 
@@ -244,6 +237,15 @@ export class GitHubPanel extends HTMLElement {
       .catch(() => () => {});
     this._subscribeItems();
     this._subscribeOwned();
+    this._subscribeClosedRead();
+  }
+
+  // My issues: the read marks of the closed issues commented after closing, pushed when one changes (another device)
+  _subscribeClosedRead() {
+    if (this._closedUnsub || !this._hass?.connection) return;
+    this._closedUnsub = this._hass.connection
+      .subscribeMessage((msg) => this._applyClosedMarks(msg?.marks || {}), { type: "github_card/subscribe_closed_read" })
+      .catch(() => () => {});
   }
 
   // My repositories: pushed after each background fetch (when an interval is set in Settings)

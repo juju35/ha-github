@@ -132,12 +132,14 @@ class Items:
     totals: dict[str, dict[str, int]] = field(default_factory=dict)
     fetched_at: float | None = None
     error: str | None = None
+    closed: list[dict] = field(default_factory=list)  # closed issues commented after closing (To handle only)
 
     def as_dict(self) -> dict[str, Any]:
         return {
             "issues": self.issues,
             "pulls": self.pulls,
             "totals": self.totals,
+            "closed": self.closed,
             "fetched_at": self.fetched_at,
             "error": self.error,
             # Never fetched yet (the first background poll has not landed): the panel keeps showing "loading"
@@ -312,18 +314,66 @@ def _todo_issues_search(login: str, after: str | None = None) -> str:
     )
 
 
+# Closed issues commented after their closing (My issues tab): the most recently updated closed issues of the user's
+# repositories — a new comment updates an issue, so the commented ones come first — with their latest comments.
+CLOSED_FIRST = 50
+CLOSED_COMMENTS = 10
+
+
+def _closed_search(login: str) -> str:
+    query = f"user:{login} is:closed archived:false is:issue sort:updated-desc"
+    return (
+        f"closed: search(query: {json.dumps(query)}, type: ISSUE, first: {CLOSED_FIRST}) {{ nodes {{ ... on Issue {{ "
+        f"id {_FIELDS} closedAt repository {{ nameWithOwner }} "
+        f"recent: comments(last: {CLOSED_COMMENTS}) {{ nodes {{ createdAt url author {{ __typename login }} }} }} "
+        "} } }"
+    )
+
+
 def build_todo_query(login: str, after: str | None = None) -> str:
     """The searches of the open issues and of the open pull requests not authored by ``login`` in ``login``'s
-    repositories (a validated login), each with the count of all of them (the tab's and the sidebar's badges).
-    With ``after`` (the cursor of the previous page): the next page of the issues only."""
+    repositories (a validated login), each with the count of all of them (the tab's and the sidebar's badges), and
+    of the latest closed issues with their latest comments. With ``after`` (the cursor of the previous page): the
+    next page of the open issues only."""
     if after:
         return f"query {{ {_todo_issues_search(login, after)} }}"
     pulls = f"user:{login} is:open archived:false is:pr -author:{login} sort:updated-desc"
     return (
         f"query {{ viewer {{ login }} {_todo_issues_search(login)} "
         f"pulls: search(query: {json.dumps(pulls)}, type: ISSUE, first: {TODO_FIRST}) {{ issueCount nodes {{ "
-        f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision repository {{ nameWithOwner }} }} }} }} }}"
+        f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision repository {{ nameWithOwner }} }} }} }} "
+        f"{_closed_search(login)} }}"
     )
+
+
+def parse_closed(data: dict[str, Any]) -> list[dict]:
+    """The closed issues whose latest comment came after their closing from someone else than the viewer (a reply
+    of the viewer's own answers it), latest comment first. Comments of bots (release notes, stale or dependency
+    bots) are left out. Each has ``closed`` and its ``comment`` (at, author,
+    url) and GitHub's ``id``."""
+    viewer = ((data.get("viewer") or {}).get("login") or "").casefold()
+    closed = []
+    for node in _nodes(data, "closed"):
+        closed_at = node.get("closedAt") or ""
+        comments = [
+            c
+            for c in (node.get("recent") or {}).get("nodes") or []
+            if c and c.get("createdAt") and (c.get("author") or {}).get("__typename") != "Bot"
+        ]
+        if not closed_at or not comments:
+            continue
+        last = max(comments, key=lambda c: c["createdAt"])
+        author = (last.get("author") or {}).get("login") or ""
+        if last["createdAt"] <= closed_at or (viewer and author.casefold() == viewer):
+            continue
+        if not node.get("id"):
+            continue
+        item = _item((node.get("repository") or {}).get("nameWithOwner") or "", node, False)
+        item["id"] = node["id"]  # GitHub's id of the issue: kept when its repository is renamed or transferred
+        item["closed"] = closed_at
+        item["comment"] = {"at": last["createdAt"], "author": author, "url": last.get("url") or ""}
+        closed.append(item)
+    return sorted(closed, key=lambda i: i["comment"]["at"], reverse=True)
 
 
 def _nodes(data: dict[str, Any], key: str) -> list[dict[str, Any]]:
@@ -398,7 +448,7 @@ async def async_owned_todo(hass: HomeAssistant, refresh: bool = False) -> Items:
         "issues": int((data.get("issues") or {}).get("issueCount") or len(issues)),
         "pulls": int((data.get("pulls") or {}).get("issueCount") or len(pulls)),
     }
-    items = cache[TODO_CACHE] = Items(issues, pulls, {owner: counts}, time.time())
+    items = cache[TODO_CACHE] = Items(issues, pulls, {owner: counts}, time.time(), closed=parse_closed(data))
     return items
 
 

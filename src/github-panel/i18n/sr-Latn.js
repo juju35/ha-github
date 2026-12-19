@@ -44,4 +44,6 @@ export default [
   "Ništa za rešavanje u vašim spremištima",
   "Još ne pratite nijedno spremište drugog naloga: izaberite predlog ili dodajte jedno ispod.",
   "Moji problemi", "Nema otvorenih problema u vašim repozitorijumima.",
+  // Closed issues commented after closing
+  "Komentarisano posle zatvaranja", "Nema novih komentara na vašim zatvorenim problemima.", "{author} je komentarisao {when}", "Označi kao pročitano", "Označi kao nepročitano", "Prikaži pročitane ({n})", "Sakrij pročitane",
 ];

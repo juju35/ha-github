@@ -44,4 +44,6 @@ export default [
   "Inget att hantera i dina repositorier",
   "Inget repositorium från ett annat konto följs ännu: välj ett förslag eller lägg till ett nedan.",
   "Mina ärenden", "Inga öppna ärenden i dina repon.",
+  // Closed issues commented after closing
+  "Kommenterade efter stängning", "Inga nya kommentarer på dina stängda ärenden.", "{author} kommenterade {when}", "Markera som läst", "Markera som oläst", "Visa lästa ({n})", "Dölj lästa",
 ];
