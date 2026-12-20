@@ -61,7 +61,7 @@ query($endCursor: String) {
         discussions { totalCount }
         latestRelease { name tagName url releaseAssets(first: 100) { nodes { downloadCount } } }
         refs(refPrefix: "refs/tags/", first: 1, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes { name } }
-        defaultBranchRef { target { ... on Commit { oid messageHeadline url } } }
+        defaultBranchRef { name target { ... on Commit { oid messageHeadline url statusCheckRollup { state } } } }
         lastPull: pullRequests(LATEST) { nodes { title number url } }
         lastIssue: issues(LATEST) { nodes { title number url } }
         lastDiscussion: discussions(LATEST) { nodes { title number url } }
@@ -147,6 +147,32 @@ def _marketplace_file(node: dict[str, Any]) -> str:
     return name if isinstance(name, str) else ""
 
 
+# The checks of the default branch's last commit (its CI), from GitHub's rollup of check runs and statuses
+_CI_STATES = {
+    "SUCCESS": "success",
+    "FAILURE": "failure",
+    "ERROR": "failure",
+    "PENDING": "pending",
+    "EXPECTED": "pending",
+}
+
+
+def _ci(node: dict[str, Any], commit: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The CI of the default branch: its state (success / failure / pending) and where its checks are read; None
+    without checks, or for an archived repository (nothing runs there any more)."""
+    if node.get("isArchived") or not commit or not commit.get("oid"):
+        return None
+    state = _CI_STATES.get(str((commit.get("statusCheckRollup") or {}).get("state") or ""))
+    if not state:
+        return None
+    name = node["nameWithOwner"]
+    return {
+        "state": state,
+        "branch": (node.get("defaultBranchRef") or {}).get("name") or "",
+        "url": f"https://github.com/{name}/commit/{commit['oid']}/checks",
+    }
+
+
 def _numbered(item: dict[str, Any] | None) -> dict[str, Any] | None:
     if not item:
         return None
@@ -205,6 +231,7 @@ def repository(node: dict[str, Any]) -> dict[str, Any]:
         "pushed": node.get("pushedAt"),
         "stats": stats,
         "latest": {k: v for k, v in latest.items() if v},
+        "ci": _ci(node, commit),
     }
     if release:  # a repository with releases has a latest one (the list's query stays as light as before)
         out[_COUNT] = True

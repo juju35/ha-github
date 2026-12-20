@@ -47,4 +47,5 @@ export default [
   // Closed issues commented after closing
   "Commentate dopo la chiusura", "Nessun nuovo commento sulle tue issue chiuse.", "{author} ha commentato {when}", "Segna come letta", "Segna come non letta", "Mostra lette ({n})", "Nascondi lette",
   "GitHub non ha potuto leggere tutti i branch: l’elenco potrebbe essere incompleto. Aggiorna per riprovare.",
+  "{n} CI non riuscite", "CI non riuscita su {branch}: apri i controlli", "CI in corso su {branch}: apri i controlli",
 ];

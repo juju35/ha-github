@@ -94,6 +94,27 @@ def test_repository_counters_and_latest_activity():
     assert owned.repository(_node("ha-b"))["stats"]["latest_release_downloads"] is None
 
 
+def test_ci_of_the_default_branch():
+    def ci(state, **extra):
+        target = {"oid": "abc", "messageHeadline": "x", "url": "u"}
+        if state is not None:
+            target["statusCheckRollup"] = {"state": state}
+        return owned.repository(_node("ha-a", defaultBranchRef={"name": "main", "target": target}, **extra))["ci"]
+
+    assert ci("FAILURE") == {
+        "state": "failure",
+        "branch": "main",
+        "url": "https://github.com/juju35/ha-a/commit/abc/checks",
+    }
+    assert ci("ERROR")["state"] == "failure"
+    assert ci("SUCCESS")["state"] == "success"
+    assert ci("PENDING")["state"] == "pending"
+    # No checks, an archived repository, no commit: nothing shown
+    assert ci(None) is None
+    assert ci("FAILURE", isArchived=True) is None
+    assert owned.repository(_node("ha-b"))["ci"] is None
+
+
 def _releases(*assets, cursor=None):
     """A page of releases, each given by its assets: {name: downloads}."""
     return {

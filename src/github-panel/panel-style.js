@@ -198,6 +198,14 @@ export const GITHUB_PANEL_STYLE = `
     /* My repositories: a row's flags (followed, private, fork, archived), an archived repository dimmed */
     .row .flag { flex:none; white-space:nowrap; }
     .row.dim .who { opacity:.7; }
+    /* My repositories: a failing CI on the default branch — a red edge on the row, its flag opening the checks, and
+       the filter that shows only these repositories */
+    .row.ci-bad { border-color:color-mix(in srgb, var(--tone-bad) 45%, transparent); background:color-mix(in srgb, var(--tone-bad) 7%, var(--gh-sec, transparent)); }
+    .row a.rev.ci { text-decoration:none; }
+    .row a.rev.ci:hover { text-decoration:underline; }
+    .act.ci-chip { color:color-mix(in srgb, var(--tone-bad) 55%, var(--primary-text-color)); border-color:color-mix(in srgb, var(--tone-bad) 40%, transparent); }
+    .act.ci-chip .i { color:var(--tone-bad); }
+    .act.ci-chip[aria-pressed=true] { border-color:var(--tone-bad); box-shadow:inset 0 0 0 1px var(--tone-bad); }
     .row[hidden], .detail[hidden], .note[hidden] { display:none; }
     /* An unfolded repository of My repositories: its open pull requests and issues under its details */
     .ritems { display:flex; flex-direction:column; gap:10px; margin-top:10px; }

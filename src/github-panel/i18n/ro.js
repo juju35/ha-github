@@ -47,4 +47,5 @@ export default [
   // Closed issues commented after closing
   "Comentate după închidere", "Niciun comentariu nou la issue-urile tale închise.", "{author} a comentat {when}", "Marchează ca citit", "Marchează ca necitit", "Afișează citite ({n})", "Ascunde citite",
   "GitHub nu a putut citi toate ramurile: lista poate fi incompletă. Reîmprospătați pentru a încerca din nou.",
+  "{n} CI eșuate", "CI eșuat pe {branch}: deschide verificările", "CI în curs pe {branch}: deschide verificările",
 ];

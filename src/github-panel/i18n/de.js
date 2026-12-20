@@ -47,4 +47,5 @@ export default [
   // Closed issues commented after closing
   "Nach dem Schließen kommentiert", "Kein neuer Kommentar zu deinen geschlossenen Issues.", "{author} hat {when} kommentiert", "Als gelesen markieren", "Als ungelesen markieren", "Gelesene anzeigen ({n})", "Gelesene ausblenden",
   "GitHub konnte nicht alle Branches lesen: Die Liste ist möglicherweise unvollständig. Aktualisiere, um es erneut zu versuchen.",
+  "{n} CI fehlgeschlagen", "CI auf {branch} fehlgeschlagen: Checks öffnen", "CI läuft auf {branch}: Checks öffnen",
 ];

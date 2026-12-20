@@ -124,9 +124,9 @@ const panelMock = {
   "github_card/owned": {
     repositories: [
       ["ha-calendar-card", 38, 2, 0, null, "2026-11-25T10:00:00Z", {}],
-      ["ha-iptv", 126, 4, 2, 880, "2026-11-26T18:00:00Z", { release: "v3.2.0" }],
+      ["ha-iptv", 126, 4, 2, 880, "2026-11-26T18:00:00Z", { release: "v3.2.0", ci: "failure" }],
       ["ha-parcel", 1840, 3, 1, 12400, "2026-11-27T08:00:00Z", { release: "v1.4.0" }],
-      ["ha-weather-card", 412, 1, 0, 3100, "2026-11-20T10:00:00Z", { release: "v2.9.1" }],
+      ["ha-weather-card", 412, 1, 0, 3100, "2026-11-20T10:00:00Z", { release: "v2.9.1", ci: "pending" }],
       ["dotfiles", 3, 0, 0, null, "2026-09-02T10:00:00Z", { private: true }],
       ["old-addon", 17, 0, 0, null, "2025-03-02T10:00:00Z", { archived: true, fork: true }],
     ].map(([name, stars, issues, pulls, downloads, pushed, f]) => ({
@@ -136,6 +136,8 @@ const panelMock = {
       fork: Boolean(f.fork),
       archived: Boolean(f.archived),
       pushed,
+      // The CI of the default branch: failing on one repository (shown first), running on another, passing elsewhere
+      ci: f.archived ? null : { state: f.ci || "success", branch: "main", url: `https://github.com/juju35/${name}/commit/c0ffee42d1b7/checks` },
       stats: { stargazers_count: stars, forks_count: Math.round(stars / 9), subscribers_count: Math.round(stars / 40) + 1, issues_count: issues, pulls_count: pulls,
         merged_pulls_count: stars % 97, discussions_count: 0, latest_release_downloads: downloads },
       latest: {

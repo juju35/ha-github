@@ -47,4 +47,5 @@ export default [
   // Closed issues commented after closing
   "Commented after closing", "No new comment on your closed issues.", "{author} commented {when}", "Mark as read", "Mark as unread", "Show read ({n})", "Hide read",
   "GitHub could not read every branch: the list may be incomplete. Refresh to try again.",
+  "{n} failing CI", "CI failing on {branch}: open the checks", "CI running on {branch}: open the checks",
 ];

@@ -47,4 +47,5 @@ export default [
   // Closed issues commented after closing
   "Skomentowane po zamknięciu", "Brak nowych komentarzy w Twoich zamkniętych zgłoszeniach.", "{author} skomentował(a) {when}", "Oznacz jako przeczytane", "Oznacz jako nieprzeczytane", "Pokaż przeczytane ({n})", "Ukryj przeczytane",
   "GitHub nie mógł odczytać wszystkich gałęzi: lista może być niepełna. Odśwież, aby spróbować ponownie.",
+  "CI z błędami: {n}", "CI nie powiodło się na {branch}: otwórz testy", "CI w toku na {branch}: otwórz testy",
 ];

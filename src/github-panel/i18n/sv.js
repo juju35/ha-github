@@ -47,4 +47,5 @@ export default [
   // Closed issues commented after closing
   "Kommenterade efter stängning", "Inga nya kommentarer på dina stängda ärenden.", "{author} kommenterade {when}", "Markera som läst", "Markera som oläst", "Visa lästa ({n})", "Dölj lästa",
   "GitHub kunde inte läsa alla grenar: listan kan vara ofullständig. Uppdatera för att försöka igen.",
+  "{n} CI misslyckas", "CI misslyckas på {branch}: öppna kontrollerna", "CI körs på {branch}: öppna kontrollerna",
 ];
