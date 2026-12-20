@@ -47,4 +47,6 @@ export default [
   // Closed issues commented after closing
   "Comentadas tras el cierre", "No hay comentarios nuevos en tus issues cerradas.", "{author} comentó {when}", "Marcar como leída", "Marcar como no leída", "Mostrar leídas ({n})", "Ocultar leídas",
   "GitHub no pudo leer todas las ramas: la lista puede estar incompleta. Actualiza para volver a intentarlo.",
+  "{n} CI con fallos", "CI fallida en {branch}: abrir las comprobaciones", "CI en curso en {branch}: abrir las comprobaciones",
+  "CI con fallos", "Una notificación cuando la CI de una rama predeterminada empieza a fallar, retirada cuando vuelve a pasar.",
 ];

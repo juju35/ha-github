@@ -55,6 +55,7 @@ from .const import (
     CONF_NOTIFY_PULLS,
     CONF_NOTIFY_RELEASES,
     CONF_OWNED_HIDE_ARCHIVED,
+    CONF_OWNED_NOTIFY_CI,
     CONF_OWNED_NOTIFY_ISSUES,
     CONF_OWNED_NOTIFY_PULLS,
     CONF_OWNED_NOTIFY_RELEASES,
@@ -77,6 +78,7 @@ from .const import (
     REPO_PROTECTIONS,
     SIGNAL_CLOSED_READ,
     SIGNAL_ITEMS_UPDATED,
+    SIGNAL_OWNED_FETCHED,
     SIGNAL_OWNED_UPDATED,
     VERSION,
 )
@@ -217,10 +219,11 @@ async def _ws_subscribe_items(hass: HomeAssistant, connection: websocket_api.Act
     _forward()
 
 
-def totals(items: Any, todo: Any = None, marks: dict[str, str] | None = None) -> dict[str, Any]:
+def totals(items: Any, todo: Any = None, marks: dict[str, str] | None = None, owned: Any = None) -> dict[str, Any]:
     """The open issue and pull request counts of the sidebar badge, from the caches: the followed repositories of
     other accounts, plus all of your own repositories (To handle of My repositories, followed or not), with the
-    unread comments on your closed issues among the issues."""
+    unread comments on your closed issues among the issues — and your repositories whose default branch's CI fails
+    (from the last fetch of My repositories; archived ones have no CI)."""
     owner, own = next(iter((todo.totals or {}).items()), (None, None)) if todo and not todo.error else (None, None)
     counts = [
         t for repo, t in (items.totals or {}).items() if not owner or repo.split("/")[0].casefold() != owner.casefold()
@@ -232,6 +235,11 @@ def totals(items: Any, todo: Any = None, marks: dict[str, str] | None = None) ->
     return {
         "issues": sum(t.get("issues", 0) for t in counts),
         "pulls": sum(t.get("pulls", 0) for t in counts),
+        "ci_failing": sum(
+            1
+            for r in (owned.repositories if owned and not owned.error else [])
+            if (r.get("ci") or {}).get("state") == "failure"
+        ),
         "pending": items.fetched_at is None and items.error is None and not own,
         "error": items.error,
     }
@@ -246,13 +254,13 @@ async def _ws_subscribe_totals(hass: HomeAssistant, connection: websocket_api.Ac
 
     @callback
     def _forward() -> None:
-        totals_now = totals(current_items(hass), current_todo(hass), current_marks(hass))
+        totals_now = totals(current_items(hass), current_todo(hass), current_marks(hass), current_owned(hass))
         connection.send_message(websocket_api.event_message(msg["id"], totals_now))
 
     await async_marks(hass)  # loaded before the first count
     offs = [
         async_dispatcher_connect(hass, signal, _forward)
-        for signal in (SIGNAL_ITEMS_UPDATED, SIGNAL_OWNED_UPDATED, SIGNAL_CLOSED_READ)
+        for signal in (SIGNAL_ITEMS_UPDATED, SIGNAL_OWNED_UPDATED, SIGNAL_OWNED_FETCHED, SIGNAL_CLOSED_READ)
     ]
 
     @callback
@@ -282,7 +290,9 @@ async def _ws_mine(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
 @websocket_api.async_response
 async def _ws_owned(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     """Every repository of the token's user with its counters and latest activity (the My repositories tab)."""
-    connection.send_result(msg["id"], (await async_owned(hass, refresh=msg["refresh"])).as_dict())
+    owned = await async_owned(hass, refresh=msg["refresh"])
+    connection.send_result(msg["id"], owned.as_dict())
+    async_dispatcher_send(hass, SIGNAL_OWNED_FETCHED)  # the sidebar badge counts its failing CIs
 
 
 @websocket_api.websocket_command(
@@ -461,6 +471,7 @@ async def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConn
         vol.Optional(CONF_OWNED_NOTIFY_ISSUES): bool,
         vol.Optional(CONF_OWNED_NOTIFY_PULLS): bool,
         vol.Optional(CONF_OWNED_NOTIFY_RELEASES): bool,
+        vol.Optional(CONF_OWNED_NOTIFY_CI): bool,
         vol.Optional(CONF_BRANCH_AGE_DAYS): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_BRANCH_AGE_DAYS)),
         # Defaults of the New repository tab
         vol.Optional(CONF_REPO_VISIBILITY): vol.In(VISIBILITIES),

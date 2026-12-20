@@ -89,7 +89,7 @@ def test_messages_every_language():
     }
     assert set(MESSAGES) == langs
     for table in MESSAGES.values():
-        assert set(table) == {"latest_issue", "latest_pull_request", "latest_release"}
+        assert set(table) == {"latest_issue", "latest_pull_request", "latest_release", "ci_failing"}
         assert all("{repo}" in v for v in table.values())
     assert message_language("de-CH") == "de"
     assert message_language("sr-Latn") == "sr-Latn"

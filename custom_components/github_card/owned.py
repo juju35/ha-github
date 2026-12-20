@@ -27,6 +27,7 @@ from homeassistant.helpers.storage import Store
 
 from .branches import CACHE_SECONDS, GRAPHQL_URL, _headers, _token, async_cached_viewer
 from .const import (
+    CONF_OWNED_NOTIFY_CI,
     CONF_OWNED_NOTIFY_ISSUES,
     CONF_OWNED_NOTIFY_PULLS,
     CONF_OWNED_NOTIFY_RELEASES,
@@ -61,7 +62,7 @@ query($endCursor: String) {
         discussions { totalCount }
         latestRelease { name tagName url releaseAssets(first: 100) { nodes { downloadCount } } }
         refs(refPrefix: "refs/tags/", first: 1, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes { name } }
-        defaultBranchRef { target { ... on Commit { oid messageHeadline url } } }
+        defaultBranchRef { name target { ... on Commit { oid messageHeadline url statusCheckRollup { state } } } }
         lastPull: pullRequests(LATEST) { nodes { title number url } }
         lastIssue: issues(LATEST) { nodes { title number url } }
         lastDiscussion: discussions(LATEST) { nodes { title number url } }
@@ -147,6 +148,32 @@ def _marketplace_file(node: dict[str, Any]) -> str:
     return name if isinstance(name, str) else ""
 
 
+# The checks of the default branch's last commit (its CI), from GitHub's rollup of check runs and statuses
+_CI_STATES = {
+    "SUCCESS": "success",
+    "FAILURE": "failure",
+    "ERROR": "failure",
+    "PENDING": "pending",
+    "EXPECTED": "pending",
+}
+
+
+def _ci(node: dict[str, Any], commit: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The CI of the default branch: its state (success / failure / pending) and where its checks are read; None
+    without checks, or for an archived repository (nothing runs there any more)."""
+    if node.get("isArchived") or not commit or not commit.get("oid"):
+        return None
+    state = _CI_STATES.get(str((commit.get("statusCheckRollup") or {}).get("state") or ""))
+    if not state:
+        return None
+    name = node["nameWithOwner"]
+    return {
+        "state": state,
+        "branch": (node.get("defaultBranchRef") or {}).get("name") or "",
+        "url": f"https://github.com/{name}/commit/{commit['oid']}/checks",
+    }
+
+
 def _numbered(item: dict[str, Any] | None) -> dict[str, Any] | None:
     if not item:
         return None
@@ -205,6 +232,7 @@ def repository(node: dict[str, Any]) -> dict[str, Any]:
         "pushed": node.get("pushedAt"),
         "stats": stats,
         "latest": {k: v for k, v in latest.items() if v},
+        "ci": _ci(node, commit),
     }
     if release:  # a repository with releases has a latest one (the list's query stays as light as before)
         out[_COUNT] = True
@@ -422,4 +450,34 @@ def news(before: dict[str, dict[str, Any]], repos: list[dict[str, Any]]) -> list
 
 
 def marks(repos: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    return {r["name"]: {kind: _mark(kind, r["latest"].get(kind)) for kind in NOTIFY} for r in repos}
+    return {
+        r["name"]: {
+            **{kind: _mark(kind, r["latest"].get(kind)) for kind in NOTIFY},
+            CI: (r.get("ci") or {}).get("state"),
+        }
+        for r in repos
+    }
+
+
+# The notification of a default branch whose CI starts failing (a key of notify.MESSAGES), and its setting
+CI = "ci_failing"
+CI_SETTING = CONF_OWNED_NOTIFY_CI
+
+
+def ci_news(
+    before: dict[str, dict[str, Any]], repos: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The repositories whose default branch's CI fails since the previous fetch (it did not before: passing,
+    running or no checks), and those whose CI no longer fails (passing again, or archived), to clear their
+    notification. A repository not seen before says nothing; a CI still running is neither (it may fail next)."""
+    failing, fixed = [], []
+    for repo in repos:
+        old = before.get(repo["name"])
+        if old is None:
+            continue
+        state, previous = (repo.get("ci") or {}).get("state"), old.get(CI)
+        if state == "failure" and previous != "failure":
+            failing.append(repo)
+        elif previous == "failure" and state != "failure" and state != "pending":
+            fixed.append(repo)
+    return failing, fixed

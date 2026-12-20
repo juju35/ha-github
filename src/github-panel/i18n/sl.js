@@ -47,4 +47,6 @@ export default [
   // Closed issues commented after closing
   "Komentirano po zaprtju", "Ni novih komentarjev na vaših zaprtih težavah.", "{author} je komentiral(a) {when}", "Označi kot prebrano", "Označi kot neprebrano", "Prikaži prebrane ({n})", "Skrij prebrane",
   "GitHub ni mogel prebrati vseh vej: seznam je morda nepopoln. Osvežite za ponoven poskus.",
+  "Neuspešen CI: {n}", "CI neuspešen na {branch}: odpri preverjanja", "CI teče na {branch}: odpri preverjanja",
+  "Neuspešen CI", "Obvestilo, ko CI privzete veje začne spodletevati, odstranjeno, ko spet uspe.",
 ];

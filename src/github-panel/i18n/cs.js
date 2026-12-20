@@ -47,4 +47,6 @@ export default [
   // Closed issues commented after closing
   "Komentováno po uzavření", "Žádné nové komentáře u vašich uzavřených problémů.", "{author} komentoval(a) {when}", "Označit jako přečtené", "Označit jako nepřečtené", "Zobrazit přečtené ({n})", "Skrýt přečtené",
   "GitHub nedokázal načíst všechny větve: seznam může být neúplný. Obnovte a zkuste to znovu.",
+  "Selhané CI: {n}", "CI selhalo na {branch}: otevřít kontroly", "CI probíhá na {branch}: otevřít kontroly",
+  "Selhané CI", "Upozornění, když CI výchozí větve začne selhávat, odstraněné, když znovu projde.",
 ];

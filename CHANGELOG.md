@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.29.0 - 2026-12-20
+
+### Features
+- My repositories puts forward the repositories whose CI fails on the default branch (the checks of its last commit): listed first whatever the order, their row tinted red with a **Checks failing** flag that opens those checks on GitHub, their count in the head's pill and a **failing CI** button that shows only them. A CI still running shows a **Checks running** flag (its dot alone on a small screen). Archived repositories are left out. Read with the same query as the list, no extra request.
+- The sidebar badge turns red when the CI of one of your default branches fails, and counts those repositories too.
+- Settings → My repositories: **Failing CI** notifies a default branch whose CI starts failing (from the background fetch), and clears the notification once it passes again.
+
 ## 2.28.1 - 2026-12-19
 
 ### Fixes
