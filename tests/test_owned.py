@@ -94,6 +94,70 @@ def test_repository_counters_and_latest_activity():
     assert owned.repository(_node("ha-b"))["stats"]["latest_release_downloads"] is None
 
 
+def test_query_reads_the_ci_of_the_default_branch():
+    rollup = "target { ... on Commit { oid messageHeadline url statusCheckRollup { state } } }"
+    assert f"defaultBranchRef {{ name {rollup} }}" in owned.QUERY
+
+
+def _ci_repo(name, state):
+    return {
+        "name": f"juju35/{name}",
+        "latest": {"latest_commit": {"state": "fix: x", "sha": "abc"}},
+        "ci": {"state": state, "branch": "main", "url": f"https://github.com/juju35/{name}/commit/abc/checks"}
+        if state
+        else None,
+    }
+
+
+def test_ci_news_failing_since_and_fixed():
+    before = owned.marks(
+        [_ci_repo("a", "success"), _ci_repo("b", "failure"), _ci_repo("c", "pending"), _ci_repo("d", "failure")]
+    )
+    after = [
+        _ci_repo("a", "failure"),  # starts failing
+        _ci_repo("b", "failure"),  # still failing: notified once
+        _ci_repo("c", "failure"),  # was running, now failing
+        _ci_repo("d", "pending"),  # running again: may still fail, the notification stays
+        _ci_repo("e", "failure"),  # not seen before: nothing
+    ]
+    failing, fixed = owned.ci_news(before, after)
+    assert [r["name"] for r in failing] == ["juju35/a", "juju35/c"]
+    assert fixed == []
+    failing, fixed = owned.ci_news(before, [_ci_repo("b", "success"), _ci_repo("d", None)])
+    assert failing == [] and [r["name"] for r in fixed] == ["juju35/b", "juju35/d"]
+
+
+async def test_owned_poller_notifies_a_failing_ci_and_clears_it(hass, github):
+    from unittest.mock import patch
+
+    from custom_components.github_card import pollers as mod
+
+    answers = [
+        owned.Owned([_ci_repo("a", "success")], "juju35", 1.0),
+        owned.Owned([_ci_repo("a", "failure")], "juju35", 2.0),
+        owned.Owned([_ci_repo("a", "success")], "juju35", 3.0),
+    ]
+    options = {"owned_refresh_minutes": 30, "owned_notify_ci": True}
+    poller = mod.OwnedPoller(hass, lambda: options)
+    with (
+        patch.object(mod, "async_owned", side_effect=answers),
+        patch.object(mod, "async_notify") as notify,
+        patch.object(mod, "async_dismiss") as dismiss,
+        patch.object(mod, "async_owned_todo"),
+    ):
+        await poller._fetch()
+        await poller._fetch()
+        assert notify.call_args.args[1:] == (
+            "ci_failing",
+            "juju35/a",
+            "main: fix: x",
+            "https://github.com/juju35/a/commit/abc/checks",
+        )
+        await poller._fetch()
+        assert notify.call_count == 1
+        assert dismiss.call_args.args[1:] == ("ci_failing", "juju35/a")
+
+
 def test_ci_of_the_default_branch():
     def ci(state, **extra):
         target = {"oid": "abc", "messageHeadline": "x", "url": "u"}
@@ -517,10 +581,10 @@ def test_sidebar_totals_followed_others_plus_my_repositories():
         [], [], {"esphome/esphome": {"issues": 2, "pulls": 1}, "juju35/ha-parcel": {"issues": 5, "pulls": 5}}, 1.0
     )
     # Without To handle: every followed repository
-    assert totals(items) == {"issues": 7, "pulls": 6, "pending": False, "error": None}
+    assert totals(items) == {"issues": 7, "pulls": 6, "ci_failing": 0, "pending": False, "error": None}
     # With To handle: your followed repositories are counted once, from it (all your repositories)
     todo = Items([], [], {"JUJU35": {"issues": 4, "pulls": 3}}, 1.0)
-    assert totals(items, todo) == {"issues": 6, "pulls": 4, "pending": False, "error": None}
+    assert totals(items, todo) == {"issues": 6, "pulls": 4, "ci_failing": 0, "pending": False, "error": None}
     # Nothing followed yet: only your repositories, not pending
     assert totals(Items(), todo)["pending"] is False and totals(Items(), todo)["issues"] == 4
     # The unread comments on your closed issues count among the issues; a read one no longer
@@ -528,6 +592,10 @@ def test_sidebar_totals_followed_others_plus_my_repositories():
     todo.closed = [{"id": "I_1", "comment": comment}, {"id": "I_2", "comment": comment}]
     assert totals(items, todo)["issues"] == 8
     assert totals(items, todo, {"I_1": "2026-12-02T00:00:00Z"})["issues"] == 7
+    # My repositories whose default branch's CI fails, from its last fetch (none after a failed one)
+    repos = [{"ci": {"state": "failure"}}, {"ci": {"state": "pending"}}, {"ci": None}, {"ci": {"state": "failure"}}]
+    assert totals(items, todo, owned=owned.Owned(repos, "juju35", 1.0))["ci_failing"] == 2
+    assert totals(items, todo, owned=owned.Owned(repos, "juju35", 1.0, "http_502"))["ci_failing"] == 0
 
 
 async def test_todo_counts_all_open_items_under_the_login(hass, github, aioclient_mock: AiohttpClientMocker):

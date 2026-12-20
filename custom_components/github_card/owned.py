@@ -27,6 +27,7 @@ from homeassistant.helpers.storage import Store
 
 from .branches import CACHE_SECONDS, GRAPHQL_URL, _headers, _token, async_cached_viewer
 from .const import (
+    CONF_OWNED_NOTIFY_CI,
     CONF_OWNED_NOTIFY_ISSUES,
     CONF_OWNED_NOTIFY_PULLS,
     CONF_OWNED_NOTIFY_RELEASES,
@@ -449,4 +450,34 @@ def news(before: dict[str, dict[str, Any]], repos: list[dict[str, Any]]) -> list
 
 
 def marks(repos: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    return {r["name"]: {kind: _mark(kind, r["latest"].get(kind)) for kind in NOTIFY} for r in repos}
+    return {
+        r["name"]: {
+            **{kind: _mark(kind, r["latest"].get(kind)) for kind in NOTIFY},
+            CI: (r.get("ci") or {}).get("state"),
+        }
+        for r in repos
+    }
+
+
+# The notification of a default branch whose CI starts failing (a key of notify.MESSAGES), and its setting
+CI = "ci_failing"
+CI_SETTING = CONF_OWNED_NOTIFY_CI
+
+
+def ci_news(
+    before: dict[str, dict[str, Any]], repos: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The repositories whose default branch's CI fails since the previous fetch (it did not before: passing,
+    running or no checks), and those whose CI no longer fails (passing again, or archived), to clear their
+    notification. A repository not seen before says nothing; a CI still running is neither (it may fail next)."""
+    failing, fixed = [], []
+    for repo in repos:
+        old = before.get(repo["name"])
+        if old is None:
+            continue
+        state, previous = (repo.get("ci") or {}).get("state"), old.get(CI)
+        if state == "failure" and previous != "failure":
+            failing.append(repo)
+        elif previous == "failure" and state != "failure" and state != "pending":
+            fixed.append(repo)
+    return failing, fixed

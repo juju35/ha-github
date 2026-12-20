@@ -133,4 +133,6 @@ export const GITHUB_PANEL_KEYS = [
   "b_partial",
   // My repositories: the repositories whose CI fails on the default branch (count, filter, flag's tooltip), and one still running
   "o_ci_failing", "o_ci_failing_on", "o_ci_running_on",
+  // Settings of My repositories: a notification when the CI of a default branch starts failing
+  "s_notify_ci", "s_notify_ci_hint",
 ];

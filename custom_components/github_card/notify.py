@@ -25,117 +25,139 @@ KINDS = {
     "latest_release": CONF_NOTIFY_RELEASES,
 }
 
-# Notification titles: {repo} is the repository's full name
+# Notification titles: {repo} is the repository's full name (``ci_failing``: My repositories' background fetch only)
 MESSAGES: dict[str, dict[str, str]] = {
     "en": {
         "latest_issue": "New issue in {repo}",
         "latest_pull_request": "New pull request in {repo}",
         "latest_release": "New release of {repo}",
+        "ci_failing": "CI failing on {repo}",
     },
     "fr": {
         "latest_issue": "Nouvelle issue dans {repo}",
         "latest_pull_request": "Nouvelle pull request dans {repo}",
         "latest_release": "Nouvelle version de {repo}",
+        "ci_failing": "CI en échec sur {repo}",
     },
     "de": {
         "latest_issue": "Neues Issue in {repo}",
         "latest_pull_request": "Neuer Pull Request in {repo}",
         "latest_release": "Neues Release von {repo}",
+        "ci_failing": "CI fehlgeschlagen in {repo}",
     },
     "es": {
         "latest_issue": "Nueva issue en {repo}",
         "latest_pull_request": "Nueva pull request en {repo}",
         "latest_release": "Nueva versión de {repo}",
+        "ci_failing": "CI con fallos en {repo}",
     },
     "sr": {
         "latest_issue": "Нови проблем у {repo}",
         "latest_pull_request": "Нови pull захтев у {repo}",
         "latest_release": "Ново издање за {repo}",
+        "ci_failing": "CI неуспешан у {repo}",
     },
     "sr-Latn": {
         "latest_issue": "Novi problem u {repo}",
         "latest_pull_request": "Novi pull zahtev u {repo}",
         "latest_release": "Novo izdanje za {repo}",
+        "ci_failing": "CI neuspešan u {repo}",
     },
     "it": {
         "latest_issue": "Nuova issue in {repo}",
         "latest_pull_request": "Nuova pull request in {repo}",
         "latest_release": "Nuova release di {repo}",
+        "ci_failing": "CI non riuscita in {repo}",
     },
     "nl": {
         "latest_issue": "Nieuwe issue in {repo}",
         "latest_pull_request": "Nieuwe pull request in {repo}",
         "latest_release": "Nieuwe release van {repo}",
+        "ci_failing": "CI mislukt in {repo}",
     },
     "pt": {
         "latest_issue": "Nova issue em {repo}",
         "latest_pull_request": "Novo pull request em {repo}",
         "latest_release": "Nova versão de {repo}",
+        "ci_failing": "CI com falhas em {repo}",
     },
     "pl": {
         "latest_issue": "Nowe zgłoszenie w {repo}",
         "latest_pull_request": "Nowy pull request w {repo}",
         "latest_release": "Nowe wydanie {repo}",
+        "ci_failing": "CI nie powiodło się w {repo}",
     },
     "ro": {
         "latest_issue": "Issue nou în {repo}",
         "latest_pull_request": "Pull request nou în {repo}",
         "latest_release": "Versiune nouă pentru {repo}",
+        "ci_failing": "CI eșuat în {repo}",
     },
     "da": {
         "latest_issue": "Ny issue i {repo}",
         "latest_pull_request": "Ny pull request i {repo}",
         "latest_release": "Ny udgivelse af {repo}",
+        "ci_failing": "CI fejler i {repo}",
     },
     "sv": {
         "latest_issue": "Nytt ärende i {repo}",
         "latest_pull_request": "Ny pull request i {repo}",
         "latest_release": "Ny version av {repo}",
+        "ci_failing": "CI misslyckas i {repo}",
     },
     "bg": {
         "latest_issue": "Нов проблем в {repo}",
         "latest_pull_request": "Нова pull заявка в {repo}",
         "latest_release": "Нова версия на {repo}",
+        "ci_failing": "Неуспешен CI в {repo}",
     },
     "ru": {
         "latest_issue": "Новая задача в {repo}",
         "latest_pull_request": "Новый pull-запрос в {repo}",
         "latest_release": "Новый релиз {repo}",
+        "ci_failing": "CI с ошибками в {repo}",
     },
     "uk": {
         "latest_issue": "Нова задача в {repo}",
         "latest_pull_request": "Новий pull-запит у {repo}",
         "latest_release": "Новий реліз {repo}",
+        "ci_failing": "CI з помилками в {repo}",
     },
     "hu": {
         "latest_issue": "Új hibajegy: {repo}",
         "latest_pull_request": "Új pull request: {repo}",
         "latest_release": "Új kiadás: {repo}",
+        "ci_failing": "Sikertelen CI: {repo}",
     },
     "sk": {
         "latest_issue": "Nový problém v {repo}",
         "latest_pull_request": "Nový pull request v {repo}",
         "latest_release": "Nové vydanie {repo}",
+        "ci_failing": "CI zlyhalo v {repo}",
     },
     "cs": {
         "latest_issue": "Nový problém v {repo}",
         "latest_pull_request": "Nový pull request v {repo}",
         "latest_release": "Nové vydání {repo}",
+        "ci_failing": "CI selhalo v {repo}",
     },
     "sl": {
         "latest_issue": "Nova težava v {repo}",
         "latest_pull_request": "Nov pull request v {repo}",
         "latest_release": "Nova izdaja {repo}",
+        "ci_failing": "CI neuspešen v {repo}",
     },
     "lv": {
         "latest_issue": "Jauna problēma krātuvē {repo}",
         "latest_pull_request": "Jauns pull pieprasījums krātuvē {repo}",
         "latest_release": "Jauns laidiens krātuvē {repo}",
+        "ci_failing": "CI neizdevās krātuvē {repo}",
     },
     "el": {
         "latest_issue": "Νέο ζήτημα στο {repo}",
         "latest_pull_request": "Νέο pull request στο {repo}",
         "latest_release": "Νέα έκδοση του {repo}",
+        "ci_failing": "Αποτυχία CI στο {repo}",
     },
 }
 
@@ -255,3 +277,9 @@ def async_notify(hass: HomeAssistant, kind: str, repo: str, text: str, url: Any)
         title=title,
         notification_id=f"{DOMAIN}_{kind}_{repo}",
     )
+
+
+@callback
+def async_dismiss(hass: HomeAssistant, kind: str, repo: str) -> None:
+    """Clear the notification of ``kind`` for ``repo`` (a CI passing again)."""
+    persistent_notification.async_dismiss(hass, f"{DOMAIN}_{kind}_{repo}")

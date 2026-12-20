@@ -215,6 +215,8 @@ export const GITHUB_PANEL_STYLE = `
     .more-gh { align-self:flex-start; font-size:12.5px; color:var(--gh-accent); text-decoration:none; }
     .more-gh:hover { text-decoration:underline; }
     @media (max-width: 600px) { .row .flag.muted { display:none; } }
+    /* A small screen keeps the dot of a running CI, not its words (the tooltip and the screen readers keep them) */
+    @media (max-width: 600px) { .row a.rev.ci.warn { font-size:0; gap:0; padding:4px 6px; } }
     .rev.good { color:color-mix(in srgb, var(--tone-good) 50%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-good) 15%, transparent); }
     .rev.warn { color:color-mix(in srgb, var(--tone-warn) 50%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-warn) 15%, transparent); }
     .rev.bad { color:color-mix(in srgb, var(--tone-bad) 50%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-bad) 15%, transparent); }

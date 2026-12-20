@@ -147,7 +147,6 @@ class GitHubPanelOwned {
       .filter(Boolean)
       .map(([key, tone]) => `<span class="rev flag ${tone}">${esc(this._t(key))}</span>`)
       .join("");
-    // A failing CI on the default branch: its checks open on GitHub
     // A failing CI on the default branch, or one still running: its checks open on GitHub
     const ciFlag = (tone, label, tip) =>
       `<a class="rev flag ${tone} ci" href="${esc(r.ci.url)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t(tip, { branch: r.ci.branch || "main" }))}">${esc(this._t(label))}</a>`;
@@ -243,7 +242,7 @@ class GitHubPanelOwned {
       (v) => `<button data-owned-sort="${v}" aria-pressed="${v === this._ownedSort}">${esc(this._t(`sort_${v}`))}</button>`,
     ).join("");
     host.innerHTML = `
-      ${top({ tone: this._owned.error || failing ? "bad" : "", text: failing ? this._t("o_ci_failing", { n: failing }) : this._t("b_repos", { n: all.length }) }, sub,
+      ${top({ tone: this._owned.error || failing ? "bad" : "", text: [this._t("b_repos", { n: all.length }), failing ? this._t("o_ci_failing", { n: failing }) : ""].filter(Boolean).join(" · ") }, sub,
         `<div class="kpis">${this._kpiTilesHtml(sum, true)}</div>
         <div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-owned-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._ownedQuery)}"></label>
           ${ciChip}<span class="grow"></span><button class="act quiet" data-action="owned-refresh"${this._ownedBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes}`)}

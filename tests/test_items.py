@@ -349,5 +349,5 @@ async def test_subscribe_totals_pushes_the_counts_only(hass, aioclient_mock, git
     assert (await client.receive_json())["event"]["pending"] is True
     await _poll_once(hass)
     event = (await client.receive_json())["event"]
-    assert set(event) == {"issues", "pulls", "pending", "error"}
+    assert set(event) == {"issues", "pulls", "ci_failing", "pending", "error"}
     assert event["pending"] is False and event["issues"] >= 1 and isinstance(event["pulls"], int)

@@ -87,6 +87,8 @@ DEFAULT_OWNED_REFRESH_MINUTES = 0
 CONF_OWNED_NOTIFY_ISSUES = "owned_notify_issues"
 CONF_OWNED_NOTIFY_PULLS = "owned_notify_pulls"
 CONF_OWNED_NOTIFY_RELEASES = "owned_notify_releases"
+# My repositories: a notification when the CI of a default branch starts failing
+CONF_OWNED_NOTIFY_CI = "owned_notify_ci"
 # My repositories: the archived ones hidden from the list and its totals
 CONF_OWNED_HIDE_ARCHIVED = "owned_hide_archived"
 DEFAULTS = {
@@ -101,6 +103,7 @@ DEFAULTS = {
     CONF_OWNED_NOTIFY_ISSUES: False,
     CONF_OWNED_NOTIFY_PULLS: False,
     CONF_OWNED_NOTIFY_RELEASES: False,
+    CONF_OWNED_NOTIFY_CI: False,
     CONF_OWNED_HIDE_ARCHIVED: False,
     CONF_HIDE_TOOLBAR: HIDE_TOOLBAR_OFF,
     CONF_BRANCH_AGE_DAYS: DEFAULT_BRANCH_AGE_DAYS,
@@ -112,5 +115,8 @@ MAX_FILTER_LENGTH = 500
 SIGNAL_ITEMS_UPDATED = f"{DOMAIN}_items_updated"
 # Sent after the background fetch of My repositories, so open panels update
 SIGNAL_OWNED_UPDATED = f"{DOMAIN}_owned_updated"
+# Sent after My repositories is fetched for the panel (its tab opened, Refresh), so the sidebar badge counts its
+# failing CIs at once
+SIGNAL_OWNED_FETCHED = f"{DOMAIN}_owned_fetched"
 # Sent when a closed issue commented after closing is marked read or unread, so open panels and the sidebar follow
 SIGNAL_CLOSED_READ = f"{DOMAIN}_closed_read"

@@ -693,6 +693,49 @@ test("My repositories: every repository with the Repositories tab's counters, so
   assert.equal(p._owned.login, "juju35");
 });
 
+test("My repositories: a failing CI on the default branch comes first, flagged, counted and filtered", () => {
+  const p = panel([]);
+  const ci = (state) => (state ? { state, branch: "main", url: `https://github.com/x/commit/abc/checks?${state}` } : null);
+  const repo = (name, stars, state, extra = {}) => ({
+    name, description: "", private: false, fork: false, archived: false, pushed: "2026-12-01T00:00:00Z",
+    stats: { stargazers_count: stars }, latest: {}, ci: ci(state), ...extra,
+  });
+  p._owned = {
+    login: "juju35",
+    repositories: [repo("juju35/a", 10, "success"), repo("juju35/b", 5, "pending"), repo("juju35/z", 1, "failure"), repo("juju35/y", 2, "failure")],
+  };
+  const names = () => [...p._ownedRows().map((r) => r.name)];
+  // First whatever the order, then the chosen order among them and among the others
+  assert.deepEqual(names(), ["juju35/y", "juju35/z", "juju35/a", "juju35/b"]);
+  p._ownedSort = "stars";
+  assert.deepEqual(names(), ["juju35/y", "juju35/z", "juju35/a", "juju35/b"]);
+  p._ownedSort = "pushed";
+  assert.deepEqual(names().slice(0, 2).sort(), ["juju35/y", "juju35/z"]);
+  // A failing row: tinted, its flag opening the checks; a running one: the amber flag, not tinted; a passing one: neither
+  const [a, b, z] = [p._owned.repositories[0], p._owned.repositories[1], p._owned.repositories[2]];
+  assert.match(p._ownedRowHtml(z), /class="row ci-bad" data-owned="juju35\/z" data-ci="failure"/);
+  assert.match(p._ownedRowHtml(z), /<a class="rev flag bad ci" href="https:\/\/github.com\/x\/commit\/abc\/checks\?failure"/);
+  assert.match(p._ownedRowHtml(b), /<a class="rev flag warn ci"/);
+  assert.doesNotMatch(p._ownedRowHtml(b), /ci-bad|flag bad/);
+  assert.doesNotMatch(p._ownedRowHtml(a), /class="rev flag (bad|warn) ci"/);
+  // The filter shows only the failing ones, with the search
+  const row = (name, failing) => ({ dataset: { text: name, ci: failing ? "failure" : "" }, hidden: false, nextElementSibling: null });
+  const rows = [row("juju35/a", false), row("juju35/y", true), row("juju35/z", true)];
+  const count = { textContent: "" };
+  const empty = { hidden: true };
+  const host = { querySelectorAll: () => rows, querySelector: (sel) => (sel === ".owned-count" ? count : empty) };
+  p._ownedCiOnly = true;
+  p._filterOwned(host);
+  assert.deepEqual(rows.map((r) => r.hidden), [true, false, false]);
+  assert.equal(count.textContent, "2");
+  p._ownedQuery = "y";
+  p._filterOwned(host);
+  assert.deepEqual(rows.map((r) => r.hidden), [true, false, true]);
+  p._ownedQuery = "a";
+  p._filterOwned(host);
+  assert.equal(empty.hidden, false);
+});
+
 test("My repositories: an unfolded repository lists its open pull requests and issues, loaded on unfolding", async () => {
   const calls = [];
   const p = panel(calls);
@@ -762,6 +805,7 @@ test("Settings: the background fetch of My repositories and its notifications ar
   const html = p._ownedSettingsHtml((key) => `<i data-key="${key}"></i>`);
   assert.match(html, /data-owned-refresh="0"[^>]*>Désactivé/);
   assert.match(html, /data-key="owned_notify_releases"/);
+  assert.match(html, /data-key="owned_notify_ci"/);
 });
 
 test("Repositories: other accounts' repositories only; one added by its name or address", async () => {

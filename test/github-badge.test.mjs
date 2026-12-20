@@ -168,4 +168,14 @@ test("the tone follows the open issues: amber with an issue, the accent with onl
   assert.equal(context.window.__ghCardBadge.tone, "warn");
   context.applyItems({ issues: 0, pulls: 0, pending: true, error: null });
   assert.equal(context.window.__ghCardBadge.count, 3);
+
+  // A failing CI on one of your default branches: counted, and the badge goes red, before the open issues' amber
+  context.applyItems({ issues: 1, pulls: 2, ci_failing: 2, pending: false, error: null });
+  assert.equal(context.window.__ghCardBadge.count, 5);
+  assert.equal(context.window.__ghCardBadge.tone, "bad");
+  assert.match(badgesOf(item)[0].style.cssText, /--error-color/);
+  // Nothing open but a failing CI: still shown
+  context.applyItems({ issues: 0, pulls: 0, ci_failing: 1, pending: false, error: null });
+  assert.equal(context.window.__ghCardBadge.count, 1);
+  assert.equal(context.window.__ghCardBadge.tone, "bad");
 });

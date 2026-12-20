@@ -22,8 +22,8 @@ from .const import (
     SIGNAL_OWNED_UPDATED,
 )
 from .items import async_items, async_owned_todo
-from .notify import async_notify
-from .owned import NOTIFY, async_owned, marks, news, owned_interval
+from .notify import async_dismiss, async_notify
+from .owned import CI, CI_SETTING, NOTIFY, async_owned, ci_news, marks, news, owned_interval
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -165,4 +165,12 @@ class OwnedPoller(IntervalPoller):
                 else:
                     text = f"#{latest.get('number')} {latest.get('state') or ''}".strip()
                 async_notify(self._hass, kind, repo, text, latest.get("url"))
+            failing, fixed = ci_news(self._marks, result.repositories)
+            if options.get(CI_SETTING):
+                for repo in failing:
+                    commit = repo["latest"].get("latest_commit") or {}
+                    text = f"{repo['ci'].get('branch') or 'main'}: {commit.get('state') or commit.get('sha') or ''}"
+                    async_notify(self._hass, CI, repo["name"], text.strip(), repo["ci"].get("url"))
+            for repo in fixed:  # cleared even with the switch off (it may have been turned off since)
+                async_dismiss(self._hass, CI, repo["name"])
         self._marks = marks(result.repositories)

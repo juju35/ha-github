@@ -48,4 +48,5 @@ export default [
   "Komentované po zatvorení", "Žiadne nové komentáre k vašim zatvoreným problémom.", "{author} komentoval(a) {when}", "Označiť ako prečítané", "Označiť ako neprečítané", "Zobraziť prečítané ({n})", "Skryť prečítané",
   "GitHub nedokázal načítať všetky vetvy: zoznam môže byť neúplný. Obnovte a skúste to znova.",
   "Zlyhané CI: {n}", "CI zlyhalo na {branch}: otvoriť kontroly", "CI prebieha na {branch}: otvoriť kontroly",
+  "Zlyhané CI", "Upozornenie, keď CI predvolenej vetvy začne zlyhávať, odstránené, keď znova prejde.",
 ];

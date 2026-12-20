@@ -3,16 +3,18 @@
 // github_card/subscribe_totals: the server pushes the current counts at once and after each background fetch (no
 // extra GitHub call), and the browser keeps the last one so the sidebar shows it at once. One badge with the total,
 // its colour set by the open issues: amber (the `warning` tone) when at least one issue is open, the accent
-// otherwise (only pull requests open).
+// otherwise (only pull requests open); red (the `error` tone) when the CI of one of your default branches fails, then
+// counted in the total too.
 const GHB_COUNT_KEY = "github-card-badge-count";
 const GHB_TONE_KEY = "github-card-badge-tone";
-// warn: at least one open issue; primary: only open pull requests.
+// bad: a failing CI on a default branch; warn: at least one open issue; primary: only open pull requests.
 const GHB_COLORS = {
+  bad: "var(--error-color, #db4437)",
   warn: "var(--warning-color, #ffa600)",
   primary: "var(--primary-color)",
 };
 // Dark text reads on the amber badge, white on the accent.
-const GHB_TEXT = { warn: "rgba(0,0,0,.87)", primary: "#fff" };
+const GHB_TEXT = { bad: "#fff", warn: "rgba(0,0,0,.87)", primary: "#fff" };
 
 function ghbBadgeSaved() {
   try {
@@ -141,7 +143,7 @@ window.ghCardSetBadge = (count, tone) => {
   ghbBadgeRedraw();
 };
 
-// A pushed items snapshot → the badge total, its tone set by the open issues. The counts come from the per-repository
+// A pushed items snapshot → the badge total, its tone set by the failing CIs, then the open issues. The counts come from the per-repository
 // totals (the open counts), not the lists, which are capped. An error or a pending snapshot (not fetched yet) keeps
 // the last value. GitHub not configured, or no repository followed: nothing is shown.
 function ghbApplyItems(items) {
@@ -151,7 +153,9 @@ function ghbApplyItems(items) {
   const counts = typeof items.issues === "number";
   const issues = counts ? items.issues : totals.reduce((sum, t) => sum + (t.issues || 0), 0);
   const pulls = counts ? items.pulls || 0 : totals.reduce((sum, t) => sum + (t.pulls || 0), 0);
-  window.ghCardSetBadge(issues + pulls, issues > 0 ? "warn" : "primary");
+  // Your repositories whose default branch's CI fails (subscribe_totals only): counted, and the badge goes red
+  const failing = counts ? Math.max(0, Number(items.ci_failing) || 0) : 0;
+  window.ghCardSetBadge(issues + pulls + failing, failing ? "bad" : issues > 0 ? "warn" : "primary");
 }
 
 // Subscribe to the open issues and pull requests pushed by the integration (administrators only): the current

@@ -48,4 +48,5 @@ export default [
   "Gereageerd na sluiten", "Geen nieuwe reacties op je gesloten issues.", "{author} reageerde {when}", "Markeren als gelezen", "Markeren als ongelezen", "Gelezen tonen ({n})", "Gelezen verbergen",
   "GitHub kon niet alle branches lezen: de lijst is mogelijk onvolledig. Vernieuw om het opnieuw te proberen.",
   "{n} CI mislukt", "CI mislukt op {branch}: controles openen", "CI loopt op {branch}: controles openen",
+  "Mislukte CI", "Een melding wanneer de CI van een standaardbranch begint te falen, verwijderd zodra die weer slaagt.",
 ];

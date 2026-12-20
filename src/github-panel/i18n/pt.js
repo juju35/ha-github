@@ -48,4 +48,5 @@ export default [
   "Comentadas após o fecho", "Nenhum comentário novo nas suas issues fechadas.", "{author} comentou {when}", "Marcar como lida", "Marcar como não lida", "Mostrar lidas ({n})", "Ocultar lidas",
   "O GitHub não conseguiu ler todos os ramos: a lista pode estar incompleta. Atualize para tentar novamente.",
   "{n} CI com falhas", "CI com falhas em {branch}: abrir as verificações", "CI em curso em {branch}: abrir as verificações",
+  "CI com falhas", "Uma notificação quando a CI de um ramo predefinido começa a falhar, removida quando volta a passar.",
 ];
