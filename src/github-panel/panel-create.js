@@ -102,6 +102,7 @@ class GitHubPanelCreate {
   }
 
   _renderCreate() {
+    this._syncScene();
     const host = this.shadowRoot?.getElementById?.("create");
     if (!host) return;
     const esc = githubPanelEsc;
@@ -149,6 +150,7 @@ class GitHubPanelCreate {
       const button = host.querySelector("[data-action=create-repo]");
       if (button) button.disabled = this._creating || Boolean(this._formError());
       if (!this._creating) this._created = null;
+      this._syncScene();
       const cnote = host.querySelector(".cnote");
       if (cnote) cnote.innerHTML = this._createNoteHtml();
     };

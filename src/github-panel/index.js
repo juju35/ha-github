@@ -4,6 +4,7 @@ import "./core.js";
 import "./i18n/github-panel-translations.js";
 import "./helpers.js";
 import "../github-card/desk-scene.js";
+import "./tab-scenes.js";
 import "./fold-css.js";
 import "./fold.js";
 import "./phone.js";

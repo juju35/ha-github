@@ -26,7 +26,7 @@ It works on top of the core [GitHub integration](https://www.home-assistant.io/i
 
 ### Sidebar panel (administrators only)
 
-The panel opens on the card's workstation across the page (as on the ENT ONE panel): GitHub, how many repositories are followed, your account and when the issues and pull requests were fetched, with **Refresh**, your account on GitHub and the GitHub integration as round buttons. The tabs sit under it, yours first — the panel opens on **My repositories**:
+The panel opens on an illustrated top bar across the page (as on the ENT ONE panel), with a picture of its own for each tab: GitHub, how many repositories are followed, your account and when the issues and pull requests were fetched, with **Refresh**, your account on GitHub and the GitHub integration as round buttons. The tabs sit under it, yours first — the panel opens on **My repositories**:
 
 - **My repositories**: every repository you own — **Follow** or **Stop following** each one with the GitHub integration from here — followed or not, private, forks and archived ones included (flagged) — with the same information as the Repositories tab: stars, open issues, open pull requests, latest release and downloads on each row, the same details unfolded (stars, forks, watchers, open issues and pull requests, merged pull requests, discussions, downloads, latest release, tag, commit, pull request, issue and discussion) and the totals in the head; an unfolded repository also lists its open pull requests and issues (review state, labels, comments, age; at most 50 of each, the rest on GitHub). Search (name and description), sort by name, last push, stars, open issues or open pull requests; read from the GitHub API, so no repository needs to be followed
 - **My issues**: every open issue of all your repositories, followed or not, most recently updated first, with their repository, number, author, age, comments and labels; the tab's badge gives their number. **Copy the links** puts them on the clipboard, one per line. Under them, **Commented after closing** lists your closed issues that someone else commented on after their closing (latest comment first, linking to it): **Mark as read** hides one until a newer comment comes, **Show read** brings the read ones back to mark them unread; comments of bots are left out; the marks are kept by Home Assistant, applied at once on the other open panels and follow an issue when its repository is renamed; the tab's badge and the sidebar badge count the unread ones
@@ -318,11 +318,61 @@ Night picture:
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-night.gif" alt="night animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-night-dark.gif" alt="night animation, dark theme" width="400"> |
 
-The panel's top bar, across the page: the plant sways and the head commit pulses (day with a light theme, night with a dark one):
+The panel's top bar, across the page, has one picture per tab (day with a light theme, night with a dark one):
+
+**My repositories**: a desk; the light and the commit graph turn red when the CI of a default branch fails.
 
 | Light | Dark |
 |---|---|
-| <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel.gif" alt="panel top bar animation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-dark.gif" alt="panel top bar animation, dark theme" width="480"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-owned.gif" alt="My repositories top bar animation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-owned-dark.gif" alt="My repositories top bar animation, dark theme" width="480"> |
+
+**My issues**: an insect collection, one bug in a jar per open issue (up to four) with its number; empty jars when none is open.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-myissues.gif" alt="My issues top bar animation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-myissues-dark.gif" alt="My issues top bar animation, dark theme" width="480"> |
+
+**My pull requests**: a train waiting to join main, up to three cars; the signal is red when checks fail.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-mine.gif" alt="My pull requests top bar animation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-mine-dark.gif" alt="My pull requests top bar animation, dark theme" width="480"> |
+
+**Repositories**: an observatory, the followed repositories as constellations; the stars fade when none is followed.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-repos.gif" alt="Repositories top bar animation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-repos-dark.gif" alt="Repositories top bar animation, dark theme" width="480"> |
+
+**Issues**: a sorting centre, with the number of open issues on its board.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-issues.gif" alt="Issues top bar animation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-issues-dark.gif" alt="Issues top bar animation, dark theme" width="480"> |
+
+**Pull requests**: a building site; the board carries the review of the pull request updated last.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-pulls.gif" alt="Pull requests top bar animation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-pulls-dark.gif" alt="Pull requests top bar animation, dark theme" width="480"> |
+
+**Branches**: an orchard whose trunk is main: old branches are dry, ready to be pruned; a leafy tree when there is none.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-branches.gif" alt="Branches top bar animation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-branches-dark.gif" alt="Branches top bar animation, dark theme" width="480"> |
+
+**New repository**: a launch pad: name, description and topics ticked as they are filled, lift-off once the repository is created.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-create.gif" alt="New repository top bar animation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-create-dark.gif" alt="New repository top bar animation, dark theme" width="480"> |
+
+**Settings**: a machine room; the lamp turns amber while changes are not saved.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-settings.gif" alt="Settings top bar animation" width="480"> | <img src="https://raw.githubusercontent.com/juju35/ha-github/main/screenshots/anim-panel-settings-dark.gif" alt="Settings top bar animation, dark theme" width="480"> |
 
 ### Stills
 

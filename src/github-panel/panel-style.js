@@ -1,16 +1,17 @@
 import { ghSceneStyle } from "../github-card/desk-scene.js";
+import { githubPanelSceneStyle } from "./tab-scenes.js";
 // The panel's stylesheet (the cards' charter: header cards, lists, rows, tiles, pills), set once in its shadow root.
 export const GITHUB_PANEL_STYLE = `${ghSceneStyle()}
     :host { display:block; min-height:100%; background:transparent; color:var(--primary-text-color);
             --gh-accent:#8957e5; --tone-good:var(--success-color, #43a047); --tone-warn:var(--warning-color, #ffa600); --tone-bad:var(--error-color, #db4437); }
     .i { width:18px; height:18px; fill:currentColor; flex:none; }
-    /* The top bar: the workstation banner across the page (title, status, Refresh / GitHub / settings in its corner), as
+    /* The top bar: the open tab's picture across the page (title, status, Refresh / GitHub / settings in its corner), as
        on the ENT ONE panel; the tabs under it, on the page background, sticky */
     .topbar .banner { height:90px; }
     .topbar .bhead { padding:0 8px; right:calc(min(230px, 44%) + 150px); }
     .topbar .bname { font-size:20px; }
     .topbar .hmenu { flex:none; color:inherit; }
-    .topbar .gh-scene { right:150px; }
+    .topbar .gh-scene { left:0; right:0; bottom:10px; width:100%; height:92px; }
     .hacts { position:absolute; z-index:2; top:calc((100% - 10px) / 2 - 17px); right:12px; display:flex; gap:6px; }
     .hacts > * { all:unset; cursor:pointer; box-sizing:border-box; width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
                  color:#33506b; background:rgba(255,255,255,.55); box-shadow:inset 0 0 0 1px rgba(255,255,255,.7); }
@@ -240,12 +241,11 @@ export const GITHUB_PANEL_STYLE = `${ghSceneStyle()}
     .rows { display:flex; flex-direction:column; gap:6px; container-type:inline-size; }
     .grow { flex:1; }
     /* Banner */
-    .banner { position:relative; height:90px; overflow:hidden; background:linear-gradient(#fff, #fff) 0 calc(100% - 10px) / 100% 6px no-repeat, linear-gradient(#edf1f7, #d3dbe8); color:#1f2328; --gh-muted:#5d6670; container-type:inline-size; }
-    .banner.night { background:linear-gradient(#3a4152, #3a4152) 0 calc(100% - 10px) / 100% 6px no-repeat, linear-gradient(#1b2230, #273142); color:#fff; --gh-muted:rgba(255,255,255,.78); }
-    .gh-scene { position:absolute; right:20px; bottom:10px; width:230px; height:80px; }
-    .ground { position:absolute; left:0; right:0; bottom:0; height:10px; background:linear-gradient(#b98a5c, #b98a5c) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #dcb077 0 40px, #c79a5f 40px 41px); }
-    .night .ground { background:linear-gradient(#6b5335, #6b5335) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #5b4630 0 40px, #4a3825 40px 41px); }
-    .bhead { position:absolute; left:0; top:0; bottom:10px; right:calc(min(230px, 44%) + 28px); padding:0 16px; display:flex; align-items:center; gap:12px; min-width:0; }
+    .banner { position:relative; height:90px; overflow:hidden; color:#1f2328; --gh-muted:#5d6670; container-type:inline-size; }
+    .banner.night { color:#fff; --gh-muted:rgba(255,255,255,.78); }
+    .gh-scene { position:absolute; }
+    .ground { position:absolute; left:0; right:0; bottom:0; height:10px; }
+${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:10px; right:calc(min(230px, 44%) + 28px); padding:0 16px; display:flex; align-items:center; gap:12px; min-width:0; }
     .badge-ic { width:40px; height:40px; flex:none; border-radius:50%; display:grid; place-items:center; color:var(--tone, var(--gh-accent));
                 background:rgba(255,255,255,.62); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--gh-accent)) 24%, transparent); }
     .badge-ic .i { width:24px; height:24px; }

@@ -28,7 +28,7 @@ const load = () => {
     navigator: { clipboard: { writeText: async (text) => clipboard.push(text) } },
   };
   vm.createContext(context);
-  return vm.runInContext(`${src}\n;({ GITHUB_PANEL_KEYS, GITHUB_PANEL_TRANSLATIONS, GITHUB_PANEL_STRINGS, GitHubPanel, githubPanelKeepView, githubPanelFocusKey, githubPanelSetHtml })`, context);
+  return vm.runInContext(`${src}\n;({ GITHUB_PANEL_SCENES, GITHUB_PANEL_TABS, GITHUB_PANEL_KEYS, GITHUB_PANEL_TRANSLATIONS, GITHUB_PANEL_STRINGS, GitHubPanel, githubPanelKeepView, githubPanelFocusKey, githubPanelSetHtml })`, context);
 };
 
 const lib = load();
@@ -1094,4 +1094,50 @@ test("Branches: a list GitHub read only in part says so", () => {
   p._branches = { ...p._branches, partial: false };
   p._renderBranches();
   assert.doesNotMatch(host.innerHTML, /incomplète/);
+});
+
+test("top bar: every tab has its own picture, day and night, without ids", () => {
+  assert.deepEqual([...lib.GITHUB_PANEL_SCENES.tabs].sort(), [...lib.GITHUB_PANEL_TABS].sort());
+  const p = panel();
+  const seen = new Set();
+  for (const tab of lib.GITHUB_PANEL_TABS) {
+    for (const night of [false, true]) {
+      const svg = lib.GITHUB_PANEL_SCENES.svg(tab, night, p._sceneState(tab));
+      assert.doesNotMatch(svg, / id="|url\(#|undefined|NaN|\$\{/, tab);
+      seen.add(svg);
+    }
+  }
+  assert.equal(seen.size, 2 * lib.GITHUB_PANEL_TABS.length);
+});
+
+test("top bar: the picture follows what the tab shows", () => {
+  const p = panel();
+  const is = (tab) => p._sceneState(tab).is;
+  assert.equal(is("owned"), "on");
+  p._owned = { repositories: [{ name: "juju35/ha-iptv", ci: { state: "failure" } }] };
+  assert.equal(is("owned"), "bad");
+  assert.equal(is("myissues"), "wait", "not loaded: no tick");
+  p._ownedTodo = { issues: [], pulls: [] };
+  assert.equal(is("myissues"), "calm");
+  p._ownedTodo = { issues: [1, 2, 3, 4, 5].map((n) => ({ number: n, updated: `2026-12-0${n}` })), pulls: [] };
+  assert.deepEqual([...p._sceneState("myissues").labels], ["5", "4", "3", "2"]);
+  assert.equal(is("mine"), "wait");
+  p._mine = { pulls: [{ checks: "SUCCESS" }] };
+  assert.equal(is("mine"), "on");
+  p._mine = { pulls: [{ checks: "SUCCESS" }, { checks: "FAILURE" }] };
+  assert.equal(is("mine"), "bad");
+  p._items = { totals: { "a/b": { issues: 12345, pulls: 2 } }, pulls: [{ updated: "2026-12-01", review: "APPROVED" }, { updated: "2026-12-02", review: "CHANGES_REQUESTED" }] };
+  assert.equal(p._sceneState("issues").label, "12k");
+  assert.equal(p._sceneState("pulls").review, "bad", "the review of the pull request updated last");
+  assert.equal(is("branches"), "wait");
+  p._branches = { branches: [] };
+  assert.equal(is("branches"), "calm");
+  p._form.name = "ha-new";
+  assert.deepEqual([...p._sceneState("create").steps].slice(0, 2), [true, false]);
+  p._created = { ok: true };
+  assert.equal(is("create"), "done");
+  p._settings = { filter: "" };
+  assert.equal(is("settings"), "on");
+  p._draft = { filter: "ha-*" };
+  assert.equal(is("settings"), "bad");
 });

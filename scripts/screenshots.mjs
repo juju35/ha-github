@@ -338,8 +338,16 @@ const GIFS = [
   { name: "anim-merged", config: WEATHER, merge: true },
   // Night picture.
   { name: "anim-night", config: { illustration_theme: "night" } },
-  // The panel's top bar (the desk across the page): the plant sways, the head commit pulses; day and night follow the theme.
-  { name: "anim-panel", panel: "repos", width: 960 },
+  // The panel's top bar: one picture per tab, day and night follow the theme.
+  { name: "anim-panel-owned", panel: "owned", width: 960 },
+  { name: "anim-panel-myissues", panel: "myissues", width: 960 },
+  { name: "anim-panel-mine", panel: "mine", width: 960 },
+  { name: "anim-panel-repos", panel: "repos", width: 960 },
+  { name: "anim-panel-issues", panel: "issues", width: 960 },
+  { name: "anim-panel-pulls", panel: "pulls", width: 960 },
+  { name: "anim-panel-branches", panel: "branches", width: 960 },
+  { name: "anim-panel-create", panel: "create", width: 960 },
+  { name: "anim-panel-settings", panel: "settings", width: 960 },
 ];
 
 // Pauses every CSS animation of the page (shadow trees walked by hand) at `frac` of the loop, then waits until the
