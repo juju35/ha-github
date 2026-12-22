@@ -49,4 +49,5 @@ export default [
   "GitHub nie mógł odczytać wszystkich gałęzi: lista może być niepełna. Odśwież, aby spróbować ponownie.",
   "CI z błędami: {n}", "CI nie powiodło się na {branch}: otwórz testy", "CI w toku na {branch}: otwórz testy",
   "Nieudane CI", "Powiadomienie, gdy CI domyślnej gałęzi zaczyna zawodzić, usuwane, gdy znów przechodzi.",
+  "Nagłówek na telefonie", "Normalny", "Wysoki",
 ];

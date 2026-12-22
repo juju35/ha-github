@@ -99,6 +99,10 @@ class GitHubPanelSettings {
         <div class="rows"><div class="row toggle"><div class="who"><span class="n">${esc(this._t("s_hide_toolbar"))}</span><small>${esc(this._t("s_hide_toolbar_hint"))}</small></div>
           <div class="seg" role="group" aria-label="${esc(this._t("s_hide_toolbar"))}">${["off", "all", "non_admin"]
             .map((m) => `<button data-hide="${m}" aria-pressed="${githubPanelHideMode(this._value("hide_toolbar")) === m}">${esc(this._t(`hide_${m}`))}</button>`)
+            .join("")}</div></div>
+        <div class="row toggle"><div class="who"><span class="n">${esc(this._t("phone_header"))}</span></div>
+          <div class="seg" role="group" aria-label="${esc(this._t("phone_header"))}">${["normal", "tall"]
+            .map((m) => `<button data-phone="${m}" aria-pressed="${(this._value("phone_header") || "normal") === m}">${esc(this._t(`phone_${m}`))}</button>`)
             .join("")}</div></div></div>
       </div>
       <div class="card savebar"><button class="act" data-action="save"${changed ? "" : " disabled"}>${esc(this._t("save"))}</button>
@@ -149,6 +153,13 @@ class GitHubPanelSettings {
       button.addEventListener("click", () => {
         this._draft.repo_visibility = button.dataset.repoVisibility;
         if (this._draft.repo_visibility === this._settings?.repo_visibility) delete this._draft.repo_visibility;
+        this._saved = false;
+        this._renderSettings();
+      });
+    for (const button of host.querySelectorAll("[data-phone]"))
+      button.addEventListener("click", () => {
+        this._draft.phone_header = button.dataset.phone;
+        if (this._draft.phone_header === this._settings?.phone_header) delete this._draft.phone_header;
         this._saved = false;
         this._renderSettings();
       });

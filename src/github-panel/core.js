@@ -27,7 +27,7 @@
  *   notifications, and the title bar hidden (the tabs and the menu button stay).
  */
 
-export const GITHUB_PANEL_VERSION = "2.30.0";
+export const GITHUB_PANEL_VERSION = "2.31.0";
 // No Activity tab since 2.3.0: the Repositories tab shows the same; /github-config/activity opens Repositories.
 // Your own first (repositories, issues, pull requests), then the followed repositories of other accounts and theirs
 export const GITHUB_PANEL_TABS = ["owned", "myissues", "mine", "repos", "issues", "pulls", "branches", "create", "settings"];
@@ -135,4 +135,6 @@ export const GITHUB_PANEL_KEYS = [
   "o_ci_failing", "o_ci_failing_on", "o_ci_running_on",
   // Settings of My repositories: a notification when the CI of a default branch starts failing
   "s_notify_ci", "s_notify_ci_hint",
+  // The header on phones, normal or tall
+  "phone_header", "phone_normal", "phone_tall",
 ];

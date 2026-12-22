@@ -49,4 +49,5 @@ export default [
   "GitHub nevarēja nolasīt visus zarus: saraksts var būt nepilnīgs. Atsvaidziniet, lai mēģinātu vēlreiz.",
   "Neizdevies CI: {n}", "CI neizdevās zarā {branch}: atvērt pārbaudes", "CI darbojas zarā {branch}: atvērt pārbaudes",
   "Neizdevies CI", "Paziņojums, kad noklusējuma zara CI sāk neizdoties; noņemts, kad tas atkal izdodas.",
+  "Galvene tālrunī", "Parasta", "Augsta",
 ];

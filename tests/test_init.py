@@ -187,6 +187,14 @@ async def test_hide_toolbar_setting(hass, entry, hass_ws_client):
     assert msg["result"]["settings"]["hide_toolbar"] == "all"
 
 
+async def test_phone_header_setting(hass, entry, hass_ws_client):
+    await _setup(hass, entry)
+    msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings", "phone_header": "tall"})
+    assert msg["result"]["settings"]["phone_header"] == "tall"
+    msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings", "phone_header": "huge"})
+    assert not msg["success"]
+
+
 async def test_hide_toolbar_old_switch(hass, entry):
     # Saved as a switch by an older version: on reads as hidden for everyone
     hass.config_entries.async_update_entry(entry, options={**entry.options, "hide_toolbar": True})

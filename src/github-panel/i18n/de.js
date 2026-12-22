@@ -49,4 +49,5 @@ export default [
   "GitHub konnte nicht alle Branches lesen: Die Liste ist möglicherweise unvollständig. Aktualisiere, um es erneut zu versuchen.",
   "{n} CI fehlgeschlagen", "CI auf {branch} fehlgeschlagen: Checks öffnen", "CI läuft auf {branch}: Checks öffnen",
   "Fehlgeschlagene CI", "Eine Benachrichtigung, wenn die CI eines Standard-Branches fehlschlägt, entfernt sobald sie wieder durchläuft.",
+  "Kopfzeile auf dem Smartphone", "Normal", "Hoch",
 ];

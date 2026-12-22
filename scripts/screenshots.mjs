@@ -214,7 +214,7 @@ const browser = await chromium.launch({
 // Mounts shot `s` on a fresh page (the card's script declares classes and custom elements once per page), settles
 // it and clears the focus ring; returns the page ready to capture.
 async function openCard(s) {
-  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1000, height: 2000 } });
+  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: s.phone ? { width: s.width + 32, height: s.height + 32 } : { width: 1000, height: 2000 } });
   await page.clock.setFixedTime(NOW);
   page.on("pageerror", (err) => console.error(`${s.file}: ${err.message}`));
   await page.setContent(page_html(s.theme, s.width));
@@ -222,7 +222,7 @@ async function openCard(s) {
   await page.addScriptTag({ content: cardJs });
   if (s.panel) await page.addScriptTag({ content: panelJs });
   await page.evaluate(
-    ({ type, config, states, entities, devices, open, zoom, merge, panel, mock, expand, select, form, branches, ownedOpen, sidebar, dark }) => {
+    ({ type, config, states, entities, devices, open, zoom, merge, panel, mock, expand, select, form, branches, ownedOpen, sidebar, phone, dark }) => {
       if (sidebar) {
         // A faithful mock of Home Assistant's sidebar entry with the count badge (open issues + pull requests),
         // amber here because there are open issues, like the native notifications count. No real sidebar is mounted.
@@ -268,6 +268,7 @@ async function openCard(s) {
           el._ownedOpen = ownedOpen;
           el._repoItems.set(ownedOpen, mock["github_card/repo_items"]);
         }
+        if (phone) mock["github_card/settings"].settings.phone_header = phone;
         el.hass = {
           states, entities, devices, language: "en", locale: { language: "en" },
           themes: { darkMode: dark },
@@ -299,7 +300,7 @@ async function openCard(s) {
         el._update();
       }
     },
-    { type: s.type, config: s.config, states, entities: s.accountOnly ? accountOnly : entities, devices, open: s.open, zoom: s.zoom, merge: s.merge, panel: s.panel, mock: panelMock, expand: s.expand, select: s.select, form: s.form, branches: s.branches, ownedOpen: s.ownedOpen, sidebar: s.sidebar, dark: s.theme === "dark" }
+    { type: s.type, config: s.config, states, entities: s.accountOnly ? accountOnly : entities, devices, open: s.open, zoom: s.zoom, merge: s.merge, panel: s.panel, phone: s.phone, mock: panelMock, expand: s.expand, select: s.select, form: s.form, branches: s.branches, ownedOpen: s.ownedOpen, sidebar: s.sidebar, dark: s.theme === "dark" }
   );
   await page.waitForTimeout(800);
   return page;
@@ -310,7 +311,7 @@ for (const s of shots) {
   const box = await page.locator("#root").boundingBox();
   // A card with the 16 px of theme background around it; a panel edge to edge, as the other ha-* panels
   const clip = s.panel
-    ? { x: box.x, y: box.y, width: Math.ceil(box.width), height: Math.ceil(box.height) }
+    ? { x: box.x, y: box.y, width: Math.ceil(box.width), height: s.height || Math.ceil(box.height) }
     : { x: 0, y: 0, width: s.width + 32, height: Math.ceil(box.height) + 32 };
   const png = await page.screenshot({
     clip,

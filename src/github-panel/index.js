@@ -5,6 +5,7 @@ import "./i18n/github-panel-translations.js";
 import "./helpers.js";
 import "./fold-css.js";
 import "./fold.js";
+import "./phone.js";
 import "./panel-style.js";
 import "./panel.js";
 import "./panel-shared.js";

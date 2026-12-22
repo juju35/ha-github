@@ -49,4 +49,5 @@ export default [
   "GitHub nije mogao da pročita sve grane: lista možda nije potpuna. Osvežite da pokušate ponovo.",
   "CI neuspešan: {n}", "CI neuspešan na {branch}: otvori provere", "CI u toku na {branch}: otvori provere",
   "Neuspešan CI", "Obaveštenje kada CI podrazumevane grane počne da pada, uklonjeno kada ponovo prođe.",
+  "Zaglavlje na telefonu", "Normalno", "Visoko",
 ];

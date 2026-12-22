@@ -1,6 +1,7 @@
 import { GITHUB_PANEL_HOME, GITHUB_PANEL_OWNED_SORTS, GITHUB_PANEL_SORTS, GITHUB_PANEL_TABS } from "./core.js";
 import { GITHUB_PANEL_ICONS, GITHUB_PANEL_SCENE, GITHUB_PANEL_STRINGS, githubPanelEsc, githubPanelHideMode } from "./helpers.js";
 import { githubPanelFold } from "./fold.js";
+import { GITHUB_PHONE_CSS } from "./phone.js";
 import { GITHUB_PANEL_STYLE } from "./panel-style.js";
 import { githubPanelIcon, githubPanelSetHtml } from "./helpers.js";
 // ── End of the folded top bar ──
@@ -118,6 +119,7 @@ export class GitHubPanel extends HTMLElement {
   }
 
   _syncBare() {
+    this._phone?.();
     this.toggleAttribute?.("bare", this._bare());
     // Where Home Assistant shows the menu button: narrow screen, or the sidebar set to always hidden
     this.toggleAttribute?.("menu", Boolean(this._narrow) || this._hass?.dockedSidebar === "always_hidden");
@@ -400,7 +402,7 @@ export class GitHubPanel extends HTMLElement {
       return `<button class="tab${selected ? " active" : ""}" role="tab" id="tabbtn-${tab}" data-tab="${tab}" aria-selected="${selected}" aria-controls="tab-${tab}" tabindex="${selected ? 0 : -1}"${hidden}>${githubPanelEsc(this._t(tab))}${badge}</button>`;
     }).join("");
     root.innerHTML = `
-      <style>${GitHubPanel.STYLE}</style>
+      <style>${GitHubPanel.STYLE}${GITHUB_PHONE_CSS}</style>
       <div class="topbar"><div class="banner${this._hass?.themes?.darkMode ? " night" : ""}">${GITHUB_PANEL_SCENE}
         <div class="bhead"><ha-menu-button class="hmenu"></ha-menu-button><div class="hinfo" style="display:contents"></div></div>
         <div class="hacts"></div></div></div>
