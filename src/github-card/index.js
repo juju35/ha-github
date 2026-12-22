@@ -7,6 +7,7 @@ import "./strings.js";
 import "./helpers.js";
 import "./in-place-redraw.js";
 import "./discovery.js";
+import "./desk-scene.js";
 import "./styles.js";
 import "./cards.js";
 import "./visual-editors.js";

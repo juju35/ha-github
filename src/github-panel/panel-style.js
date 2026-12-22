@@ -1,15 +1,16 @@
+import { GH_SCENE_STYLE } from "../github-card/desk-scene.js";
 // The panel's stylesheet (the cards' charter: header cards, lists, rows, tiles, pills), set once in its shadow root.
-export const GITHUB_PANEL_STYLE = `
+export const GITHUB_PANEL_STYLE = `${GH_SCENE_STYLE}
     :host { display:block; min-height:100%; background:transparent; color:var(--primary-text-color);
             --gh-accent:#8957e5; --tone-good:var(--success-color, #43a047); --tone-warn:var(--warning-color, #ffa600); --tone-bad:var(--error-color, #db4437); }
     .i { width:18px; height:18px; fill:currentColor; flex:none; }
-    /* The top bar: the desk banner across the page (title, status, Refresh / GitHub / settings in its corner), as
+    /* The top bar: the workstation banner across the page (title, status, Refresh / GitHub / settings in its corner), as
        on the ENT ONE panel; the tabs under it, on the page background, sticky */
     .topbar .banner { height:90px; }
-    .topbar .bhead { padding:0 8px; right:calc(min(360px, 44%) + 150px); }
+    .topbar .bhead { padding:0 8px; right:calc(min(230px, 44%) + 150px); }
     .topbar .bname { font-size:20px; }
     .topbar .hmenu { flex:none; color:inherit; }
-    .topbar .scene { right:150px; }
+    .topbar .gh-scene { right:150px; }
     .hacts { position:absolute; z-index:2; top:calc((100% - 10px) / 2 - 17px); right:12px; display:flex; gap:6px; }
     .hacts > * { all:unset; cursor:pointer; box-sizing:border-box; width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
                  color:#33506b; background:rgba(255,255,255,.55); box-shadow:inset 0 0 0 1px rgba(255,255,255,.7); }
@@ -20,7 +21,7 @@ export const GITHUB_PANEL_STYLE = `
     .hacts .i { width:20px; height:20px; }
     .hacts .spin .i { animation:gh-spin 1s linear infinite; }
     @keyframes gh-spin { to { transform:rotate(360deg); } }
-    @media (max-width: 600px) { .topbar .scene { display:none; } .topbar .bhead { right:150px; } }
+    @media (max-width: 600px) { .topbar .gh-scene { display:none; } .topbar .bhead { right:150px; } }
     .tabs { display:flex; align-items:center; gap:4px; padding:0 12px; overflow-x:auto; background:var(--primary-background-color);
             border-bottom:1px solid var(--divider-color, rgba(0,0,0,.12)); position:sticky; top:0; z-index:2; }
     .tab { background:none; border:none; border-bottom:2px solid transparent; color:var(--secondary-text-color); padding:12px 12px 10px; font:inherit;
@@ -239,24 +240,12 @@ export const GITHUB_PANEL_STYLE = `
     .rows { display:flex; flex-direction:column; gap:6px; container-type:inline-size; }
     .grow { flex:1; }
     /* Banner */
-    .banner { position:relative; height:90px; overflow:hidden; background:#f2efe9; color:#1f2328; --gh-muted:#5d6670; container-type:inline-size; }
-    .banner.night { background:#2a2b33; color:#fff; --gh-muted:rgba(255,255,255,.78); }
-    .scene { position:absolute; right:20px; bottom:10px; width:min(360px, 44%); height:80px; }
-    .ground { position:absolute; left:0; right:0; bottom:0; height:10px; background:repeating-linear-gradient(90deg, #c99a6b 0 38px, #b98a5c 38px 40px); box-shadow:inset 0 2px 0 #a97c50; }
-    .night .ground { background:repeating-linear-gradient(90deg, #4a3a2c 0 38px, #3e3024 38px 40px); box-shadow:inset 0 2px 0 #5a4634; }
-    .s-mon { fill:#2d3440; } .night .s-mon { fill:#0f141b; }
-    .s-scr { fill:#f8f9fb; } .night .s-scr { fill:#1e2733; }
-    .s-desk { fill:#a97c50; } .night .s-desk { fill:#5a4634; }
-    .s-deskd { fill:#8f6743; } .night .s-deskd { fill:#46362a; }
-    .s-mug { fill:#fff; stroke:#c9ced4; } .night .s-mug { fill:#d8dce2; stroke:#aab1bb; }
-    .s-handle { stroke:#c9ced4; } .night .s-handle { stroke:#aab1bb; }
-    .s-pot { fill:#d08a5a; } .night .s-pot { fill:#7a4f34; }
-    .s-leaf { fill:#6aa56a; transform-box:fill-box; transform-origin:50% 100%; animation:gh-sway 4s ease-in-out infinite; } .night .s-leaf { fill:#3f6e46; }
-    .s-pulse { animation:gh-pulse 1.6s ease-in-out infinite; }
-    @keyframes gh-sway { 0%, 100% { transform:rotate(-4deg); } 50% { transform:rotate(4deg); } }
-    @keyframes gh-pulse { 50% { opacity:.25; } }
-    @media (prefers-reduced-motion: reduce) { .scene * { animation:none !important; } }
-    .bhead { position:absolute; left:0; top:0; bottom:10px; right:calc(min(360px, 44%) + 28px); padding:0 16px; display:flex; align-items:center; gap:12px; min-width:0; }
+    .banner { position:relative; height:90px; overflow:hidden; background:linear-gradient(#fff, #fff) 0 calc(100% - 10px) / 100% 6px no-repeat, linear-gradient(#edf1f7, #d3dbe8); color:#1f2328; --gh-muted:#5d6670; container-type:inline-size; }
+    .banner.night { background:linear-gradient(#3a4152, #3a4152) 0 calc(100% - 10px) / 100% 6px no-repeat, linear-gradient(#1b2230, #273142); color:#fff; --gh-muted:rgba(255,255,255,.78); }
+    .gh-scene { position:absolute; right:20px; bottom:10px; width:230px; height:80px; }
+    .ground { position:absolute; left:0; right:0; bottom:0; height:10px; background:linear-gradient(#b98a5c, #b98a5c) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #dcb077 0 40px, #c79a5f 40px 41px); }
+    .night .ground { background:linear-gradient(#6b5335, #6b5335) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #5b4630 0 40px, #4a3825 40px 41px); }
+    .bhead { position:absolute; left:0; top:0; bottom:10px; right:calc(min(230px, 44%) + 28px); padding:0 16px; display:flex; align-items:center; gap:12px; min-width:0; }
     .badge-ic { width:40px; height:40px; flex:none; border-radius:50%; display:grid; place-items:center; color:var(--tone, var(--gh-accent));
                 background:rgba(255,255,255,.62); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--gh-accent)) 24%, transparent); }
     .badge-ic .i { width:24px; height:24px; }
@@ -270,7 +259,7 @@ export const GITHUB_PANEL_STYLE = `
     .stpill::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--c); }
     .stpill.good { --c:var(--tone-good); } .stpill.warn { --c:var(--tone-warn); } .stpill.bad { --c:var(--tone-bad); } .stpill.muted { --c:#8a96a6; }
     .night .stpill { background:color-mix(in srgb, var(--c) 30%, rgba(8,18,38,.55)); color:color-mix(in srgb, var(--c) 35%, #fff); }
-    @container (max-width:420px) { .scene { display:none; } .bhead { right:0; } }
+    @container (max-width:420px) { .gh-scene { display:none; } .bhead { right:0; } }
     /* Tiles and rows */
     .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; }
     .tile { display:flex; align-items:center; gap:10px; min-height:56px; padding:8px 10px 8px 8px; border-radius: 10px; background:var(--gh-sec); box-sizing:border-box; min-width:0; }

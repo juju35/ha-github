@@ -12,7 +12,7 @@ test("illustrated header by default: desk picture, 10 px strip, status icon with
   const { html } = render(lib.GitHubCard, weather, hass());
   assert.match(html, /class="banner gh-ok"/);
   assert.match(html, /--ic:var\(--gh-ok\)/);
-  assert.match(html, /class="gh-scene"/);
+  assert.match(html, /class="gh-scene gh-is-ok"/);
   assert.match(html, /class="gh-ground"/);
   assert.match(html, /class="badge"/);
   assert.doesNotMatch(html, /class="header"/);
@@ -72,10 +72,11 @@ test("illustration: false keeps the classic header; mini card has the banner and
   assert.match(mini, /class="banner gh-issues[\s\S]*class="zoom"/);
 });
 
-test("each card has its own clip path id", () => {
-  const a = render(lib.GitHubCard, weather, hass()).html.match(/id="(gh-scr-\d+)"/)[1];
-  const b = render(lib.GitHubCard, weather, hass()).html.match(/id="(gh-scr-\d+)"/)[1];
-  assert.notEqual(a, b);
+test("the picture has no id, so that two cards on a page never share one", () => {
+  for (const html of [render(lib.GitHubCard, weather, hass()).html, render(lib.GitHubMiniCard, {}, hass()).html]) {
+    const scene = html.match(/<svg class="gh-scene[\s\S]*?<\/svg>/)[0];
+    assert.doesNotMatch(scene, / id="|url\(#/);
+  }
 });
 
 test("editors offer the illustration toggle and theme, and keep them out of the YAML at their defaults", () => {

@@ -4,16 +4,15 @@
 import { ICONS, textWidth } from "./core.js";
 import { esc, fireMoreInfo, fmtCount, fmtFull, fmtLang, inDialog, isUnknown, safeUrl, svgIcon, t, watchOutside } from "./helpers.js";
 import { REPO_LATEST, REPO_STATS, USER_STATS, discover, focusSelector, renderSignature, sameSignature } from "./discovery.js";
-import { BANNER_STYLE, BASE_STYLE, FULL_STYLE, GH_MERGE_MS, GH_STATE_COLOR, INTEGRATION_PATH, MINI_STYLE, ghIsNight, ghSceneSvg, navigate } from "./styles.js";
+import { fitScene, ghSceneSvg } from "./desk-scene.js";
+import { BANNER_STYLE, BASE_STYLE, FULL_STYLE, GH_MERGE_MS, GH_STATE_COLOR, INTEGRATION_PATH, MINI_STYLE, ghIsNight, navigate } from "./styles.js";
 import { rcMorph } from "./in-place-redraw.js";
 
-export let ghUid = 0;
 
 export class GitHubBase extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._uid = ++ghUid;
     this._html = "";
     this._openRepo = null;
     // No rewrite of the card between a press and its click: Home Assistant updates the card several times a second,
@@ -110,6 +109,7 @@ export class GitHubBase extends HTMLElement {
       t.classList.add("dot-only");
       if (title + pills() <= room) t.classList.remove("below");
     }
+    fitScene(this.shadowRoot, ".htext :is(.name, .sub, .chip)", 0.5);
   }
 
   disconnectedCallback() {
@@ -266,9 +266,10 @@ export class GitHubBase extends HTMLElement {
         ${aside}
       </div>`;
     const il = this._illus(repos);
-    const cls = `banner gh-${il.state}${ghIsNight(this._hass, this._config) ? " night" : ""}`;
+    const night = ghIsNight(this._hass, this._config);
+    const cls = `banner gh-${il.state}${night ? " night" : ""}`;
     return `
-      <div class="${cls}" style="--ic:${GH_STATE_COLOR[il.state]}">${ghSceneSvg(this._uid, il.state, il.label)}<div class="gh-ground"></div>
+      <div class="${cls}" style="--ic:${GH_STATE_COLOR[il.state]}">${ghSceneSvg(il.state, night, il.label)}<div class="gh-ground"></div>
         <div class="htext">
           <span class="logo" aria-hidden="true">${svgIcon(ICONS.trend)}<span class="badge">${svgIcon(ICONS.github)}</span></span>
           ${titles}

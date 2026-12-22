@@ -81,18 +81,6 @@ export const GITHUB_PANEL_ICONS = {
   group: "M12,5.5A3.5,3.5 0 0,1 15.5,9A3.5,3.5 0 0,1 12,12.5A3.5,3.5 0 0,1 8.5,9A3.5,3.5 0 0,1 12,5.5M5,8C5.56,8 6.08,8.15 6.53,8.42C6.38,9.85 6.8,11.27 7.66,12.38C7.16,13.34 6.16,14 5,14A3,3 0 0,1 2,11A3,3 0 0,1 5,8M19,8A3,3 0 0,1 22,11A3,3 0 0,1 19,14C17.84,14 16.84,13.34 16.34,12.38C17.2,11.27 17.62,9.85 17.47,8.42C17.92,8.15 18.44,8 19,8M5.5,18.25C5.5,16.18 8.41,14.5 12,14.5C15.59,14.5 18.5,16.18 18.5,18.25V20H5.5V18.25M0,20V18.5C0,17.11 1.89,15.94 4.45,15.6C3.86,16.28 3.5,17.22 3.5,18.25V20H0M24,20H20.5V18.25C20.5,17.22 20.14,16.28 19.55,15.6C22.11,15.94 24,17.11 24,18.5V20Z",
   account: "M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z",
 };
-// The tabs' illustrated banner (90 px, as the headers of the ha-* cards): a desk with a screen showing a branch
-// graph (the latest commit breathing), a mug and a plant on a parquet strip; night colours with a dark theme.
-export const GITHUB_PANEL_SCENE = `<svg class="scene" viewBox="0 0 360 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
-<rect class="s-desk" x="90" y="56" width="200" height="5" rx="1"/><rect class="s-deskd" x="98" y="61" width="5" height="19"/><rect class="s-deskd" x="277" y="61" width="5" height="19"/>
-<rect class="s-mon" x="140" y="8" width="96" height="44" rx="4"/><rect class="s-scr" x="144" y="12" width="88" height="34" rx="2"/><rect class="s-mon" x="183" y="52" width="10" height="4"/>
-<path d="M147 16h6m2 0h8M147 42h10m3 0h5" stroke="#74c9e8" stroke-linecap="round" opacity=".6"/><path d="M93 57h193" stroke="#fff" opacity=".4"/><circle cx="188" cy="49" r="1" fill="#63da9b"/><path d="M152 29H222" stroke="#8957e5" stroke-width="2.2" fill="none"/><path d="M168 29C174 29 174 20 180 20H200C206 20 206 29 212 29" stroke="#43a047" stroke-width="2.2" fill="none"/>
-<circle cx="152" cy="29" r="3.2" fill="#8957e5"/><circle cx="168" cy="29" r="3.2" fill="#8957e5"/><circle cx="186" cy="20" r="3.2" fill="#43a047"/><circle cx="198" cy="20" r="3.2" fill="#43a047"/><circle cx="212" cy="29" r="3.2" fill="#8957e5"/>
-<circle class="s-pulse" cx="222" cy="29" r="3.6" fill="none" stroke="#8957e5" stroke-width="2"/>
-<rect class="s-mug" x="250" y="44" width="12" height="12" rx="2" stroke-width="1.4"/><path class="s-handle" d="M262 47h3a3 3 0 0 1 0 6h-3" fill="none" stroke-width="1.4"/>
-<rect class="s-pot" x="310" y="60" width="16" height="20" rx="2"/><path class="s-leaf" d="M318 60C310 48 307 39 310 30C316 39 318 48 318 60ZM318 60C323 47 329 42 335 40C331 49 326 56 318 60Z"/>
-</svg><div class="ground" aria-hidden="true"></div>`;
-
 // The unfolded repository's counters (sensor key, label key, icon, colour) and latest activity (sensor key, icon),
 // and the account's counters, as the GitHub Card shows them.
 export const GITHUB_PANEL_REPO_STATS = [
