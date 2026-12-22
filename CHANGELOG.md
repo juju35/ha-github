@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.33.0 - 2026-12-22
+
+### Features
+- Each tab of the panel has its own illustrated header, day and night: a desk (My repositories), an insect collection (My issues), a train joining main (My pull requests), an observatory (Repositories), a sorting centre (Issues), a building site (Pull requests), an orchard (Branches), a launch pad (New repository) and a machine room (Settings).
+- The pictures follow what the tab shows: a red light when a CI fails, one bug in a jar per open issue, the signal of your pull requests' checks, the number of open issues, the review of the latest pull request, dry branches to prune, the filled fields of the new repository and its lift-off once created, an amber lamp for unsaved settings.
+- The picture runs across the whole top bar, and the header icon is the one of the open tab.
+
+### Fixes
+- Keep the status on the title's line in the tall header on phones, clear of the picture.
+
 ## 2.32.0 - 2026-12-22
 
 ### Features

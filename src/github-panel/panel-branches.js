@@ -71,6 +71,7 @@ class GitHubPanelBranches {
   }
 
   _renderBranches() {
+    this._syncScene();
     const host = this.shadowRoot?.getElementById?.("branches");
     if (!host) return;
     const esc = githubPanelEsc;

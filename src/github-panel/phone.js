@@ -46,6 +46,8 @@ export const GITHUB_PHONE_CSS = `
     .topbar .stpill::before { display:inline-block; margin-inline-end:4px; } }
   :host([ph-tall]) .topbar .banner { height:calc(118px + var(--ph-t,0px)); }
   :host([ph-tall]) .topbar .bhead { bottom:48px; }
+  :host([ph-tall]) .topbar .brow { flex-wrap:nowrap; } :host([ph-tall]) .topbar .stpill { min-width:0; }
   :host([ph-tall]) .hacts { top:calc(var(--ph-t,0px) + 18px); }
-  :host([ph-tall]) .topbar .gh-scene { display:block; right:var(--ph-r,0px); width:167px; height:58px; }
+  :host([ph-tall]) .topbar .gh-scene { display:block; left:0; width:calc(100% + 109px - var(--ph-r,0px)); height:67px;
+    -webkit-mask-image:linear-gradient(90deg, transparent 90px, #000 150px); mask-image:linear-gradient(90deg, transparent 90px, #000 150px); }
 `;

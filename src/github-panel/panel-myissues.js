@@ -69,6 +69,7 @@ class GitHubPanelMyIssues {
   }
 
   _renderMyIssues() {
+    this._syncScene();
     const host = this.shadowRoot?.getElementById?.("myissues");
     if (!host) return;
     const esc = githubPanelEsc;

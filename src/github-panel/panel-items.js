@@ -158,6 +158,7 @@ class GitHubPanelItems {
 
 
   _renderItems(kind) {
+    this._syncScene();
     const host = this.shadowRoot.getElementById?.(kind);
     if (!host) return;
     githubPanelKeepView(host, () => this._drawItems(kind, host));

@@ -1,6 +1,7 @@
 import { GITHUB_PANEL_HOME, GITHUB_PANEL_OWNED_SORTS, GITHUB_PANEL_SORTS, GITHUB_PANEL_TABS } from "./core.js";
 import { GITHUB_PANEL_ICONS, GITHUB_PANEL_STRINGS, githubPanelEsc, githubPanelHideMode } from "./helpers.js";
-import { fitScene, ghSceneSvg } from "../github-card/desk-scene.js";
+import { fitScene } from "../github-card/desk-scene.js";
+import { GITHUB_PANEL_SCENES } from "./tab-scenes.js";
 import { githubPanelFold } from "./fold.js";
 import { GITHUB_PHONE_CSS } from "./phone.js";
 import { GITHUB_PANEL_STYLE } from "./panel-style.js";
@@ -384,6 +385,7 @@ export class GitHubPanel extends HTMLElement {
     // The issues and pull requests are not fetched when their tab opens: a background poller fetches them on its
     // interval and pushes them here (see _subscribeItems).
     // My pull requests are not followed repositories, so they load the first time their tab opens (then cached).
+    this._renderHead();
     if (tab === "mine" && !this._mine && !this._mineBusy) this._loadMine();
     if (tab === "branches" && !this._branches && !this._branchesBusy) this._loadBranches();
     if (tab === "owned" && !this._owned && !this._ownedBusy) this._loadOwned();
@@ -405,7 +407,7 @@ export class GitHubPanel extends HTMLElement {
     const night = Boolean(this._hass?.themes?.darkMode);
     root.innerHTML = `
       <style>${GitHubPanel.STYLE}${GITHUB_PHONE_CSS}</style>
-      <div class="topbar"><div class="banner${night ? " night" : ""}">${ghSceneSvg("plain", night)}<div class="ground" aria-hidden="true"></div>
+      <div class="topbar"><div class="banner${night ? " night" : ""} sc-${this._tab}">${GITHUB_PANEL_SCENES.svg(this._tab, night, this._sceneState(this._tab))}<div class="ground" aria-hidden="true"></div>
         <div class="bhead"><ha-menu-button class="hmenu"></ha-menu-button><div class="hinfo" style="display:contents"></div></div>
         <div class="hacts"></div></div></div>
       <div class="tabs" role="tablist"><ha-menu-button class="tabmenu"></ha-menu-button>${tabs}</div>
@@ -462,7 +464,7 @@ export class GitHubPanel extends HTMLElement {
       tabs: ".tabs",
       tab: ".tab:not([hidden])",
       key: (b) => b.dataset.tab,
-      icons: { repos: I.code, owned: I.account, myissues: I.issue, issues: I.issue, pulls: I.pr, mine: I.account, branches: I.branch, create: I.plus, settings: I.cog },
+      icons: Object.fromEntries(GITHUB_PANEL_TABS.map((tab) => [tab, I[tab === "mine" ? "account" : this._tabIcon(tab)]])),
       badge: ".badge",
       name: ".topbar .bname",
       sub: ".topbar .bsub",
@@ -496,6 +498,59 @@ export class GitHubPanel extends HTMLElement {
     return this._watchedIds().some((id) => before[id] !== after[id]);
   }
 
+  /** A tab's icon in the top bar, as in the tab's own header. */
+  _tabIcon(tab) {
+    return { owned: "account", myissues: "issue", mine: "pr", issues: "issue", pulls: "pr", branches: "branch", create: "plus", settings: "cog" }[tab] || "code";
+  }
+
+  /** What the picture of a tab shows (see tab-scenes.js), from the data that tab lists. */
+  _sceneState(tab) {
+    const open = (count) => ({ is: count === null ? "wait" : count ? "on" : "calm", count: count || 0 });
+    if (tab === "owned") return { is: this._ownedShown().some((r) => this._ownedCiFailing(r)) ? "bad" : "on" };
+    if (tab === "myissues") {
+      const t = this._ownedTodo;
+      const known = t && !t.busy && !t.error;
+      const issues = known ? this._myIssues() : [];
+      return { ...open(known ? issues.length : null), labels: issues.slice(0, 4).map((i) => String(Number(i.number) || "")) };
+    }
+    if (tab === "mine") {
+      const pulls = this._mine && !this._mine.pending && !this._mine.error ? this._mine.pulls || [] : null;
+      const failing = (pulls || []).some((i) => i.checks === "FAILURE" || i.checks === "ERROR");
+      return { ...open(pulls?.length ?? null), ...(failing ? { is: "bad" } : {}) };
+    }
+    if (tab === "repos") return open(this._overviewOk ? (this._overview?.followed || []).filter((name) => !this._isMine(name)).length : null);
+    if (tab === "issues" || tab === "pulls") {
+      const count = this._tabCount(tab);
+      if (tab === "issues") return { ...open(count), label: count === null ? "–" : count > 9999 ? `${Math.floor(count / 1000)}k` : String(count) };
+      // The board carries the review of the pull request updated last; nothing left open: approved
+      const last = count ? this._handleItems({ pulls: this._items?.pulls }, 1)[0]?.[0] : null;
+      const review = last?.draft ? "" : { APPROVED: "good", CHANGES_REQUESTED: "bad", REVIEW_REQUIRED: "wait" }[last?.review] || "";
+      return { ...open(count), review: count === 0 ? "good" : review };
+    }
+    if (tab === "branches") return open(this._branches && !this._branches.error ? (this._branches.branches || []).length : null);
+    if (tab === "create") {
+      const f = this._form;
+      return this._created?.ok ? { is: "done", steps: [true, true, true] } : { is: "on", steps: [Boolean(f.name.trim()), Boolean(f.description.trim()), this._topics().length > 0] };
+    }
+    return { is: this._changed() ? "bad" : "on" };
+  }
+
+  /** The picture of the open tab: drawn again only when the tab, what it shows or the theme changed. */
+  _syncScene() {
+    const banner = this.shadowRoot?.querySelector?.(".topbar .banner");
+    if (!banner?.classList) return;
+    const night = Boolean(this._hass?.themes?.darkMode);
+    const html = GITHUB_PANEL_SCENES.svg(this._tab, night, this._sceneState(this._tab));
+    if (this._sceneHtml === html && this._sceneOn === banner) return;
+    this._sceneHtml = html;
+    this._sceneOn = banner;
+    banner.classList.toggle("night", night);
+    for (const tab of GITHUB_PANEL_TABS) banner.classList.toggle(`sc-${tab}`, tab === this._tab);
+    const scene = banner.querySelector(".gh-scene");
+    if (scene) scene.outerHTML = html;
+    this._fitScene();
+  }
+
   /** The picture fades in after the title block, fitted again on a new width. */
   _fitScene() {
     const banner = this.shadowRoot?.querySelector?.(".topbar .banner");
@@ -517,17 +572,10 @@ export class GitHubPanel extends HTMLElement {
     if (!info) return;
     const esc = githubPanelEsc;
     const o = this._overview;
-    // The dark theme switched on or off: the picture is drawn again in its colours.
-    const banner = root.querySelector(".topbar .banner");
-    const night = Boolean(this._hass?.themes?.darkMode);
-    if (banner && banner.classList.contains("night") !== night) {
-      banner.classList.toggle("night", night);
-      const scene = banner.querySelector(".gh-scene");
-      if (scene) scene.outerHTML = ghSceneSvg("plain", night);
-    }
+    this._syncScene();
     const pill = o?.configured ? `<span class="stpill" role="status">${esc(this._t("summary", { followed: o.followed.length, offered: o.offered.length }))}</span>` : "";
     const sub = [o?.login ? `github.com/${o.login}` : "", this._fetchedLine(this._items)].filter(Boolean).join(" · ");
-    githubPanelSetHtml(info, `<span class="badge-ic">${githubPanelIcon("code")}</span>
+    githubPanelSetHtml(info, `<span class="badge-ic">${githubPanelIcon(this._tabIcon(this._tab))}</span>
       <div class="btitles"><div class="brow"><span class="bname">${esc(this._t("title"))}</span>${pill}</div>${sub ? `<div class="bsub">${esc(sub)}</div>` : ""}</div>`);
     const acts = root.querySelector(".topbar .hacts");
     const refresh = esc(this._t("refresh"));

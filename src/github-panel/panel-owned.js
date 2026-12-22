@@ -203,6 +203,7 @@ class GitHubPanelOwned {
   }
 
   _renderOwned() {
+    this._syncScene();
     const host = this.shadowRoot?.getElementById?.("owned");
     if (!host) return;
     // A redraw that does not come from typing (an unfolded repository's items, a background fetch) keeps the

@@ -54,6 +54,7 @@ class GitHubPanelRepos {
   }
 
   _renderRepos() {
+    this._syncScene();
     const host = this.shadowRoot.getElementById?.("repos");
     if (!host) return;
     githubPanelKeepView(host, () => this._drawRepos(host));

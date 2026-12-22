@@ -24,6 +24,7 @@ class GitHubPanelMine {
 
 
   _renderMine() {
+    this._syncScene();
     const host = this.shadowRoot.getElementById?.("mine");
     if (!host) return;
     const esc = githubPanelEsc;

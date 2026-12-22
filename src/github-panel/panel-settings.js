@@ -48,6 +48,7 @@ class GitHubPanelSettings {
   }
 
   _renderSettings() {
+    this._syncScene();
     const host = this.shadowRoot.getElementById?.("settings");
     if (!host) return;
     const esc = githubPanelEsc;
@@ -115,6 +116,7 @@ class GitHubPanelSettings {
         this._saved = false;
         // Typing only refreshes the header, the button and the message, so the field keeps its focus
         const now = this._changed();
+        this._syncScene();
         const save = host.querySelector("[data-action=save]");
         if (save) save.disabled = !now;
         const note = host.querySelector(".savebar .note");
