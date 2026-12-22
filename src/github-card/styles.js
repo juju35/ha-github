@@ -1,4 +1,4 @@
-import { GH_SCENE_STYLE } from "./desk-scene.js";
+import { ghSceneStyle } from "./desk-scene.js";
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
@@ -156,17 +156,17 @@ export const ghIsNight = (hass, config) => {
   return !!hass?.themes?.darkMode;
 };
 
-export const BANNER_STYLE = `${GH_SCENE_STYLE}
+export const BANNER_STYLE = `${ghSceneStyle()}
   :host { --gh-idle: #8a94a0; }
   .banner { position: relative; overflow: hidden; height: 90px; container: gh-banner / inline-size; color: #0d2a45; background: linear-gradient(#fff, #fff) 0 calc(100% - 10px) / 100% 6px no-repeat, linear-gradient(#edf1f7, #d3dbe8); }
   .banner.night { color: #fff; background: linear-gradient(#3a4152, #3a4152) 0 calc(100% - 10px) / 100% 6px no-repeat, linear-gradient(#1b2230, #273142); }
   .banner + .content { padding-top: 10px; }
   /* The width the text leaves the picture, which fades in after it: the title row keeps at least 250 px, so the pill stays beside the title; with the detail button in the
-     corner, the picture stands left of it. */
+     corner, the picture stands a little left of the edge. */
   .banner { --gh-scene-w: min(200px, 54%, max(40%, 100% - 250px)); }
   .banner:has(> .zoom) { --gh-scene-w: min(135px, 40%); }
   .gh-scene { position: absolute; right: 0; bottom: 10px; width: 230px; height: 80px; }
-  .banner:has(> .zoom) .gh-scene { right: 26px; --sf2: 14px; }
+  .banner:has(> .zoom) .gh-scene { right: 8px; --sf2: 6px; }
   /* The floor: a 10 px strip under the whole banner, edge to edge. */
   .gh-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(#b98a5c, #b98a5c) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #dcb077 0 40px, #c79a5f 40px 41px); }
   .night .gh-ground { background: linear-gradient(#6b5335, #6b5335) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #5b4630 0 40px, #4a3825 40px 41px); }

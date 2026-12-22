@@ -2,12 +2,8 @@
 // The illustrated header's picture, for the cards and the panel: a developer's workstation
 // ---------------------------------------------------------------------------
 
-// The wall of contributions: 17 weeks of five days, their level from 0 (none) to 4, repeated every five weeks.
-export const GH_WEEKS = ["00000", "23401", "41302", "14203", "32104"];
-export const GH_LEVELS = [
-  ["#d5e3da", "#9be9a8", "#40c463", "#30a14e", "#216e39"],
-  ["#2a3a33", "#0e4429", "#006d32", "#26a641", "#39d353"],
-];
+// Functions only: the card's and the panel's scripts both carry this module and can be loaded by the same page, where a
+// second top-level `const` of the same name would be an error (a function may be declared again).
 
 // The picture, 230 × 80 (x 200 to 430), drawn from the right of the banner: the wall of contributions, a desk with a
 // monitor showing a commit graph, a second screen with code, a rubber duck and a steaming mug. `state`:
@@ -15,12 +11,14 @@ export const GH_LEVELS = [
 // amber pill; - "merge": that branch joins main, purple; - "unknown": the graph grey; - "error": grey with a red cross;
 // - "plain": the graph alone (the panel).
 // No ids, so that two cards on a page never share one.
-export const ghSceneSvg = (state, night, label = "") => {
+export function ghSceneSvg(state, night, label = "") {
   const k = (day, dark) => (night ? dark : day);
-  const levels = GH_LEVELS[night ? 1 : 0];
+  // The wall of contributions: 17 weeks of five days, their level from 0 (none) to 4, repeated every five weeks.
+  const weeks = ["00000", "23401", "41302", "14203", "32104"];
+  const levels = night ? ["#2a3a33", "#0e4429", "#006d32", "#26a641", "#39d353"] : ["#d5e3da", "#9be9a8", "#40c463", "#30a14e", "#216e39"];
   const wall = Array.from({ length: 85 }, (_, i) => {
     const week = Math.floor(i / 5);
-    return `<rect x="${(224 + week * 6.2).toFixed(1)}" y="${(6 + (i % 5) * 6.2).toFixed(1)}" width="5" height="5" rx="1" fill="${levels[GH_WEEKS[week % 5][i % 5]]}"/>`;
+    return `<rect x="${(224 + week * 6.2).toFixed(1)}" y="${(6 + (i % 5) * 6.2).toFixed(1)}" width="5" height="5" rx="1" fill="${levels[weeks[week % 5][i % 5]]}"/>`;
   }).join("");
   const live = state !== "unknown" && state !== "error";
   const [main, branch, open] = live ? ["#4ade80", "#58a6ff", "#f78166"] : ["#59636f", "#59636f", "#59636f"];
@@ -67,11 +65,11 @@ export const ghSceneSvg = (state, night, label = "") => {
     <path class="gh-steam" d="M236.5 51q-2 -3 0 -5"/><path class="gh-steam s2" d="M240 51q-2 -3 0 -5"/>
     ${badge ? `<g class="gh-badge ${state}">${badge}</g>` : ""}
   </svg>`;
-};
+}
 
 // The picture fades in right of the header's text, whatever its length and the card's width: --sf0 and --sf1 are where
 // the fade starts and ends in the picture. `limit`: the share of the picture the text may cover at most.
-export const fitScene = (root, text, limit) => {
+export function fitScene(root, text, limit) {
   const banner = root?.querySelector?.(".banner");
   const box = banner?.querySelector?.(".gh-scene")?.getBoundingClientRect?.();
   if (!box?.width || !banner.style?.setProperty) return;
@@ -84,9 +82,10 @@ export const fitScene = (root, text, limit) => {
   const from = Math.round(Math.min(Math.max(end - box.left - 4, 0), box.width * limit));
   banner.style.setProperty("--sf0", `${from}px`);
   banner.style.setProperty("--sf1", `${from + Math.round(box.width * 0.15)}px`);
-};
+}
 
-export const GH_SCENE_STYLE = `
+export function ghSceneStyle() {
+  return `
   .gh-scene { overflow: hidden;
               -webkit-mask-image: linear-gradient(90deg, transparent var(--sf0, 0px), #000 var(--sf1, 34px), #000 calc(100% - var(--sf2, 0px)), transparent); mask-image: linear-gradient(90deg, transparent var(--sf0, 0px), #000 var(--sf1, 34px), #000 calc(100% - var(--sf2, 0px)), transparent); }
   .gh-graph path { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -112,3 +111,4 @@ export const GH_SCENE_STYLE = `
     .gh-steam { opacity: .6; }
   }
 `;
+}

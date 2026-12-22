@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { parse } from "acorn";
 import { hass } from "../scripts/mock-states.mjs";
 import { load, render } from "./load.mjs";
 
@@ -89,4 +91,18 @@ test("editors offer the illustration toggle and theme, and keep them out of the 
     assert.equal(JSON.stringify(e._clean({ type: "custom:github-card", illustration: true, illustration_theme: "auto" })), '{"type":"custom:github-card"}');
     assert.equal(e._clean({ illustration: false, illustration_theme: "night" }).illustration_theme, "night");
   }
+});
+
+test("the card's and the panel's scripts load on the same page: no top-level const, let or class in both", () => {
+  const declared = (stem) => {
+    const code = readFileSync(new URL(`../custom_components/github_card/frontend/${stem}.js`, import.meta.url), "utf8");
+    return parse(code, { ecmaVersion: "latest", sourceType: "script" }).body.flatMap((n) =>
+      n.type === "VariableDeclaration" ? n.declarations.map((d) => d.id.name) : n.type === "ClassDeclaration" ? [n.id.name] : [],
+    );
+  };
+  const panel = new Set(declared("github-panel"));
+  assert.deepEqual(
+    declared("github-card").filter((name) => panel.has(name)),
+    [],
+  );
 });

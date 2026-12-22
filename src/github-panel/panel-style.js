@@ -1,6 +1,6 @@
-import { GH_SCENE_STYLE } from "../github-card/desk-scene.js";
+import { ghSceneStyle } from "../github-card/desk-scene.js";
 // The panel's stylesheet (the cards' charter: header cards, lists, rows, tiles, pills), set once in its shadow root.
-export const GITHUB_PANEL_STYLE = `${GH_SCENE_STYLE}
+export const GITHUB_PANEL_STYLE = `${ghSceneStyle()}
     :host { display:block; min-height:100%; background:transparent; color:var(--primary-text-color);
             --gh-accent:#8957e5; --tone-good:var(--success-color, #43a047); --tone-warn:var(--warning-color, #ffa600); --tone-bad:var(--error-color, #db4437); }
     .i { width:18px; height:18px; fill:currentColor; flex:none; }
