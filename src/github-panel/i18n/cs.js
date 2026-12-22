@@ -49,4 +49,5 @@ export default [
   "GitHub nedokázal načíst všechny větve: seznam může být neúplný. Obnovte a zkuste to znovu.",
   "Selhané CI: {n}", "CI selhalo na {branch}: otevřít kontroly", "CI probíhá na {branch}: otevřít kontroly",
   "Selhané CI", "Upozornění, když CI výchozí větve začne selhávat, odstraněné, když znovu projde.",
+  "Záhlaví v telefonu", "Normální", "Vysoké",
 ];

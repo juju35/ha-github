@@ -60,6 +60,7 @@ from .const import (
     CONF_OWNED_NOTIFY_PULLS,
     CONF_OWNED_NOTIFY_RELEASES,
     CONF_OWNED_REFRESH_MINUTES,
+    CONF_PHONE_HEADER,
     CONF_REFRESH_MINUTES,
     CONF_REPO_HOMEPAGE,
     CONF_REPO_RULESETS_FROM,
@@ -75,6 +76,7 @@ from .const import (
     MIN_REFRESH_MINUTES,
     PANEL_PATH,
     PANEL_URL,
+    PHONE_HEADERS,
     REPO_PROTECTIONS,
     SIGNAL_CLOSED_READ,
     SIGNAL_ITEMS_UPDATED,
@@ -462,6 +464,7 @@ async def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConn
         vol.Optional(CONF_NOTIFY_ISSUES): bool,
         vol.Optional(CONF_NOTIFY_PULLS): bool,
         vol.Optional(CONF_NOTIFY_RELEASES): bool,
+        vol.Optional(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS),
         vol.Optional(CONF_HIDE_TOOLBAR): vol.All(vol.Any(bool, vol.In(HIDE_TOOLBAR_CHOICES)), hide_toolbar),
         vol.Optional(CONF_REFRESH_MINUTES): vol.All(
             vol.Coerce(int), vol.Range(min=MIN_REFRESH_MINUTES, max=MAX_REFRESH_MINUTES)

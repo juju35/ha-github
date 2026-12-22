@@ -49,4 +49,5 @@ export default [
   "GitHub kunne ikke læse alle branches: listen kan være ufuldstændig. Opdater for at prøve igen.",
   "{n} CI fejler", "CI fejler på {branch}: åbn tjekkene", "CI kører på {branch}: åbn tjekkene",
   "Fejlende CI", "En notifikation, når CI på en standardgren begynder at fejle, fjernet når den består igen.",
+  "Sidehoved på telefon", "Normal", "Høj",
 ];

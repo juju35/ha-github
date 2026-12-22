@@ -49,4 +49,5 @@ export default [
   "GitHub kon niet alle branches lezen: de lijst is mogelijk onvolledig. Vernieuw om het opnieuw te proberen.",
   "{n} CI mislukt", "CI mislukt op {branch}: controles openen", "CI loopt op {branch}: controles openen",
   "Mislukte CI", "Een melding wanneer de CI van een standaardbranch begint te falen, verwijderd zodra die weer slaagt.",
+  "Koptekst op telefoons", "Normaal", "Hoog",
 ];

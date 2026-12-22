@@ -49,4 +49,5 @@ export default [
   "GitHub nedokázal načítať všetky vetvy: zoznam môže byť neúplný. Obnovte a skúste to znova.",
   "Zlyhané CI: {n}", "CI zlyhalo na {branch}: otvoriť kontroly", "CI prebieha na {branch}: otvoriť kontroly",
   "Zlyhané CI", "Upozornenie, keď CI predvolenej vetvy začne zlyhávať, odstránené, keď znova prejde.",
+  "Hlavička v telefóne", "Normálna", "Vysoká",
 ];

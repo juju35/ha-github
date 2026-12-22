@@ -49,4 +49,5 @@ export default [
   "GitHub ni mogel prebrati vseh vej: seznam je morda nepopoln. Osvežite za ponoven poskus.",
   "Neuspešen CI: {n}", "CI neuspešen na {branch}: odpri preverjanja", "CI teče na {branch}: odpri preverjanja",
   "Neuspešen CI", "Obvestilo, ko CI privzete veje začne spodletevati, odstranjeno, ko spet uspe.",
+  "Glava na telefonu", "Običajna", "Visoka",
 ];

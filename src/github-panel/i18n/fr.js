@@ -49,4 +49,5 @@ export default [
   "GitHub n’a pas pu lire toutes les branches : la liste peut être incomplète. Actualisez pour réessayer.",
   "{n} CI en échec", "CI en échec sur {branch} : ouvrir les vérifications", "CI en cours sur {branch} : ouvrir les vérifications",
   "CI en échec", "Une notification quand la CI d'une branche par défaut se met à échouer, retirée quand elle repasse.",
+  "En-tête sur téléphone", "Normal", "Haut",
 ];

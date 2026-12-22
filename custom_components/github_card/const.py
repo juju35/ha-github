@@ -1,7 +1,7 @@
 """Constants for the GitHub Card integration."""
 
 DOMAIN = "github_card"
-VERSION = "2.30.0"
+VERSION = "2.31.0"
 
 # The core GitHub integration, whose repositories the panel follows and unfollows
 GITHUB_DOMAIN = "github"
@@ -34,6 +34,9 @@ CONF_REFRESH_MINUTES = "refresh_minutes"
 CONF_HIDE_TOOLBAR = "hide_toolbar"
 HIDE_TOOLBAR_OFF = "off"
 HIDE_TOOLBAR_CHOICES = (HIDE_TOOLBAR_OFF, "all", "non_admin")
+# The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
+CONF_PHONE_HEADER = "phone_header"
+PHONE_HEADERS = ("normal", "tall")
 # Defaults of a repository created with the GitHub CLI (New repository tab), edited in Settings and overridable for
 # each repository in the form: visibility, website template ({name}, {owner}), topics, and the usual protections
 CONF_REPO_VISIBILITY = "repo_visibility"
@@ -106,6 +109,7 @@ DEFAULTS = {
     CONF_OWNED_NOTIFY_CI: False,
     CONF_OWNED_HIDE_ARCHIVED: False,
     CONF_HIDE_TOOLBAR: HIDE_TOOLBAR_OFF,
+    CONF_PHONE_HEADER: "normal",
     CONF_BRANCH_AGE_DAYS: DEFAULT_BRANCH_AGE_DAYS,
     **REPO_DEFAULTS,
 }

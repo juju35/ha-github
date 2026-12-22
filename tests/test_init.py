@@ -77,6 +77,7 @@ async def test_config_flow_single_entry(hass):
         "owned_notify_ci": False,
         "owned_hide_archived": False,
         "hide_toolbar": "off",
+        "phone_header": "normal",
         "branch_age_days": 1,
         **REPO_DEFAULTS,
     }
@@ -185,6 +186,14 @@ async def test_hide_toolbar_setting(hass, entry, hass_ws_client):
     # A switch sent by an older panel: on, hidden for everyone
     msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings", "hide_toolbar": True})
     assert msg["result"]["settings"]["hide_toolbar"] == "all"
+
+
+async def test_phone_header_setting(hass, entry, hass_ws_client):
+    await _setup(hass, entry)
+    msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings", "phone_header": "tall"})
+    assert msg["result"]["settings"]["phone_header"] == "tall"
+    msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings", "phone_header": "huge"})
+    assert not msg["success"]
 
 
 async def test_hide_toolbar_old_switch(hass, entry):

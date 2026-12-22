@@ -49,4 +49,5 @@ export default [
   "GitHub no pudo leer todas las ramas: la lista puede estar incompleta. Actualiza para volver a intentarlo.",
   "{n} CI con fallos", "CI fallida en {branch}: abrir las comprobaciones", "CI en curso en {branch}: abrir las comprobaciones",
   "CI con fallos", "Una notificación cuando la CI de una rama predeterminada empieza a fallar, retirada cuando vuelve a pasar.",
+  "Encabezado en el móvil", "Normal", "Alto",
 ];
