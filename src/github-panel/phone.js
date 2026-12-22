@@ -8,7 +8,8 @@ export const githubPhone = (host, choice) => {
   const around = host.parentElement;
   const style = around && typeof getComputedStyle === "function" ? getComputedStyle(around) : null;
   const px = (side) => Math.max(0, Math.round(Number.parseFloat(style?.[`padding${side}`]) || 0));
-  const width = host.clientWidth || 0;
+  // Not laid out yet (its first render): the page's width, until the next measure
+  const width = host.clientWidth || globalThis.innerWidth || 0;
   for (const [name, side] of [["t", "Top"], ["r", "Right"], ["l", "Left"]]) host.style?.setProperty?.(`--ph-${name}`, `${px(side)}px`);
   host.toggleAttribute?.("ph-tall", choice === "tall" && width > 0 && width < 600);
 };
