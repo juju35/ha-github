@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.30.0 - 2026-12-22
+
+### Features
+- Add detail to the repository display in the illustrated header.
+
 ## 2.29.0 - 2026-12-20
 
 ### Features
