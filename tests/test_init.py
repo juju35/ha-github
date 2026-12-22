@@ -77,6 +77,7 @@ async def test_config_flow_single_entry(hass):
         "owned_notify_ci": False,
         "owned_hide_archived": False,
         "hide_toolbar": "off",
+        "phone_header": "normal",
         "branch_age_days": 1,
         **REPO_DEFAULTS,
     }
