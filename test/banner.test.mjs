@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { parse } from "acorn";
 import { hass } from "../scripts/mock-states.mjs";
 import { load, render } from "./load.mjs";
 
@@ -12,7 +14,7 @@ test("illustrated header by default: desk picture, 10 px strip, status icon with
   const { html } = render(lib.GitHubCard, weather, hass());
   assert.match(html, /class="banner gh-ok"/);
   assert.match(html, /--ic:var\(--gh-ok\)/);
-  assert.match(html, /class="gh-scene"/);
+  assert.match(html, /class="gh-scene gh-is-ok"/);
   assert.match(html, /class="gh-ground"/);
   assert.match(html, /class="badge"/);
   assert.doesNotMatch(html, /class="header"/);
@@ -72,10 +74,11 @@ test("illustration: false keeps the classic header; mini card has the banner and
   assert.match(mini, /class="banner gh-issues[\s\S]*class="zoom"/);
 });
 
-test("each card has its own clip path id", () => {
-  const a = render(lib.GitHubCard, weather, hass()).html.match(/id="(gh-scr-\d+)"/)[1];
-  const b = render(lib.GitHubCard, weather, hass()).html.match(/id="(gh-scr-\d+)"/)[1];
-  assert.notEqual(a, b);
+test("the picture has no id, so that two cards on a page never share one", () => {
+  for (const html of [render(lib.GitHubCard, weather, hass()).html, render(lib.GitHubMiniCard, {}, hass()).html]) {
+    const scene = html.match(/<svg class="gh-scene[\s\S]*?<\/svg>/)[0];
+    assert.doesNotMatch(scene, / id="|url\(#/);
+  }
 });
 
 test("editors offer the illustration toggle and theme, and keep them out of the YAML at their defaults", () => {
@@ -88,4 +91,18 @@ test("editors offer the illustration toggle and theme, and keep them out of the 
     assert.equal(JSON.stringify(e._clean({ type: "custom:github-card", illustration: true, illustration_theme: "auto" })), '{"type":"custom:github-card"}');
     assert.equal(e._clean({ illustration: false, illustration_theme: "night" }).illustration_theme, "night");
   }
+});
+
+test("the card's and the panel's scripts load on the same page: no top-level const, let or class in both", () => {
+  const declared = (stem) => {
+    const code = readFileSync(new URL(`../custom_components/github_card/frontend/${stem}.js`, import.meta.url), "utf8");
+    return parse(code, { ecmaVersion: "latest", sourceType: "script" }).body.flatMap((n) =>
+      n.type === "VariableDeclaration" ? n.declarations.map((d) => d.id.name) : n.type === "ClassDeclaration" ? [n.id.name] : [],
+    );
+  };
+  const panel = new Set(declared("github-panel"));
+  assert.deepEqual(
+    declared("github-card").filter((name) => panel.has(name)),
+    [],
+  );
 });

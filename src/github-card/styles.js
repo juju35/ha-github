@@ -1,7 +1,7 @@
+import { ghSceneStyle } from "./desk-scene.js";
 // ---------------------------------------------------------------------------
 // Styles
 // ---------------------------------------------------------------------------
-import { esc } from "./helpers.js";
 
 export const BASE_STYLE = `
   :host { display: block; }
@@ -130,8 +130,8 @@ export const MINI_STYLE = `
 `;
 
 // ---------------------------------------------------------------------------
-// Illustrated header: a developer's desk at the right of a 200 × 80 picture (laptop showing a commit graph, a mug of
-// coffee), on a 10 px desk strip under the whole banner. The left of the banner is open wall: the title sits there.
+// Illustrated header: a developer's workstation at the right of the banner (see desk-scene.js), on a wooden floor strip
+// under the whole banner. The left of the banner is open wall: the title sits there.
 // The state of the repositories shown changes the picture: nothing open (commits flowing), open issues and pull
 // requests (an amber count by the laptop), a pull request just merged (the branch joins main), unknown or unavailable.
 // ---------------------------------------------------------------------------
@@ -156,53 +156,20 @@ export const ghIsNight = (hass, config) => {
   return !!hass?.themes?.darkMode;
 };
 
-
-/** The picture. `uid` keeps each card's clip path apart on a page with several cards; `label` is the open count. */
-export const ghSceneSvg = (uid, state, label = "") => {
-  const dots = [-20, -8, 8, 20].map((x, i) => `<circle class="gh-dot" style="animation-delay:${i * 0.45}s" cx="${x}" cy="-12" r="2.4"/>`).join("");
-  let badge = "";
-  if (state === "issues") {
-    const small = label.length > 2;
-    badge = `<g class="gh-badge issues" transform="translate(190 50)"><circle r="${small ? 8 : 7}"/><text y="${small ? 2 : 2.8}" font-size="${small ? 5.6 : 8}">${esc(label)}</text></g>`;
-  } else if (state === "merge") {
-    badge = `<g class="gh-badge merge" transform="translate(190 50)"><circle r="7"/><path d="M-2 -3 v6 M2 -3 a2 2 0 0 1 0 4 h-4"/></g>`;
-  } else if (state === "error") {
-    badge = `<g class="gh-badge error" transform="translate(190 50)"><circle r="7"/><path d="M0 -3.6 V0.8 M0 2.6 V3.4"/></g>`;
-  }
-  return `<svg class="gh-scene" viewBox="0 0 200 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
-    <defs><clipPath id="gh-scr-${uid}"><rect x="-27" y="-37" width="54" height="32" rx="1"/></clipPath></defs>
-    <rect class="gh-desk" x="90" y="64" width="110" height="3"/>
-    <g transform="translate(140 64)">
-      <rect class="gh-lid" x="-30" y="-40" width="60" height="38" rx="2"/>
-      <rect class="gh-screen" x="-27" y="-37" width="54" height="32" rx="1"/>
-      <g class="gh-graph" clip-path="url(#gh-scr-${uid})">
-        <path class="gh-main" d="M-20 -12 H20"/><path class="gh-branch" d="M-8 -12 Q-4 -24 4 -24 H16"/>
-        ${dots}<circle class="gh-head" cx="16" cy="-24" r="2.4"/><circle class="gh-ring" cx="16" cy="-24" r="2.4"/>
-        ${state === "merge" ? '<path class="gh-mergeline" pathLength="1" d="M16 -24 Q24 -24 20 -12"/>' : ""}
-      </g>
-      <rect class="gh-base" x="-36" y="-2" width="72" height="3" rx="1"/>
-    </g>
-    ${badge}
-    <g transform="translate(104 64)">
-      <path class="gh-steam" d="M-2 -14 q-2 -3 0 -6 q2 -3 0 -6"/><path class="gh-steam s2" d="M2 -15 q-2 -3 0 -6 q2 -3 0 -6"/>
-      <rect class="gh-mug" x="-6" y="-12" width="12" height="12" rx="2"/><path class="gh-handle" d="M6 -9 q4 0 4 3 q0 3 -4 3"/>
-    </g>
-  </svg>`;
-};
-
-export const BANNER_STYLE = `
+export const BANNER_STYLE = `${ghSceneStyle()}
   :host { --gh-idle: #8a94a0; }
-  .banner { position: relative; overflow: hidden; height: 90px; container: gh-banner / inline-size; color: #0d2a45; background: #eef1f6; }
-  .banner.night { color: #fff; background: #262c3a; }
+  .banner { position: relative; overflow: hidden; height: 90px; container: gh-banner / inline-size; color: #0d2a45; background: linear-gradient(#fff, #fff) 0 calc(100% - 10px) / 100% 6px no-repeat, linear-gradient(#edf1f7, #d3dbe8); }
+  .banner.night { color: #fff; background: linear-gradient(#3a4152, #3a4152) 0 calc(100% - 10px) / 100% 6px no-repeat, linear-gradient(#1b2230, #273142); }
   .banner + .content { padding-top: 10px; }
-  /* The desk leaves the title row at least 250 px, so the pill stays beside the title; with the detail button in the
-     corner, it is drawn lower and smaller, under the button. */
+  /* The width the text leaves the picture, which fades in after it: the title row keeps at least 250 px, so the pill stays beside the title; with the detail button in the
+     corner, the picture stands a little left of the edge. */
   .banner { --gh-scene-w: min(200px, 54%, max(40%, 100% - 250px)); }
   .banner:has(> .zoom) { --gh-scene-w: min(135px, 40%); }
-  .gh-scene { position: absolute; right: 0; bottom: 10px; height: 80px; width: var(--gh-scene-w); }
-  /* The desk: a 10 px strip under the whole banner, edge to edge. */
-  .gh-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #b98a5c; box-shadow: inset 0 2px 0 #d4a878; }
-  .night .gh-ground { background: #4a3a2c; box-shadow: inset 0 2px 0 #5c4836; }
+  .gh-scene { position: absolute; right: 0; bottom: 10px; width: 230px; height: 80px; }
+  .banner:has(> .zoom) .gh-scene { right: 8px; --sf2: 6px; }
+  /* The floor: a 10 px strip under the whole banner, edge to edge. */
+  .gh-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(#b98a5c, #b98a5c) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #dcb077 0 40px, #c79a5f 40px 41px); }
+  .night .gh-ground { background: linear-gradient(#6b5335, #6b5335) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #5b4630 0 40px, #4a3825 40px 41px); }
   .htext { position: absolute; left: 14px; top: 0; bottom: 10px; right: calc(var(--gh-scene-w) + 4px); display: flex; align-items: center;
            gap: 10px; min-width: 0; }
   .htext .titles { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); container: gh-titles / inline-size; }
@@ -235,39 +202,7 @@ export const BANNER_STYLE = `
   .banner .titles.below .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .banner .titles.dot-only .title-row > .chip { padding: 4px; } .banner .titles.dot-only .title-row > .chip > .chip-text { display: none; }
   @container gh-banner (max-width: 200px) { .banner .title-row > .chip { padding: 4px; } .banner .title-row > .chip > .chip-text { display: none; } }
+  @container gh-banner (max-width: 340px) { .gh-scene { width: 172px; height: 60px; } }
   /* Narrow card: no room for the desk beside the text, the wall and the strip stay. */
   @container gh-banner (max-width: 300px) { .gh-scene { display: none; } .htext { right: 36px; } }
-  .gh-desk { fill: #c9b79c; } .night .gh-desk { fill: #3c4558; }
-  .gh-lid { fill: #2a3038; }
-  .gh-screen { fill: #f6f8fa; } .night .gh-screen { fill: #0d1117; }
-  .gh-base { fill: #9aa3ae; }
-  .gh-graph path { fill: none; stroke-width: 1.6; }
-  .gh-main, .gh-branch { stroke: #7f77dd; }
-  .gh-dot { fill: #2f80ed; }
-  .gh-head { fill: #d4537e; }
-  .gh-ring { fill: none; stroke: #d4537e; stroke-width: .8; opacity: 0; transform-box: fill-box; transform-origin: center; }
-  .gh-mergeline { stroke: #43a047; stroke-dasharray: 1; stroke-dashoffset: 0; }
-  .gh-unknown .gh-graph, .gh-error .gh-graph { opacity: .35; filter: grayscale(1); }
-  .gh-badge text { fill: #fff; font-weight: 700; text-anchor: middle; font-family: Roboto, Arial, sans-serif; }
-  .gh-badge path { fill: none; stroke: #fff; stroke-width: 1.2; stroke-linecap: round; }
-  .gh-badge.issues circle { fill: #f5b400; } .gh-badge.merge circle { fill: #7f77dd; } .gh-badge.error circle { fill: #db4437; }
-  .gh-badge { transform-box: fill-box; }
-  .gh-mug { fill: #f5b400; } .gh-handle { fill: none; stroke: #f5b400; stroke-width: 1.6; }
-  .gh-steam { fill: none; stroke: #9aa3ae; stroke-width: .8; stroke-linecap: round; opacity: 0; }
-  .night .gh-steam { stroke: #c3cad4; }
-  /* Animations: commits pop along the graph, the head commit pulses, steam rises, the merge draws in. */
-  .gh-ok .gh-dot, .gh-issues .gh-dot, .gh-merge .gh-dot { animation: gh-pop 3.6s ease-in-out infinite; }
-  .gh-ok .gh-ring, .gh-issues .gh-ring { animation: gh-ring 2.4s ease-out infinite; }
-  .gh-steam { animation: gh-steam 3.2s ease-in-out infinite; } .gh-steam.s2 { animation-delay: 1.6s; }
-  .gh-mergeline { animation: gh-merge 3s ease-in-out infinite; }
-  .gh-badge.issues circle, .gh-badge.error circle { animation: gh-blink 2.4s ease-in-out infinite; }
-  @keyframes gh-pop { 0%, 70%, 100% { opacity: 1; } 80% { opacity: .35; } }
-  @keyframes gh-ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); } }
-  @keyframes gh-steam { 0% { opacity: 0; transform: translateY(2px); } 40% { opacity: .9; } 100% { opacity: 0; transform: translateY(-4px); } }
-  @keyframes gh-merge { 0% { stroke-dashoffset: 1; } 45%, 100% { stroke-dashoffset: 0; } }
-  @keyframes gh-blink { 50% { opacity: .7; } }
-  @media (prefers-reduced-motion: reduce) {
-    .gh-dot, .gh-ring, .gh-steam, .gh-mergeline, .gh-badge circle { animation: none !important; }
-    .gh-steam { opacity: .6; }
-  }
 `;

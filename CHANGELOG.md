@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.32.0 - 2026-12-22
+
+### Features
+- The illustrated header of the cards and of the panel is redrawn as a developer's workstation, day and night: a monitor with the commit graph, a screen of code, a wall of contributions, a rubber duck and a steaming mug.
+- The graph is larger and still follows the repositories: a green tick when nothing is open, the open count in an amber pill, the branch joining main in purple after a merge, a grey graph when unknown and a red cross when unavailable.
+- The picture fades in right of the text, whatever the length of the title and the width of the card.
+
 ## 2.31.0 - 2026-12-22
 
 ### Features

@@ -1,5 +1,6 @@
 import { GITHUB_PANEL_HOME, GITHUB_PANEL_OWNED_SORTS, GITHUB_PANEL_SORTS, GITHUB_PANEL_TABS } from "./core.js";
-import { GITHUB_PANEL_ICONS, GITHUB_PANEL_SCENE, GITHUB_PANEL_STRINGS, githubPanelEsc, githubPanelHideMode } from "./helpers.js";
+import { GITHUB_PANEL_ICONS, GITHUB_PANEL_STRINGS, githubPanelEsc, githubPanelHideMode } from "./helpers.js";
+import { fitScene, ghSceneSvg } from "../github-card/desk-scene.js";
 import { githubPanelFold } from "./fold.js";
 import { GITHUB_PHONE_CSS } from "./phone.js";
 import { GITHUB_PANEL_STYLE } from "./panel-style.js";
@@ -401,9 +402,10 @@ export class GitHubPanel extends HTMLElement {
       const hidden = this._tabs().includes(tab) ? "" : " hidden";
       return `<button class="tab${selected ? " active" : ""}" role="tab" id="tabbtn-${tab}" data-tab="${tab}" aria-selected="${selected}" aria-controls="tab-${tab}" tabindex="${selected ? 0 : -1}"${hidden}>${githubPanelEsc(this._t(tab))}${badge}</button>`;
     }).join("");
+    const night = Boolean(this._hass?.themes?.darkMode);
     root.innerHTML = `
       <style>${GitHubPanel.STYLE}${GITHUB_PHONE_CSS}</style>
-      <div class="topbar"><div class="banner${this._hass?.themes?.darkMode ? " night" : ""}">${GITHUB_PANEL_SCENE}
+      <div class="topbar"><div class="banner${night ? " night" : ""}">${ghSceneSvg("plain", night)}<div class="ground" aria-hidden="true"></div>
         <div class="bhead"><ha-menu-button class="hmenu"></ha-menu-button><div class="hinfo" style="display:contents"></div></div>
         <div class="hacts"></div></div></div>
       <div class="tabs" role="tablist"><ha-menu-button class="tabmenu"></ha-menu-button>${tabs}</div>
@@ -494,6 +496,18 @@ export class GitHubPanel extends HTMLElement {
     return this._watchedIds().some((id) => before[id] !== after[id]);
   }
 
+  /** The picture fades in after the title block, fitted again on a new width. */
+  _fitScene() {
+    const banner = this.shadowRoot?.querySelector?.(".topbar .banner");
+    if (!banner) return;
+    fitScene(this.shadowRoot, ".bhead :is(.bname, .stpill, .bsub)", 0.5);
+    if (this._fitted === banner || typeof ResizeObserver !== "function") return;
+    this._fitted = banner;
+    this._fitObserver?.disconnect();
+    this._fitObserver = new ResizeObserver(() => fitScene(this.shadowRoot, ".bhead :is(.bname, .stpill, .bsub)", 0.5));
+    this._fitObserver.observe(banner);
+  }
+
   /** The top bar across the page: GitHub, how many repositories are followed, the account and when the items were
    * fetched; Refresh, the account on GitHub and the integration as round buttons. Its menu button is kept. */
   _renderHead() {
@@ -503,7 +517,14 @@ export class GitHubPanel extends HTMLElement {
     if (!info) return;
     const esc = githubPanelEsc;
     const o = this._overview;
-    root.querySelector(".topbar .banner")?.classList.toggle("night", Boolean(this._hass?.themes?.darkMode));
+    // The dark theme switched on or off: the picture is drawn again in its colours.
+    const banner = root.querySelector(".topbar .banner");
+    const night = Boolean(this._hass?.themes?.darkMode);
+    if (banner && banner.classList.contains("night") !== night) {
+      banner.classList.toggle("night", night);
+      const scene = banner.querySelector(".gh-scene");
+      if (scene) scene.outerHTML = ghSceneSvg("plain", night);
+    }
     const pill = o?.configured ? `<span class="stpill" role="status">${esc(this._t("summary", { followed: o.followed.length, offered: o.offered.length }))}</span>` : "";
     const sub = [o?.login ? `github.com/${o.login}` : "", this._fetchedLine(this._items)].filter(Boolean).join(" · ");
     githubPanelSetHtml(info, `<span class="badge-ic">${githubPanelIcon("code")}</span>
@@ -518,5 +539,6 @@ export class GitHubPanel extends HTMLElement {
     // Rewritten (and its button bound again) only when it changed: a state update leaves the top bar alone
     if (!githubPanelSetHtml(acts, html)) return;
     acts.querySelector("[data-action=head-refresh]")?.addEventListener("click", () => this._refreshItems());
+    this._fitScene();
   }
 }

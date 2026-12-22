@@ -47,5 +47,5 @@ export const GITHUB_PHONE_CSS = `
   :host([ph-tall]) .topbar .banner { height:calc(118px + var(--ph-t,0px)); }
   :host([ph-tall]) .topbar .bhead { bottom:48px; }
   :host([ph-tall]) .hacts { top:calc(var(--ph-t,0px) + 18px); }
-  :host([ph-tall]) .topbar .scene { display:block; right:calc(var(--ph-r,0px) - 34px); width:261px; height:58px; }
+  :host([ph-tall]) .topbar .gh-scene { display:block; right:var(--ph-r,0px); width:167px; height:58px; }
 `;
