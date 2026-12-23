@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "fr"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Dépôts", "Activité", "Réglages", "Intégration GitHub", "Chargement…",
+  "GitHub", "Dépôts", "Réglages", "Intégration GitHub", "Chargement…",
   "L’intégration GitHub n’est pas encore configurée. Ajoutez-la avec votre compte GitHub : ce panneau suit vos dépôts à travers elle.",
   "Ajouter l’intégration GitHub",
   "L’intégration GitHub n’est pas chargée ({state}) : les dépôts suivis sont listés, en suivre de nouveaux demande qu’elle soit chargée.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Mes pull requests", "Vous n’avez aucune pull request ouverte.", "Tests réussis", "Tests en échec", "Tests en cours",
   // Downloads: row counter + page total
-  "Téléchargements", "Total des téléchargements : {n}",
+  "Téléchargements",
   "Masquer la barre du haut", "La barre de titre disparaît, les onglets restent ; le bouton menu reste là où Home Assistant l’affiche.",
   "Suivis", "À suivre", "Modifications non enregistrées", "À jour", "Notifications", "Actualisation", "Panneau", "Modèles de noms", "Autre",
   "À traiter", "Rien à traiter sur les dépôts suivis", "+ {n} autres",

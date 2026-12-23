@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "cs"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repozitáře", "Aktivita", "Nastavení", "Integrace GitHub", "Načítání…",
+  "GitHub", "Repozitáře", "Nastavení", "Integrace GitHub", "Načítání…",
   "Integrace GitHub zatím není nastavena. Přidejte ji se svým účtem GitHub: tento panel přes ni sleduje vaše repozitáře.",
   "Přidat integraci GitHub",
   "Integrace GitHub není načtena ({state}): sledované repozitáře jsou uvedeny, sledování nových vyžaduje, aby byla načtena.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Moje pull requesty", "Nemáte žádný otevřený pull request.", "Kontroly prošly", "Kontroly selhaly", "Kontroly probíhají",
   // Downloads: row counter + page total
-  "Stažení", "Stažení celkem: {n}",
+  "Stažení",
   "Skrýt horní lištu", "Lišta s názvem zmizí, karty zůstanou; tlačítko nabídky zůstane tam, kde ho Home Assistant zobrazuje.",
   "Sledované", "Ke sledování", "Neuložené změny", "Aktuální", "Oznámení", "Obnovování", "Panel", "Vzory názvů", "Jiné",
   "K vyřízení", "Nic k vyřízení ve sledovaných repozitářích", "+ dalších {n}",

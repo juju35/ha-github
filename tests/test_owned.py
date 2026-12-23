@@ -1034,3 +1034,12 @@ async def test_the_stored_data_goes_with_the_integration(hass, hass_storage):
     await kept.async_remove(hass)
     await hass.async_block_till_done()
     assert not set(keys) & set(hass_storage)
+
+
+async def test_a_search_cut_short_is_said_in_the_log(hass, monkeypatch, caplog):
+    page = {"hasNextPage": True, "endCursor": "c"}
+    data = {"issues": {"nodes": [{"number": 1}], "pageInfo": page}}
+    monkeypatch.setattr(items, "_answer", AsyncMock(return_value={"data": None, "errors": [{"message": "resources"}]}))
+    await items._more_nodes(hass, "t", data, "issues", lambda _after: "q", 3)
+    assert len(data["issues"]["nodes"]) == 1
+    assert "only the first 1 results of the search issues: graphql: resources" in caplog.text

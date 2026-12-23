@@ -53,6 +53,7 @@ class GitHubPanelItems {
   // The Refresh button: query GitHub now (out of the poller's cycle). The fresh items come back both as the
   // result and, because the server dispatches an update, through the items subscription.
   async _refreshItems() {
+    const former = this._items;
     this._itemsBusy = true;
     this._renderItems("issues");
     this._renderItems("pulls");
@@ -62,6 +63,8 @@ class GitHubPanelItems {
     } catch (err) {
       this._items = { issues: [], pulls: [], totals: {}, error: this._errorText(err) };
     }
+    // Not read this time: the former lists stay, with why
+    if (this._items.error && former?.fetched_at) this._items = { ...former, error: this._items.error };
     this._itemsBusy = false;
     this._renderItems("issues");
     this._renderItems("pulls");

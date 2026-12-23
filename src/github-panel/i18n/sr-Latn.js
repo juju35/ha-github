@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "sr-Latn"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repozitorijumi", "Aktivnost", "Podešavanja", "Integracija GitHub", "Učitavanje…",
+  "GitHub", "Repozitorijumi", "Podešavanja", "Integracija GitHub", "Učitavanje…",
   "Integracija GitHub još nije podešena. Dodajte je sa svojim GitHub nalogom: ovaj panel prati vaše repozitorijume preko nje.",
   "Dodaj integraciju GitHub",
   "Integracija GitHub nije učitana ({state}): praćeni repozitorijumi su navedeni, za praćenje novih mora biti učitana.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Moji pull zahtevi", "Nemate otvorenih pull zahteva.", "Provere uspešne", "Provere neuspešne", "Provere u toku",
   // Downloads: row counter + page total
-  "Preuzimanja", "Ukupno preuzimanja: {n}",
+  "Preuzimanja",
   "Sakrij gornju traku", "Traka naslova nestaje, kartice ostaju; dugme menija ostaje gde ga Home Assistant prikazuje.",
   "Praćeni", "Za praćenje", "Nesačuvane izmene", "Ažurno", "Obaveštenja", "Osvežavanje", "Panel", "Obrasci imena", "Drugo",
   "Za obradu", "Ništa za obradu u praćenim repozitorijumima", "+ još {n}",

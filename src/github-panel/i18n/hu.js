@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "hu"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Tárolók", "Tevékenység", "Beállítások", "GitHub integráció", "Betöltés…",
+  "GitHub", "Tárolók", "Beállítások", "GitHub integráció", "Betöltés…",
   "A GitHub integráció még nincs beállítva. Add hozzá a GitHub-fiókoddal: ez a panel rajta keresztül követi a tárolóidat.",
   "GitHub integráció hozzáadása",
   "A GitHub integráció nincs betöltve ({state}): a követett tárolók listázva vannak, újak követéséhez be kell töltődnie.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Saját pull requestjeim", "Nincs nyitott pull requested.", "Ellenőrzések rendben", "Ellenőrzések sikertelenek", "Ellenőrzések folyamatban",
   // Downloads: row counter + page total
-  "Letöltések", "Letöltések összesen: {n}",
+  "Letöltések",
   "Felső sáv elrejtése", "A címsor eltűnik, a lapok maradnak; a menügomb ott marad, ahol a Home Assistant mutatja.",
   "Követett", "Követendő", "Nem mentett módosítások", "Naprakész", "Értesítések", "Frissítés", "Panel", "Névminták", "Egyéb",
   "Teendő", "Nincs teendő a követett tárolókban", "+ még {n}",

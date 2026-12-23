@@ -40,8 +40,12 @@ export const githubPanelKeepView = (host, draw) => {
   const root = host.getRootNode?.();
   const active = root?.activeElement;
   const key = active && host.contains?.(active) && active.type !== "search" ? githubPanelFocusKey(active) : null;
+  const caret = key ? [active.selectionStart, active.selectionEnd] : [];
   draw();
-  if (key) host.querySelector?.(key)?.focus?.({ preventScroll: true });
+  const again = key && host.querySelector?.(key);
+  again?.focus?.({ preventScroll: true });
+  // The caret too, in a field being typed in (null on a control without one, a number field included)
+  if (again && caret[0] != null) again.setSelectionRange?.(...caret);
   if (!scrolled.length) return;
   for (const [n, top] of scrolled) if (n.scrollTop !== top) n.scrollTop = top;
   // A jump back to the top after the redraw (the browser settling the layout) is undone too; a scroll by the user is not

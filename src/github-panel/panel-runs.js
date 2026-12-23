@@ -13,7 +13,13 @@ class GitHubPanelRuns {
 
   /** The runs under way: followed closely while their tab is open; elsewhere, only whether there are some. */
   async _loadRuns(refresh = false) {
-    if (!this._hass || this._runsBusy) return;
+    if (!this._hass) return;
+    if (this._runsBusy) {
+      // Its tab opened meanwhile: read closely once the answer is there
+      this._runsAgain ||= this._tab === "runs";
+      return;
+    }
+    this._runsAt = Date.now();
     this._runsBusy = true;
     if (refresh) this._renderRuns();
     const follow = this._tab === "runs";
@@ -25,6 +31,10 @@ class GitHubPanelRuns {
       this._runs = { runs: this._runs?.runs || [], error: this._errorText(err) };
     }
     this._runsBusy = false;
+    if (this._runsAgain) {
+      this._runsAgain = false;
+      if (!follow) return this._loadRuns();
+    }
     const host = this.shadowRoot?.getElementById?.("runs");
     if (host) githubPanelKeepView(host, () => this._renderRuns());
     this._syncTabs();
@@ -34,11 +44,15 @@ class GitHubPanelRuns {
   /** Read again while the panel is shown: every 30 s on the tab, every 5 minutes on the others. */
   _watchRuns() {
     clearTimeout(this._runsTimer);
+    // From the last read: going from tab to tab does not put it off
+    const every = this._tab === "runs" ? GITHUB_PANEL_WATCH_MS : GITHUB_PANEL_WATCH_SLOW_MS;
+    const left = Math.max(1000, every - (Date.now() - (this._runsAt || Date.now())));
     this._runsTimer = setTimeout(async () => {
       if (!this.isConnected) return;
       if (typeof document === "undefined" || document.visibilityState !== "hidden") await this._loadRuns();
+      else this._runsAt = Date.now();
       if (this.isConnected) this._watchRuns();
-    }, this._tab === "runs" ? GITHUB_PANEL_WATCH_MS : GITHUB_PANEL_WATCH_SLOW_MS);
+    }, left);
   }
 
   /** The jobs of the unfolded run. */

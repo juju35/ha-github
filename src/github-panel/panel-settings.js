@@ -1,5 +1,5 @@
 import { GITHUB_PANEL_MAX_BRANCH_AGE, GITHUB_PANEL_MAX_REFRESH, GITHUB_PANEL_MIN_REFRESH } from "./core.js";
-import { githubPanelEsc, githubPanelHideMode, githubPanelIcon } from "./helpers.js";
+import { githubPanelEsc, githubPanelHideMode, githubPanelIcon, githubPanelKeepView } from "./helpers.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
@@ -53,7 +53,10 @@ class GitHubPanelSettings {
   _renderSettings() {
     this._syncScene();
     const host = this.shadowRoot.getElementById?.("settings");
-    if (!host) return;
+    if (host) githubPanelKeepView(host, () => this._drawSettings(host));
+  }
+
+  _drawSettings(host) {
     const esc = githubPanelEsc;
     if (!this._settings) {
       host.innerHTML = `<div class="card top">${this._banner("cog", this._t("settings"), null, this._t("loading"), "#7a8594")}</div>`;

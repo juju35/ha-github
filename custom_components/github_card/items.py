@@ -653,6 +653,8 @@ async def _more_nodes(
         body = await _answer(hass, token, query(page["endCursor"]))
         more = None if isinstance(body, Items) else (body.get("data") or {}).get(key)
         if not more:
+            why = body.error if isinstance(body, Items) else _graphql_error(body)
+            _LOGGER.warning("GitHub gave only the first %d results of the search %s: %s", len(nodes), key, why)
             break
         nodes += more.get("nodes") or []
         page = more.get("pageInfo") or {}

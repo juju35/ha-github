@@ -31,14 +31,16 @@ jobs:
           default=$(gh api "repos/$REPO" --jq .default_branch)
           gh api "repos/$REPO/branches" --paginate --jq '.[] | "\(.name) \(.commit.sha)"' | while read -r branch sha; do
             [ "$branch" = "$default" ] && continue
-            open=$(gh api --paginate "repos/$REPO/pulls?state=open&head=$owner:$branch" --jq '.[].number' | wc -l)
-            merged=$(gh api --paginate "repos/$REPO/pulls?state=closed&head=$owner:$branch" \
+            # A branch name may hold #, & or +: encoded in the addresses (its slashes kept in the path of the ref)
+            name=$(jq -rn --arg v "$branch" '$v | @uri')
+            open=$(gh api --paginate "repos/$REPO/pulls?state=open&head=$owner:$name" --jq '.[].number' | wc -l)
+            merged=$(gh api --paginate "repos/$REPO/pulls?state=closed&head=$owner:$name" \
               --jq ".[] | select(.merged_at and .head.sha == \"$sha\") | .number" | wc -l)
             # The Screenshots job may push its commit right after the merge: a tip that only adds the Screenshots
             # bot's commits (juju35-screenshots[bot], or the former github-actions[bot] [skip ci] ones) on top of a
             # merged head is merged too (those are regenerated).
             if [ "$open" = "0" ] && [ "$merged" = "0" ]; then
-              for head in $(gh api --paginate "repos/$REPO/pulls?state=closed&head=$owner:$branch" \
+              for head in $(gh api --paginate "repos/$REPO/pulls?state=closed&head=$owner:$name" \
                 --jq '.[] | select(.merged_at) | .head.sha'); do
                 only_bot=$(gh api "repos/$REPO/compare/$head...$sha" --jq '.status == "ahead" and
                   ([.commits[] | .author.login == "juju35-screenshots[bot]" or
@@ -47,7 +49,7 @@ jobs:
               done
             fi
             if [ "$open" = "0" ] && [ "$merged" != "0" ]; then
-              gh api -X DELETE "repos/$REPO/git/refs/heads/$branch" >/dev/null && echo "Deleted $branch" || echo "::warning::Could not delete $branch"
+              gh api -X DELETE "repos/$REPO/git/refs/heads/${name//%2F//}" >/dev/null && echo "Deleted $branch" || echo "::warning::Could not delete $branch"
             else
               echo "Kept $branch (open PRs: $open, merged at its current tip: $merged)"
             fi

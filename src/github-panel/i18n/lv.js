@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "lv"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Krātuves", "Aktivitāte", "Iestatījumi", "GitHub integrācija", "Ielādē…",
+  "GitHub", "Krātuves", "Iestatījumi", "GitHub integrācija", "Ielādē…",
   "GitHub integrācija vēl nav iestatīta. Pievienojiet to ar savu GitHub kontu: šis panelis caur to seko jūsu krātuvēm.",
   "Pievienot GitHub integrāciju",
   "GitHub integrācija nav ielādēta ({state}): sekotās krātuves ir uzskaitītas, lai sekotu jaunām, tai jābūt ielādētai.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Mani pull pieprasījumi", "Jums nav neviena atvērta pull pieprasījuma.", "Pārbaudes nokārtotas", "Pārbaudes neizdevās", "Pārbaudes norisinās",
   // Downloads: row counter + page total
-  "Lejupielādes", "Lejupielādes kopā: {n}",
+  "Lejupielādes",
   "Paslēpt augšējo joslu", "Virsraksta josla pazūd, cilnes paliek; izvēlnes poga paliek tur, kur to rāda Home Assistant.",
   "Sekotie", "Sekot", "Nesaglabātas izmaiņas", "Aktuāls", "Paziņojumi", "Atsvaidzināšana", "Panelis", "Nosaukumu paraugi", "Cits",
   "Jāapstrādā", "Sekotajos repozitorijos nav nekā, ko apstrādāt", "+ vēl {n}",

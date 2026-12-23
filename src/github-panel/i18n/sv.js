@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "sv"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repon", "Aktivitet", "Inställningar", "GitHub-integration", "Laddar…",
+  "GitHub", "Repon", "Inställningar", "GitHub-integration", "Laddar…",
   "GitHub-integrationen är inte konfigurerad än. Lägg till den med ditt GitHub-konto: den här panelen följer dina repon genom den.",
   "Lägg till GitHub-integrationen",
   "GitHub-integrationen är inte laddad ({state}): följda repon visas, att följa nya kräver att den är laddad.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Mina pull requests", "Du har inga öppna pull requests.", "Kontroller godkända", "Kontroller misslyckades", "Kontroller pågår",
   // Downloads: row counter + page total
-  "Nedladdningar", "Totalt antal nedladdningar: {n}",
+  "Nedladdningar",
   "Dölj det övre fältet", "Namnlisten försvinner, flikarna stannar; menyknappen stannar där Home Assistant visar den.",
   "Följda", "Att följa", "Osparade ändringar", "Uppdaterad", "Aviseringar", "Uppdatering", "Panel", "Namnmönster", "Annat",
   "Att hantera", "Inget att hantera i de följda förråden", "+ {n} till",

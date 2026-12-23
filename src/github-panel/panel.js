@@ -167,6 +167,7 @@ export class GitHubPanel extends HTMLElement {
   connectedCallback() {
     if (this._hass && !this._unsub) this._subscribe();
     if (!this._fold && this.shadowRoot?.querySelector?.(".topbar")) this._attachFold();
+    this._fitScene();
     this._watchConnection(true);
     this._watchPulls();
     this._watchRuns();
@@ -177,6 +178,8 @@ export class GitHubPanel extends HTMLElement {
   disconnectedCallback() {
     this._fold?.detach();
     this._fold = null;
+    this._fitObserver?.disconnect();
+    this._fitted = null;
     this._watchConnection(false);
     clearTimeout(this._retryTimer);
     clearTimeout(this._watchTimer);

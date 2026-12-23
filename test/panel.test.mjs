@@ -1649,3 +1649,33 @@ test("Copy: the button gets its own label back", async () => {
   timers.at(-1).fn();
   assert.match(button.innerHTML, /Copier le prompt/);
 });
+
+test("Running CI: its tab opened during a read from another one is read closely right after", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const answers = [];
+  p._hass.callWS = (msg) => (calls.push(msg), new Promise((r) => answers.push(r)));
+  const first = p._loadRuns();
+  p._tab = "runs";
+  p._loadRuns();
+  assert.equal(calls.length, 1);
+  answers[0]({ runs: [], error: null });
+  await new Promise(setImmediate);
+  assert.deepEqual([...calls.map((c) => c.follow)], [false, true]);
+  answers[1]({ runs: [], error: null });
+  await first;
+  // From tab to tab, the next read keeps its time
+  p._tab = "owned";
+  p._runsAt = Date.now() - 290000;
+  p._watchRuns();
+  assert.ok(timers.at(-1).ms <= 10000, String(timers.at(-1).ms));
+});
+
+test("A redraw in the background keeps the caret of the field being typed in", () => {
+  let caret = null;
+  const input = { type: "text", localName: "input", classList: [], attributes: [{ name: "data-form", value: "name" }], selectionStart: 2, selectionEnd: 4 };
+  const again = { focus() {}, setSelectionRange: (...at) => (caret = at) };
+  const host = { nodeType: 1, scrollTop: 0, getRootNode: () => ({ activeElement: input }), contains: () => true, querySelector: () => again };
+  lib.githubPanelKeepView(host, () => {});
+  assert.deepEqual(caret, [2, 4]);
+});

@@ -1,5 +1,5 @@
 import { GITHUB_PANEL_MAX_TOPICS, GITHUB_PANEL_PROTECTION_DEFAULTS, GITHUB_PANEL_PROTECTIONS } from "./core.js";
-import { GITHUB_PANEL_STRINGS, githubPanelEsc, githubPanelIcon } from "./helpers.js";
+import { GITHUB_PANEL_STRINGS, githubPanelEsc, githubPanelIcon, githubPanelKeepView } from "./helpers.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
@@ -105,7 +105,10 @@ class GitHubPanelCreate {
   _renderCreate() {
     this._syncScene();
     const host = this.shadowRoot?.getElementById?.("create");
-    if (!host) return;
+    if (host) githubPanelKeepView(host, () => this._drawCreate(host));
+  }
+
+  _drawCreate(host) {
     const esc = githubPanelEsc;
     const login = this._gh?.login || "";
     const top = (pill, sub) => this._banner("plus", this._t("create"), pill, sub);

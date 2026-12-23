@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "de"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repositorys", "Aktivität", "Einstellungen", "GitHub-Integration", "Wird geladen…",
+  "GitHub", "Repositorys", "Einstellungen", "GitHub-Integration", "Wird geladen…",
   "Die GitHub-Integration ist noch nicht eingerichtet. Füge sie mit deinem GitHub-Konto hinzu: Dieses Panel verfolgt deine Repositorys über sie.",
   "GitHub-Integration hinzufügen",
   "Die GitHub-Integration ist nicht geladen ({state}): Die verfolgten Repositorys werden angezeigt, zum Verfolgen neuer muss sie geladen sein.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Meine Pull Requests", "Du hast keinen offenen Pull Request.", "Prüfungen bestanden", "Prüfungen fehlgeschlagen", "Prüfungen laufen",
   // Downloads: row counter + page total
-  "Downloads", "Downloads insgesamt: {n}",
+  "Downloads",
   "Obere Leiste ausblenden", "Die Titelleiste verschwindet, die Tabs bleiben; der Menüknopf bleibt, wo Home Assistant ihn zeigt.",
   "Verfolgt", "Zu verfolgen", "Nicht gespeicherte Änderungen", "Aktuell", "Benachrichtigungen", "Aktualisierung", "Panel", "Namensmuster", "Andere",
   "Zu erledigen", "Nichts zu erledigen in den verfolgten Repositorys", "+ {n} weitere",

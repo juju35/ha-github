@@ -19,6 +19,8 @@
 - Say when GitHub refuses the issues and pull requests, rather than showing none; the former lists stay on the screen.
 - Say in the log when GitHub reads only a part of your repositories.
 - Say why the settings could not be saved.
+- Keep the caret in the fields of New repository and Settings when the panel reloads in the background.
+- Say in the log when GitHub gives only the first pages of a search.
 - Keep the label of **Copy the prompt** after a copy.
 - Delete what the integration stored when it is removed.
 

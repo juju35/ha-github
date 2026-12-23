@@ -104,19 +104,10 @@ export const GITHUB_PANEL_STYLE = `${ghSceneStyle()}
     .fold:focus-visible { outline:2px solid var(--gh-accent); outline-offset:2px; }
     .fold > .i { color:var(--secondary-text-color); transition:transform .15s; }
     .row.open .fold > .i { transform:rotate(90deg); }
-    .totals { display:flex; align-items:center; gap:12px; margin-top:2px; }
-    .totals:empty { display:none; }
-    .totals > span { display:inline-flex; align-items:center; gap:3px; }
-    .totals .i { width:14px; height:14px; color:#e3a008; }
     .info { display:inline-flex; align-items:center; gap:10px; font-size:12px; color:var(--secondary-text-color); flex:none; }
     .info > span { display:inline-flex; align-items:center; gap:3px; }
     .info .i { width:14px; height:14px; }
     .info .star .i { color:#e3a008; } .info .ok .i { color:var(--tone-good); } .info .tag .i { color:var(--gh-accent); } .info .dl .i { color:#3b82f6; }
-    /* Total downloads of the followed repositories, at the foot of the Repositories tab */
-    .dl-total { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--secondary-text-color); }
-    .dl-total:empty { display:none; }
-    .dl-total:not(:empty) { border-top:1px solid var(--divider-color, rgba(127,127,127,.15)); padding-top:10px; margin-top:2px; }
-    .dl-total .i { width:16px; height:16px; color:#3b82f6; }
     .detail { padding:4px 0 12px 26px; }
     /* The unfolded repository and the account, drawn by the panel as the GitHub Card draws them: counter tiles,
        latest activity rows (each opens its more-info), links to GitHub as round icon buttons (never filled) */
@@ -141,9 +132,6 @@ export const GITHUB_PANEL_STYLE = `${ghSceneStyle()}
     .dt-row .k { color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .dt-row .v { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .dt-row .v small { color:var(--secondary-text-color); font-size:11px; margin-left:4px; }
-    .dt-sec { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:500; color:var(--secondary-text-color); margin:4px 0 2px; }
-    .dt-sec > .i { width:16px; height:16px; }
-    .dt-sec .label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     @container gh-dt (max-width: 300px) { .dt-row { grid-template-columns:18px minmax(0, 1fr) auto; } .dt-row .k { display:none; } }
     @media (max-width: 600px) { .info .tag, .info .ok:nth-child(3) { display:none; } .detail { padding-left:0; } }
     /* Confirmation in place of the row, like the card popups (at the top of what they act on) */

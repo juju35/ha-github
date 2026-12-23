@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "ro"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Depozite", "Activitate", "Setări", "Integrarea GitHub", "Se încarcă…",
+  "GitHub", "Depozite", "Setări", "Integrarea GitHub", "Se încarcă…",
   "Integrarea GitHub nu este încă configurată. Adaug-o cu contul tău GitHub: acest panou urmărește depozitele tale prin ea.",
   "Adaugă integrarea GitHub",
   "Integrarea GitHub nu este încărcată ({state}): depozitele urmărite sunt listate, urmărirea altora noi necesită să fie încărcată.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Pull request-urile mele", "Nu ai niciun pull request deschis.", "Verificări reușite", "Verificări eșuate", "Verificări în curs",
   // Downloads: row counter + page total
-  "Descărcări", "Total descărcări: {n}",
+  "Descărcări",
   "Ascunde bara de sus", "Bara de titlu dispare, filele rămân; butonul de meniu rămâne acolo unde îl afișează Home Assistant.",
   "Urmărite", "De urmărit", "Modificări nesalvate", "La zi", "Notificări", "Reîmprospătare", "Panou", "Modele de nume", "Altul",
   "De rezolvat", "Nimic de rezolvat în depozitele urmărite", "+ încă {n}",

@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "nl"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repositories", "Activiteit", "Instellingen", "GitHub-integratie", "Laden…",
+  "GitHub", "Repositories", "Instellingen", "GitHub-integratie", "Laden…",
   "De GitHub-integratie is nog niet ingesteld. Voeg haar toe met je GitHub-account: dit paneel volgt je repositories via haar.",
   "GitHub-integratie toevoegen",
   "De GitHub-integratie is niet geladen ({state}): de gevolgde repositories worden getoond, nieuwe volgen kan pas als ze geladen is.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Mijn pull requests", "Je hebt geen open pull request.", "Controles geslaagd", "Controles mislukt", "Controles bezig",
   // Downloads: row counter + page total
-  "Downloads", "Totaal aantal downloads: {n}",
+  "Downloads",
   "Bovenste balk verbergen", "De titelbalk verdwijnt, de tabbladen blijven; de menuknop blijft waar Home Assistant hem toont.",
   "Gevolgd", "Te volgen", "Niet-opgeslagen wijzigingen", "Bijgewerkt", "Meldingen", "Vernieuwen", "Paneel", "Naampatronen", "Anders",
   "Af te handelen", "Niets af te handelen in de gevolgde repositories", "+ {n} meer",

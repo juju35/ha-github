@@ -59,7 +59,7 @@ export const GITHUB_PANEL_OWNED_SORTS = ["name", "pushed", "stars", "issues", "p
 
 // Translations: one list per language, in the order of KEYS (the tests check the parity).
 export const GITHUB_PANEL_KEYS = [
-  "title", "repos", "activity", "settings", "open_integration", "loading",
+  "title", "repos", "settings", "open_integration", "loading",
   "no_github", "add_github", "not_loaded", "offered_error",
   "summary", "search", "follow_all", "follow", "unfollow", "followed", "confirm_unfollow", "cancel",
   "working", "done", "skipped", "error", "empty", "open_github",
@@ -81,7 +81,7 @@ export const GITHUB_PANEL_KEYS = [
   // My pull requests tab (open pull requests I authored, in any repository) and the checks state of a pull request
   "mine", "no_mine", "checks_passing", "checks_failing", "checks_pending",
   // Downloads of the followed repositories: a row counter and the page total
-  "downloads", "total_downloads",
+  "downloads",
   // The panel's title bar hidden (the tabs stay)
   "s_hide_toolbar", "s_hide_toolbar_hint",
   // The cards' charter: list titles, the Settings header's pill, the Settings groups, the other refresh interval

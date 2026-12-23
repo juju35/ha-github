@@ -13,11 +13,13 @@ class GitHubPanelBranches {
     if (!this._hass) return;
     this._branchesBusy = true;
     this._renderBranches();
+    const former = this._branches;
     try {
       this._branches = await this._hass.callWS({ type: "github_card/branches", refresh });
     } catch (err) {
       this._branches = { branches: [], error: this._errorText(err) };
     }
+    if (this._branches.error && former?.fetched_at) this._branches = { ...former, error: this._branches.error };
     this._branchesBusy = false;
     // A branch no longer listed is no longer ticked
     const keys = new Set((this._branches.branches || []).map((b) => this._branchKey(b)));

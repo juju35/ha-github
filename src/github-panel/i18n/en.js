@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "en" (the source every other language follows), one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repositories", "Activity", "Settings", "GitHub integration", "Loading…",
+  "GitHub", "Repositories", "Settings", "GitHub integration", "Loading…",
   "The GitHub integration is not set up yet. Add it with your GitHub account: this panel follows your repositories through it.",
   "Add the GitHub integration",
   "The GitHub integration is not loaded ({state}): the followed repositories are listed, following new ones needs it loaded.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "My pull requests", "You have no open pull request.", "Checks passing", "Checks failing", "Checks running",
   // Downloads: row counter + page total
-  "Downloads", "Total downloads: {n}",
+  "Downloads",
   "Hide the top bar", "The title bar goes, the tabs stay; the menu button stays wherever Home Assistant shows it.",
   "Followed", "To follow", "Unsaved changes", "Up to date", "Notifications", "Refresh", "Panel", "Name patterns", "Other",
   "To handle", "Nothing to handle on your followed repositories", "+ {n} more",
