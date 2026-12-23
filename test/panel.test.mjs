@@ -1420,3 +1420,34 @@ test("My repositories: those awaiting a release come first, without the commits 
   p._settings = { release_ignore: "" };
   assert.equal(count("ci: a"), 1);
 });
+
+test("Ask AI: no button without an assistant; the prompt, its link and the estimated versions", () => {
+  const p = panel();
+  const repo = (name, tag, titles, state) => ({ name: `juju35/${name}`, branch: "main", stats: {}, latest: {}, ci: state ? { state, url: "u" } : null, unreleased: { tag, ahead: titles.length, commits: titles.map((title, i) => ({ title, sha: `c${i}` })) } });
+  p._settings = { ai_assistant: "none" };
+  assert.equal(p._aiButton("issues", "x"), "");
+  const next = (tag, ...titles) => p._nextVersion(repo("x", tag, titles));
+  assert.deepEqual([next("v1.4.2", "fix: a"), next("v1.4.2", "fix: a", "feat: b"), next("1.4.2", "feat: a", "fix!: b"), next("nightly", "fix: a")], ["v1.4.3", "v1.5.0", "2.0.0", ""]);
+
+  p._settings = { ai_assistant: "claude_code" };
+  p._owned = { login: "juju35", repositories: [repo("red", "v1.0.0", ["fix: a"], "failure"), repo("ok", "v1.0.0", ["feat: a"], "success"), repo("also", "v2.0.0", ["fix: a"], "success"), repo("none", "v1.0.0", ["fix: a"], null)] };
+  p._ai = "releases";
+  const link = () => { const m = /data-ai="go" href="([^"]+)"/.exec(p._aiSheetHtml("releases")); return m && new URL(m[1].replaceAll("&amp;", "&")).searchParams; };
+  assert.equal(link().get("repositories"), "juju35/also,juju35/ok");
+  assert.match(link().get("prompt"), /juju35\/ok: v1\.0\.0 → v1\.1\.0/);
+  assert.doesNotMatch(link().get("prompt"), /juju35\/(red|none)/);
+  p._aiLeft.add("juju35/ok");
+  assert.equal(link().get("repositories"), "juju35/also");
+  p._aiLeft.add("juju35/also");
+  assert.equal(link(), null);
+  // One whose CI is not green cannot be released
+  assert.match(p._waitingDetailHtml(p._owned.repositories[0]), /data-ai="open"[^>]* disabled/);
+  assert.doesNotMatch(p._waitingDetailHtml(p._owned.repositories[1]), /data-ai="open"[^>]* disabled/);
+
+  // A long list stays within what a link holds
+  p._ownedTodo = { issues: Array.from({ length: 300 }, (_, i) => ({ repo: `juju35/ha-some-long-name-${i}`, number: i + 1 })), pulls: [{ repo: "juju35/a", number: 1, dependabot: true }, { repo: "juju35/a", number: 2 }] };
+  const issues = p._aiRequest("issues");
+  assert.match(issues.body, /and 240 more/);
+  assert.ok(p._aiPrompt(issues).length < 7000);
+  assert.doesNotMatch(p._aiRequest("pulls").body, /pull\/1$/m);
+});

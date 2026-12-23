@@ -53,8 +53,9 @@ class GitHubPanelShared {
     const copy = pending.length
       ? `<button class="act quiet" data-action="${action}">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>`
       : "";
+    const ai = page === "handle" && pending.some(([i]) => !i.dependabot);
     return `<div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("to_handle"))}${pending.length ? ` · ${pending.length}` : ""}</h2><span class="grow"></span>${copy}</div>
+        <div class="lhead"><h2 class="lname">${esc(this._t("to_handle"))}${pending.length ? ` · ${pending.length}` : ""}</h2><span class="grow"></span>${ai ? this._aiButton("pulls", this._t("ai_pulls")) : ""}${copy}</div>${ai ? this._aiSheetHtml("pulls") : ""}
         ${page === "handle" ? this._botHtml() : ""}<div class="rows">${pending.length ? rows.map(([i, kind]) => (kind === "pulls" ? this._pullHtml(i, "handle") : this._itemHtml(i, kind))).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>${pager}
       </div>`;
   }

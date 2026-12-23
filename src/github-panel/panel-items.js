@@ -247,6 +247,10 @@ class GitHubPanelItems {
    */
   async _copyLinks(items, button) {
     const text = items.map((i) => (/^https:\/\/github\.com\//.test(i.url) ? i.url : `https://github.com/${i.repo}`)).join("\n");
+    return this._copyText(text, button, "links_copied");
+  }
+
+  async _copyText(text, button, done) {
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -266,7 +270,7 @@ class GitHubPanelItems {
       area.remove();
     }
     if (!ok || !button?.isConnected) return;
-    const label = githubPanelEsc(this._t("links_copied"));
+    const label = githubPanelEsc(this._t(done));
     button.innerHTML = `${githubPanelIcon("check")}${label}`;
     clearTimeout(this._copyTimer);
     this._copyTimer = setTimeout(() => {

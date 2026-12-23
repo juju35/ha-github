@@ -151,7 +151,7 @@ class GitHubPanelBranches {
         `<div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-branch-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._branchQuery)}"></label>
           <span class="grow"></span><button class="act quiet" data-action="refresh"${busy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes.join("")}`)}
       <div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("branches"))} · ${rows.length}</h2></div>
+        <div class="lhead"><h2 class="lname">${esc(this._t("branches"))} · ${rows.length}</h2><span class="grow"></span>${rows.length ? this._aiButton("branches", this._t("ai_branches")) : ""}</div>${this._aiSheetHtml("branches")}
         ${found.length ? `<div class="chips bfilter" role="group" aria-label="${esc(this._t("branches"))}">${filters}</div>` : ""}
         ${rows.length && gh ? actions : ""}
         <div class="rows">${rows.length ? rows.map((b) => this._branchHtml(b)).join("") : `<div class="note">${esc(found.length ? this._t("b_f_none") : this._t("b_none", { days }))}</div>`}</div>

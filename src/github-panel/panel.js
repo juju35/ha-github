@@ -54,6 +54,7 @@ export class GitHubPanel extends HTMLElement {
     this.shadowRoot.addEventListener?.("keydown", moreInfo);
     this.shadowRoot.addEventListener?.("click", (ev) => this._mergeClick(ev));
     this.shadowRoot.addEventListener?.("click", (ev) => this._botClick(ev));
+    this.shadowRoot.addEventListener?.("click", (ev) => this._aiClick(ev));
     this.shadowRoot.addEventListener?.("click", (ev) => this._pageClick(ev));
     this.shadowRoot.addEventListener?.("change", (ev) => this._pageSizeChange(ev));
     this._tab = GITHUB_PANEL_HOME;
@@ -86,6 +87,8 @@ export class GitHubPanel extends HTMLElement {
     this._branchConfirm = false;
     this._branchResult = null; // the last deletion's results
     this._merge = null; // the pull request being merged: { key, sha, busy, error } (null: none asked)
+    this._ai = null; // Ask AI: the request whose sheet is unfolded
+    this._aiLeft = new Set(); // the repositories unticked in the list of the releases
     this._ownedWaitOnly = false; // My repositories: only those waiting for a release
     this._bot = null; // the Dependabot pull requests merged together: { step: ask | run | done, … }
     this._pages = new Map(); // the position of the first item shown of each long list (none: 0)

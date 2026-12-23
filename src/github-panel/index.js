@@ -15,6 +15,8 @@ import "./panel-pages.js";
 import "./panel-repos.js";
 import "./panel-owned.js";
 import "./panel-unreleased.js";
+import "./ai-logos.js";
+import "./panel-ai.js";
 import "./panel-items.js";
 import "./panel-mine.js";
 import "./panel-merge.js";

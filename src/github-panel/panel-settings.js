@@ -90,6 +90,7 @@ class GitHubPanelSettings {
         </div>
       </div>
       ${this._ownedSettingsHtml(toggle)}
+      ${this._aiSettingsHtml()}
       ${this._ghSettingsHtml()}
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("s_group_branches"))}</h2></div>
@@ -158,6 +159,13 @@ class GitHubPanelSettings {
       button.addEventListener("click", () => {
         this._draft.repo_visibility = button.dataset.repoVisibility;
         if (this._draft.repo_visibility === this._settings?.repo_visibility) delete this._draft.repo_visibility;
+        this._saved = false;
+        this._renderSettings();
+      });
+    for (const button of host.querySelectorAll("[data-ai-pick]"))
+      button.addEventListener("click", () => {
+        this._draft.ai_assistant = button.dataset.aiPick;
+        if (this._draft.ai_assistant === this._settings?.ai_assistant) delete this._draft.ai_assistant;
         this._saved = false;
         this._renderSettings();
       });

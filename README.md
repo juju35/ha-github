@@ -147,9 +147,25 @@ The tab's badge gives the number of open pull requests of all your repositories 
 
 **Awaiting a release.** A repository whose default branch has commits since its latest release comes first in the list, after those whose CI fails, with **To release · n**, a link to these commits on GitHub; **Awaiting release** above the list shows only such repositories, and unfolding one lists the commits. The commits that change nothing for the users do not count: **Commits that need no release** (Settings → My repositories) holds their [Conventional Commits](https://www.conventionalcommits.org) types, by default `ci, docs, test, style, chore(deps), chore(deps-dev)` — `chore` alone leaves out every chore, `chore(deps)` only that scope. A breaking change (`!`) always counts, and so does a title without a type, merge commits apart. The latest 100 commits of each repository are read; archived repositories, forks and repositories without any release are never marked.
 
+**Prepare the releases.** With an assistant chosen in Settings (see [Ask AI](#ask-ai)), **Prepare the releases** lists the repositories awaiting one with their estimated version — a breaking change makes a major, a `feat` a minor, anything else a patch — and the state of their CI; only those whose CI is green can be ticked. An unfolded repository has its own **Release** button.
+
 **Hide archived repositories** (Settings → My repositories, off by default) leaves the archived ones out of the list, its count and its totals.
 
 **Background fetch and notifications.** In **Settings → My repositories**, **Background fetch** (Off by default; 15 min, 1 h, 6 h or any number of minutes up to 1440) fetches the list on that interval: the tab then shows that result and updates by itself when a fetch lands. Three switches add a Home Assistant notification for each **new issue**, **new pull request** or **new release** of any of your repositories, followed or not — a latest issue / pull request number higher than at the previous fetch, or another latest release tag. A fourth, **Failing CI**, notifies a default branch whose CI starts failing (with the last commit and a link to its checks), and clears that notification once it passes again. They need the background fetch; the first fetch after Home Assistant starts only takes note (nothing is notified for what appeared while it was stopped). A followed repository's item notified by both the followed repositories' switches and these ones shows once (the same notification).
+
+### Ask AI
+
+**Settings → AI assistant** (none by default: no button) chooses the assistant that the AI buttons of the panel open: Claude Code, Claude, ChatGPT, Gemini, Perplexity or Grok.
+
+| Button | Where | What it asks |
+|---|---|---|
+| **Analyse the issues** | My issues | Sort the open issues and open a pull request for those it can fix; merge and close nothing |
+| **Review the pull requests** | My repositories, To handle | Review the open pull requests (Dependabot's left out); take over one that needs corrections in a new pull request, then close the original with a comment |
+| **Prepare the releases** | My repositories | Release the ticked repositories, after your agreement on their versions, if their CI is still green |
+| **Release** | My repositories, an unfolded repository awaiting a release | The same for this one |
+| **Find the obsolete ones** | Branches | Say which of the branches listed are obsolete; delete nothing |
+
+Each button unfolds what is asked, the prompt (to read or copy) and the link that opens the assistant with it. The panel sends nothing itself and needs no API key; the prompt names the repositories concerned, private ones included. The assistant acts with its own access to GitHub: without it, it can only answer. With Claude Code the link also selects the repositories, the first ten at most.
 
 ### My pull requests
 

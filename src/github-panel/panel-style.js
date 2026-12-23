@@ -305,6 +305,24 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     .wcommit:hover .t { text-decoration:underline; }
     .wcommit .t { flex:1; min-width:0; overflow-wrap:anywhere; }
     .wcommit code { font-size:12px; color:var(--secondary-text-color); }
+    /* Ask AI */
+    .ailogo { display:inline-flex; width:18px; height:18px; flex:none; color:var(--primary-text-color); }
+    .ailogo svg { width:100%; height:100%; }
+    a.act { text-decoration:none; }
+    .act.ai[aria-expanded=true], .aipick[aria-pressed=true] { border-color:var(--gh-accent); box-shadow:inset 0 0 0 1px var(--gh-accent); }
+    .aisheet { display:flex; flex-direction:column; gap:12px; margin:8px 0 12px; padding:14px; border-radius:10px; border:1px solid color-mix(in srgb, var(--gh-accent) 35%, transparent); background:color-mix(in srgb, var(--gh-accent) 5%, transparent); }
+    .aisheet .b { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+    .aiprompt summary { cursor:pointer; width:fit-content; font-size:13px; color:var(--secondary-text-color); }
+    .aiprompt pre { margin:8px 0 0; padding:12px; max-height:320px; overflow:auto; border-radius:10px; background:var(--gh-sec); font:12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .airel { display:flex; flex-direction:column; border-radius:10px; overflow:hidden; background:var(--gh-sec); }
+    .airow { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; padding:9px 12px; cursor:pointer; }
+    .airow + .airow { border-top:1px solid var(--divider-color, rgba(127,127,127,.15)); }
+    .airow.off { cursor:default; } .airow.off .who, .airow.off .ver { opacity:.6; }
+    .airow .who { flex:1; min-width:120px; }
+    .airow .ver { font-size:13.5px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .aipicks { display:flex; flex-wrap:wrap; gap:8px; }
+    .wsec .rhead .act { text-transform:none; letter-spacing:0; }
+    .wsec .rhead .ailogo { width:18px; height:18px; }
     /* Branches: merged or not */
     .rev.mrgd { color:color-mix(in srgb, #8250df 60%, var(--primary-text-color)); background:color-mix(in srgb, #8250df 15%, transparent); }
     .bst { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }

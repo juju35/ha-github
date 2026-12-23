@@ -39,7 +39,8 @@ class GitHubPanelUnreleased {
   _waitingKinds(commits) {
     const kinds = new Map();
     for (const c of commits) {
-      const type = this._commitKind(c.title).type || "…";
+      const kind = this._commitKind(c.title);
+      const type = `${kind.type || "…"}${kind.breaking ? "!" : ""}`;
       kinds.set(type, (kinds.get(type) || 0) + 1);
     }
     return [...kinds].sort((a, b) => b[1] - a[1]).map(([type, n]) => `${type} ${n}`).join(" · ");
@@ -71,7 +72,7 @@ class GitHubPanelUnreleased {
     });
     const left = commits.length - rows.length;
     const more = left > 0 ? `<a class="more-gh" href="${esc(this._compareUrl(r))}" target="_blank" rel="noopener noreferrer">${esc(this._t("o_more", { n: left }))}</a>` : "";
-    return `<div class="rsec wsec"><h3 class="rhead">${githubPanelIcon("release")}${esc(this._t("o_waiting_since", { tag: r.unreleased.tag }))} · ${commits.length}</h3><div class="wlist">${rows.join("")}</div>${more}</div>`;
+    return `<div class="rsec wsec"><h3 class="rhead">${githubPanelIcon("release")}${esc(this._t("o_waiting_since", { tag: r.unreleased.tag }))} · ${commits.length}<span class="grow"></span>${this._aiButton(`release\n${r.name}`, this._t("ai_release", { version: this._nextVersion(r) }), r.ci?.state === "success" ? "" : this._t("ai_ci_wait"))}</h3>${r.ci?.state === "success" ? this._aiSheetHtml(`release\n${r.name}`) : ""}<div class="wlist">${rows.join("")}</div>${more}</div>`;
   }
 }
 

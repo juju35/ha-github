@@ -51,6 +51,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dis
 from .branches import MAX_DELETE, async_branches, async_delete
 from .closed_read import annotate, async_mark, async_marks, current_marks, unread
 from .const import (
+    AI_ASSISTANTS,
+    CONF_AI_ASSISTANT,
     CONF_BRANCH_AGE_DAYS,
     CONF_FILTER,
     CONF_HIDE_TOOLBAR,
@@ -525,6 +527,7 @@ async def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConn
         vol.Optional(CONF_NOTIFY_ISSUES): bool,
         vol.Optional(CONF_NOTIFY_PULLS): bool,
         vol.Optional(CONF_NOTIFY_RELEASES): bool,
+        vol.Optional(CONF_AI_ASSISTANT): vol.In(AI_ASSISTANTS),
         vol.Optional(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS),
         vol.Optional(CONF_HIDE_TOOLBAR): vol.All(vol.Any(bool, vol.In(HIDE_TOOLBAR_CHOICES)), hide_toolbar),
         vol.Optional(CONF_REFRESH_MINUTES): vol.All(

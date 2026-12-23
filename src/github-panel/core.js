@@ -149,4 +149,6 @@ export const GITHUB_PANEL_KEYS = [
   "b_f_all", "b_f_done", "b_f_open", "b_f_none", "b_merged", "b_merged_hint", "b_contained", "b_contained_hint", "b_since", "b_since_hint", "b_ahead_hint", "b_unchecked", "b_confirm_lost",
   // My repositories waiting for a release
   "o_to_release", "o_waiting", "o_waiting_since", "s_release_ignore", "s_release_ignore_hint",
+  // Ask AI
+  "ai_with", "ai_open", "ai_see", "ai_copy", "ai_copied", "ai_none", "ai_issues", "ai_issues_intro", "ai_pulls", "ai_pulls_intro", "ai_branches", "ai_branches_intro", "ai_release", "ai_release_intro", "ai_releases", "ai_releases_intro", "ai_ci_ok", "ai_ci_none", "ai_ci_wait", "s_group_ai", "s_ai_hint",
 ];

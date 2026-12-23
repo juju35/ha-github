@@ -96,7 +96,7 @@ class GitHubPanelMyIssues {
       ${top({ tone: t.error ? "bad" : issues.length ? "" : "muted", text: this._t("open_n", { n: issues.length }) }, this._fetchedLine(t),
         `<div class="chips"><span class="grow"></span><button class="act quiet" data-action="myissues-refresh">${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes}`)}
       <div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("open_n", { n: issues.length }))}</h2><span class="grow"></span>${copy}</div>
+        <div class="lhead"><h2 class="lname">${esc(this._t("open_n", { n: issues.length }))}</h2><span class="grow"></span>${issues.length ? this._aiButton("issues", this._t("ai_issues")) : ""}${copy}</div>${this._aiSheetHtml("issues")}
         <div class="rows">${issues.length ? rows.map((i) => this._itemHtml(i, "issues")).join("") : `<div class="note">${esc(this._t("no_myissues"))}</div>`}</div>${pager}
       </div>
       ${this._closedHtml()}`;
