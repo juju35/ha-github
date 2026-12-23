@@ -1378,3 +1378,24 @@ test("Dependabot: Stop ends it after the current one", async () => {
   assert.equal(p._bot.merged, 1);
   assert.equal(p._ownedTodo.pulls.length, 2);
 });
+
+test("Branches: the merged ones told apart, filtered, and a warning before deleting the others", () => {
+  const p = panel();
+  const at = (branch, extra) => ({ repo: "juju35/ha-a", branch, date: "2026-01-01T00:00:00Z", default: "main", pr: null, merged_pr: null, ahead: null, ...extra });
+  const pr = { number: 12, url: "https://github.com/juju35/ha-a/pull/12" };
+  p._branches = { branches: [at("merged", { state: "merged", merged_pr: pr, ahead: 4 }), at("onmain", { state: "contained", ahead: 0 }), at("since", { state: "since", merged_pr: pr, ahead: 5 }), at("new", { state: "unmerged", ahead: 3 }), at("unknown", { state: null })] };
+  p._settings = { branch_age_days: 0 };
+  const [merged, onmain, since, fresh, unknown] = p._branches.branches.map((b) => p._branchStateHtml(b));
+  assert.match(merged, /pull\/12"[^>]*>Mergée #12</);
+  assert.match(onmain, />Sur main</);
+  assert.match(since, />Commits depuis #12</);
+  assert.match(fresh, />\+3</);
+  assert.equal(unknown, "");
+  const names = () => [...p._branchRows().map((b) => b.branch)];
+  p._branchFilter = "done";
+  assert.deepEqual(names(), ["merged", "onmain"]);
+  // One GitHub did not compare is said to be neither
+  p._branchFilter = "open";
+  assert.deepEqual(names(), ["since", "new"]);
+  assert.doesNotMatch(p._branchStateHtml({ ...p._branches.branches[0], merged_pr: { number: 1, url: "javascript:alert(1)" } }), /javascript/);
+});

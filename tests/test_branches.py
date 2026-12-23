@@ -61,6 +61,12 @@ def entry(hass):
     return entry
 
 
+@pytest.fixture
+def no_states(monkeypatch):
+    """Without the query telling the merged branches apart, for the tests of the ones before it."""
+    monkeypatch.setattr(br, "_states", AsyncMock())
+
+
 def test_parse_leaves_out_default_branches_oldest_first():
     pages = [
         _page(
@@ -75,6 +81,7 @@ def test_parse_leaves_out_default_branches_oldest_first():
     assert found[0]["pr"] is None and found[0]["default"] == "master"
 
 
+@pytest.mark.usefixtures("no_states")
 async def test_branches_paginated_then_cached(hass, github, aioclient_mock: AiohttpClientMocker):
     aioclient_mock.post(
         br.GRAPHQL_URL,
@@ -215,6 +222,7 @@ def test_a_fork_keeps_only_my_branches():
     ]
 
 
+@pytest.mark.usefixtures("no_states")
 async def test_more_than_100_branches_are_all_read(hass, github, aioclient_mock: AiohttpClientMocker):
     from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
 
@@ -270,6 +278,7 @@ def _answering(aioclient_mock, answers):
     return queries
 
 
+@pytest.mark.usefixtures("no_states")
 async def test_a_fork_branch_named_as_upstream_is_not_mine(hass, github, aioclient_mock: AiohttpClientMocker):
     fork = _fork([_ref("rc", "2026-10-01T00:00:00Z", "juju35"), _ref("fix/mine", "2026-10-01T00:00:00Z", "juju35")])
     # The upstream project has a branch "rc" (my contribution merged on it), not "fix/mine"
@@ -283,6 +292,7 @@ async def test_a_fork_branch_named_as_upstream_is_not_mine(hass, github, aioclie
     assert 'ref(qualifiedName: "refs/heads/rc")' in queries[-1]
 
 
+@pytest.mark.usefixtures("no_states")
 async def test_follow_ups_asked_again_on_a_server_error_and_survive_bad_answers(
     hass, github, aioclient_mock: AiohttpClientMocker
 ):
@@ -336,3 +346,68 @@ async def test_follow_ups_run_side_by_side(hass, github, aioclient_mock: Aiohttp
     aioclient_mock.post(br.GRAPHQL_URL, side_effect=answer)
     await br.async_branches(hass)
     assert running["most"] == 2
+
+
+def _state(tip="t1", pulls=(), ahead=3, compared="t1", base="main"):
+    return {
+        "ref": {
+            "target": {"oid": tip},
+            "associatedPullRequests": {
+                "nodes": [
+                    {
+                        "number": number,
+                        "url": f"https://github.com/juju35/a/pull/{number}",
+                        "headRefOid": head,
+                        "baseRefName": into,
+                        "isCrossRepository": cross,
+                    }
+                    for number, head, into, cross in pulls
+                ]
+            },
+        },
+        "defaultBranchRef": {"name": base, "compare": {"aheadBy": ahead, "headTarget": {"oid": compared}}},
+    }
+
+
+@pytest.mark.parametrize(
+    ("node", "state", "number"),
+    [
+        # Squashed: its commits are not on main, its last one is the one merged
+        (_state(pulls=[(12, "t1", "main", False)]), "merged", 12),
+        # The name was used before: the pull request of this very commit is the one that counts
+        (_state(pulls=[(20, "old", "main", False), (12, "t1", "main", False)]), "merged", 12),
+        (_state(pulls=[(12, "old", "main", False)]), "since", 12),
+        (_state(pulls=[(12, "old", "main", False)], ahead=0), "contained", None),
+        (_state(ahead=0), "contained", None),
+        (_state(), "unmerged", None),
+        # Merged into another branch than the default one: not there yet; from a fork, into the upstream project
+        (_state(pulls=[(12, "t1", "develop", False)]), "unmerged", None),
+        (_state(pulls=[(12, "t1", "develop", True)]), "merged", 12),
+        # Another commit was compared (a tag of that name, a push meanwhile): never said to be on main
+        (_state(ahead=0, compared="other"), None, None),
+        ({"ref": None, "defaultBranchRef": None}, None, None),
+        ({**_state(), "defaultBranchRef": {"name": "main", "compare": None}}, None, None),
+        (None, None, None),
+    ],
+)
+def test_branch_state(node, state, number):
+    result = br.branch_state(node)
+    assert result["state"] == state
+    assert (result["merged_pr"] or {}).get("number") == number
+
+
+async def test_branches_are_told_apart(hass, github, aioclient_mock: AiohttpClientMocker, monkeypatch):
+    monkeypatch.setattr(br, "STATE_BATCH", 1)
+    refs = [(name, f"2026-10-0{i}T00:00:00Z", None) for i, name in enumerate(("a", 'b"x', "c"), 1)]
+    answers = {"refs/heads/a": _state(pulls=[(12, "t1", "main", False)]), 'refs/heads/b\\"x': _state(ahead=0)}
+
+    async def post(_session, _token, query):
+        assert query.count("compare(") == 1
+        return next(({"b0": node} for ref, node in answers.items() if ref in query), None)
+
+    aioclient_mock.post(br.GRAPHQL_URL, json=_page([_repo("ha-a", "main", refs)]))
+    monkeypatch.setattr(br, "_post", post)
+    result = await br.async_branches(hass)
+    # A query that failed leaves its branches unknown, the others are told apart
+    assert [b["state"] for b in result.branches] == ["merged", "contained", None]
+    assert result.error is None

@@ -201,10 +201,10 @@ const panelMock = {
   // Branches of my repositories (the default ones left out), oldest first
   "github_card/branches": {
     branches: [
-      { repo: "juju35/ha-parcel", branch: "feat/carrier-logos", date: "2026-03-02T10:00:00Z", default: "main", pr: null },
-      { repo: "juju35/ha-weather-card", branch: "fix/pollen-colors", date: "2026-08-14T10:00:00Z", default: "main", pr: { number: 42, url: "https://github.com/juju35/ha-weather-card/pull/42" } },
-      { repo: "juju35/ha-iptv", branch: "ci/manual-release", date: "2026-10-30T10:00:00Z", default: "main", pr: null },
-      { repo: "juju35/ha-calendar-card", branch: "docs/readme-layout", date: "2026-11-12T10:00:00Z", default: "main", pr: null },
+      { repo: "juju35/ha-parcel", branch: "feat/carrier-logos", date: "2026-03-02T10:00:00Z", default: "main", pr: null, state: "merged", merged_pr: { number: 88, url: "https://github.com/juju35/ha-parcel/pull/88" }, ahead: 4 },
+      { repo: "juju35/ha-weather-card", branch: "fix/pollen-colors", date: "2026-08-14T10:00:00Z", default: "main", pr: { number: 42, url: "https://github.com/juju35/ha-weather-card/pull/42" }, state: "unmerged", merged_pr: null, ahead: 3 },
+      { repo: "juju35/ha-iptv", branch: "ci/manual-release", date: "2026-10-30T10:00:00Z", default: "main", pr: null, state: "contained", merged_pr: null, ahead: 0 },
+      { repo: "juju35/ha-calendar-card", branch: "docs/readme-layout", date: "2026-11-12T10:00:00Z", default: "main", pr: null, state: "since", merged_pr: { number: 12, url: "https://github.com/juju35/ha-calendar-card/pull/12" }, ahead: 6 },
     ],
     repositories: 24,
     fetched_at: Date.UTC(2026, 10, 27, 9, 0) / 1000,

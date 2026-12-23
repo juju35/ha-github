@@ -80,6 +80,7 @@ export class GitHubPanel extends HTMLElement {
     this._repoItems = new Map(); // open issues and pull requests of the repositories unfolded there: name → answer
     this._branchesBusy = false;
     this._branchBusy = false; // deleting
+    this._branchFilter = ""; // "done": merged or on the default branch, "open": the others, "": all
     this._branchSel = new Set(); // ticked branches, "owner/repo\nbranch"
     this._branchQuery = "";
     this._branchConfirm = false;

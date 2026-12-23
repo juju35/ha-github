@@ -29,7 +29,8 @@ Issues and Pull requests (open ones of the followed repositories) and Settings. 
 - ``github_card/repo_items``: the open issues and pull requests of one repository, followed or not (a repository
   unfolded in My repositories; cached for 5 minutes per repository, ``refresh`` asks GitHub again);
 - ``github_card/branches``: the branches of the token user's own repositories (default ones left out), cached 5
-  minutes, ``refresh`` asks GitHub again; ``github_card/delete_branches`` deletes the chosen ones;
+  minutes, the merged ones told apart, ``refresh`` asks GitHub again;
+- ``github_card/delete_branches``: deletes the chosen ones;
 - ``github_card/merge_pull``: merges a pull request with gh, once its state is read again on GitHub (refused while its
   checks run or fail); ``github_card/update_branch`` rebases one behind its base branch first;
 - ``github_card/pull_states``: the state of a few pull requests now (the Merge buttons waiting for their checks);

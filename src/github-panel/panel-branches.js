@@ -35,8 +35,34 @@ class GitHubPanelBranches {
     return Number.isFinite(n) && n >= 0 ? n : 1;
   }
 
-  /** The branches older than the age of Settings and matching the search, oldest first. */
+  /** Nothing is lost by deleting it: merged by a pull request, or all its commits on the default branch. */
+  _branchDone(b) {
+    return b.state === "merged" || b.state === "contained";
+  }
+
+  /** The branches shown: `_branchFound()` with the filter applied. */
   _branchRows() {
+    const rows = this._branchFound();
+    if (!this._branchFilter) return rows;
+    // One GitHub did not compare is neither: under All only
+    return rows.filter((b) => (this._branchFilter === "done" ? this._branchDone(b) : b.state && !this._branchDone(b)));
+  }
+
+  /** What tells a merged branch from the others (nothing when GitHub did not say). */
+  _branchStateHtml(b) {
+    const esc = githubPanelEsc;
+    const base = b.default || "main";
+    const number = b.merged_pr?.number;
+    if (b.state === "contained") return `<span class="rev good" title="${esc(this._t("b_contained_hint", { base }))}">${esc(this._t("b_contained", { base }))}</span>`;
+    if (b.state === "unmerged") return `<span class="rev muted" title="${esc(this._t("b_ahead_hint", { n: b.ahead, base }))}">+${esc(b.ahead)}</span>`;
+    if (b.state !== "merged" && b.state !== "since") return "";
+    const url = /^https:\/\/github\.com\//.test(String(b.merged_pr?.url || "")) ? b.merged_pr.url : `https://github.com/${b.repo}/pull/${encodeURIComponent(number ?? "")}`;
+    const [tone, key] = b.state === "merged" ? ["mrgd", "b_merged"] : ["warn", "b_since"];
+    return `<a class="rev ${tone}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t(`${key}_hint`, { number }))}">${esc(this._t(key, { number }))}</a>`;
+  }
+
+  /** The branches older than the age of Settings and matching the search, oldest first. */
+  _branchFound() {
     const days = this._branchAge();
     const cutoff = Date.now() - days * 86400000;
     const q = this._branchQuery.trim().toLowerCase();
@@ -66,7 +92,7 @@ class GitHubPanelBranches {
     return `<div class="row${on && box ? " sel" : ""}">${box}
       <span class="ic">${githubPanelIcon("branch")}</span>
       <div class="who"><span class="n" title="${label}">${esc(b.branch)}</span><span class="s">${esc(repo || b.repo)} · ${esc(owner)}</span></div>
-      ${pr}<span class="chip bdate" title="${esc(b.date || "")}">${esc((b.date || "").slice(0, 10))}${days === null ? "" : ` · ${esc(this._t("b_days", { n: days }))}`}</span>
+      <span class="bst">${this._branchStateHtml(b)}${pr}</span><span class="chip bdate" title="${esc(b.date || "")}">${esc((b.date || "").slice(0, 10))}${days === null ? "" : ` · ${esc(this._t("b_days", { n: days }))}`}</span>
       <a class="link" href="${esc(tree)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t("open_github"))}" aria-label="${esc(this._t("open_github"))}">${githubPanelIcon("open")}</a></div>`;
   }
 
@@ -81,7 +107,13 @@ class GitHubPanelBranches {
       host.innerHTML = top(null, this._t("loading"), "");
       return;
     }
+    const found = this._branchFound();
     const rows = this._branchRows();
+    const done = found.filter((b) => this._branchDone(b)).length;
+    const unknown = found.filter((b) => !b.state).length;
+    const filters = [["", "b_f_all", found.length], ["done", "b_f_done", done], ["open", "b_f_open", found.length - done - unknown]]
+      .map(([id, key, n]) => `<button class="chip" data-branch-filter="${id}" aria-pressed="${id === this._branchFilter}">${esc(this._t(key))} <em>${n}</em></button>`)
+      .join("");
     const shown = new Set(rows.map((b) => this._branchKey(b)));
     const selected = [...this._branchSel].filter((k) => shown.has(k));
     const all = rows.some((b) => !b.pr) && rows.every((b) => b.pr || this._branchSel.has(this._branchKey(b)));
@@ -89,6 +121,8 @@ class GitHubPanelBranches {
     if (this._branches.error) notes.push(`<div class="note bad" role="status">${esc(this._t("items_error", { error: this._branches.error }))}</div>`);
     // GitHub read some repositories or branches only in part: the list may lack some
     else if (this._branches.partial) notes.push(`<div class="note warn" role="status">${esc(this._t("b_partial"))}</div>`);
+    if (unknown) notes.push(`<div class="note warn" role="status">${esc(this._t("b_unchecked", { n: unknown }))}</div>`);
+    const lost = rows.filter((b) => this._branchSel.has(this._branchKey(b)) && !this._branchDone(b)).length;
     const r = this._branchResult;
     if (r) {
       const ok = r.results.filter((x) => x.ok).length;
@@ -106,20 +140,21 @@ class GitHubPanelBranches {
     const gh = Boolean(this._gh?.authenticated);
     const busy = this._branchBusy || this._branchesBusy;
     const actions = this._branchConfirm
-      ? `<div class="row confirm"><div class="note">${esc(this._t("b_confirm", { n: selected.length }))}</div>
+      ? `<div class="row confirm"><div class="note">${esc(this._t("b_confirm", { n: selected.length }))}${lost ? ` <b class="lost">${esc(this._t("b_confirm_lost", { n: lost }))}</b>` : ""}</div>
           <div class="b"><button class="act quiet" data-action="branch-cancel">${esc(this._t("cancel"))}</button>
           <button class="act bad" data-action="branch-delete-confirmed"${busy ? " disabled" : ""}>${esc(this._t("b_delete", { n: selected.length }))}</button></div></div>`
       : `<div class="bar"><label class="ball"><input type="checkbox" class="pick-repo" data-action="branch-all"${all ? " checked" : ""}${rows.length && !busy ? "" : " disabled"}>${esc(this._t("b_select_all"))}</label>
           <span class="grow"></span><button class="act bad" data-action="branch-delete"${selected.length && !busy ? "" : " disabled"}>${esc(this._t("b_delete", { n: selected.length }))}</button></div>`;
     const sub = [this._fetchedLine(this._branches), this._branches.repositories ? this._t("b_repos", { n: this._branches.repositories }) : ""].filter(Boolean).join(" · ");
     host.innerHTML = `
-      ${top({ tone: this._branches.error ? "bad" : rows.length ? "warn" : "good", text: this._t("b_summary", { n: rows.length, days }) }, sub,
+      ${top({ tone: this._branches.error ? "bad" : found.length ? "warn" : "good", text: this._t("b_summary", { n: found.length, days }) }, sub,
         `<div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-branch-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._branchQuery)}"></label>
           <span class="grow"></span><button class="act quiet" data-action="refresh"${busy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes.join("")}`)}
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("branches"))} · ${rows.length}</h2></div>
+        ${found.length ? `<div class="chips bfilter" role="group" aria-label="${esc(this._t("branches"))}">${filters}</div>` : ""}
         ${rows.length && gh ? actions : ""}
-        <div class="rows">${rows.length ? rows.map((b) => this._branchHtml(b)).join("") : `<div class="note">${esc(this._t("b_none", { days }))}</div>`}</div>
+        <div class="rows">${rows.length ? rows.map((b) => this._branchHtml(b)).join("") : `<div class="note">${esc(found.length ? this._t("b_f_none") : this._t("b_none", { days }))}</div>`}</div>
       </div>`;
     host.querySelector("[data-action=refresh]")?.addEventListener("click", () => {
       this._branchResult = null;
@@ -130,6 +165,12 @@ class GitHubPanelBranches {
       this._branchQuery = search.value;
       githubPanelKeepView(host, () => this._renderBranches());
     });
+    for (const button of host.querySelectorAll("[data-branch-filter]"))
+      button.addEventListener("click", () => {
+        this._branchFilter = button.dataset.branchFilter;
+        this._branchConfirm = false;
+        githubPanelKeepView(host, () => this._renderBranches());
+      });
     for (const box of host.querySelectorAll("input[data-branch]"))
       box.addEventListener("change", () => {
         if (box.checked) this._branchSel.add(box.dataset.branch);

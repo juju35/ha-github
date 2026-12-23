@@ -176,6 +176,17 @@ Where the base branch wants pull requests up to date, merging one puts the other
 
 The **Branches** tab lists the branches of the repositories you own (the account of the GitHub integration's token, archived repositories left out), apart from each repository's default branch, whose last commit is older than **Minimum age of the branches (days)** in **Settings** (default 1; 0 lists them all). In a fork, only your own branches are listed — you have an open pull request from it, or its last commit is yours and the upstream project has no branch of that name — not the upstream project's it carries. When GitHub reads some repositories or branches only in part, a note says the list may be incomplete. Each row shows the branch, its repository, the date and age of its last commit, its open pull request if any (a link), and a link to the branch on GitHub. They come from one paginated GitHub GraphQL query with the **access token of the GitHub integration** (50 repositories per page, 100 branches each, the rest of a repository with more read by follow-up queries), cached for a few minutes: the list loads the first time the tab opens, and **Refresh** asks GitHub again.
 
+Each branch is told apart by a second query (20 branches each):
+
+| Shown | Meaning |
+| --- | --- |
+| **Merged #12** | Its last commit is the one its pull request merged into the default branch (or into the upstream project, from a fork). This holds for squash and rebase merges, whose commits on the default branch are other ones. |
+| **On main** | All its commits are on the default branch. |
+| **Commits since #12** | Its pull request was merged, then commits were added to the branch. |
+| **+3** | The default branch lacks 3 of its commits, and no pull request merged them. Commits copied by hand (cherry-picked) count as missing. |
+
+Filter on **Already merged** (the first two) or **Not merged**. A note says when GitHub did not answer for some of them. The confirmation of a deletion says how many of the ticked branches are not merged.
+
 Tick branches (or **Select all shown**, the search applied — it leaves out the branches with an open pull request, which deleting would close) and **Delete**: after a confirmation, each one is deleted with the **GitHub CLI** signed in on the host (`gh api --method DELETE repos/{owner}/{repo}/git/refs/heads/{branch}`), since the GitHub integration's token may not delete branches: the boxes and **Delete** show on the same condition as the **New repository** tab (`gh` installed and signed in); otherwise the tab only lists the branches. Only a branch of the last list is deleted — never a repository's default branch — and the branches that could not be deleted are listed with GitHub's message.
 
 ### New repository

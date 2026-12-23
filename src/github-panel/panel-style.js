@@ -291,6 +291,11 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     .bprog { height:6px; border-radius:3px; margin-top:8px; overflow:hidden; background:color-mix(in srgb, var(--primary-text-color) 12%, transparent); }
     .bprog i { display:block; height:100%; border-radius:3px; background:#8250df; transition:width .3s; }
     @container (max-width:600px) { .botrow .act.mg.botgo { padding:6px 12px; } .botrow .act.mg.botgo span { display:inline; } .botrow .crow { flex-wrap:wrap; justify-content:flex-end; padding-bottom:10px; } .botrow .crow > .row { flex:1 1 100%; } .botrow .cnt { flex:1 1 100%; justify-content:flex-start; padding-left:50px; } }
+    /* Branches: merged or not */
+    .rev.mrgd { color:color-mix(in srgb, #8250df 60%, var(--primary-text-color)); background:color-mix(in srgb, #8250df 15%, transparent); }
+    .bst { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
+    .bfilter { margin:2px 0 10px; }
+    .lost { color:color-mix(in srgb, var(--tone-bad) 60%, var(--primary-text-color)); }
     /* The pager under a long list */
     .pager { display:flex; align-items:center; justify-content:center; gap:12px; padding:12px 0 2px; font-size:13px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
     .pager { flex-wrap:wrap; }

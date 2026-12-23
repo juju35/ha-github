@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.0 - 2026-12-23
+
+### Features
+- Tell the merged branches apart in the Branches tab: **Merged #n** when the last commit of the branch is the one its pull request merged (squash and rebase merges included), **On main** when all its commits are on the default branch, **Commits since #n** when some were added after the merge, else the number of commits the default branch lacks.
+- Filter the branches: all, already merged, not merged. **Select all shown** then ticks the merged ones at once.
+- Before deleting, say how many of the ticked branches are not merged.
+
 ## 3.1.0 - 2026-12-23
 
 ### Features
