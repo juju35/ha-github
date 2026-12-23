@@ -55,4 +55,5 @@ export default [
   "Pagina precedente", "Pagina successiva", "{from}–{to} di {total}",
   "{n} per pagina", "Mostra tutto", "Elementi per pagina",
   "Aggiorna", "Aggiornamento…", "Aggiornare #{number} con {base}?", "Rebase: i suoi commit vengono riscritti sul branch di base e i controlli rieseguiti.", "In ritardo su {base}: aggiorna prima il suo branch.", "In ritardo", "Non aggiornata. {error}",
+  "Unisci tutto ({n})", "Aggiorna tutto ({n})", "Unire le pull request di Dependabot ({n})?", "Aggiornare le pull request di Dependabot ({n})?", "Ognuna viene ricontrollata su GitHub subito prima.", "In ritardo: {n}, aggiornate prima (una per repository), da unire quando i controlli saranno superati.", "Unisci tutto", "Aggiorna tutto", "Interrompi", "Chiudi", "Pronte: {n}", "In ritardo: {n}", "In corso: {n}", "Bloccate: {n}", "Repository: {n}", "Unite: {n}", "Aggiornate: {n} — da unire quando i controlli saranno superati", "In attesa di un'altra del loro repository: {n}",
 ];

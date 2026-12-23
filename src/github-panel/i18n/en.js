@@ -55,4 +55,5 @@ export default [
   "Previous page", "Next page", "{from}–{to} of {total}",
   "{n} per page", "Show all", "Items per page",
   "Update", "Updating…", "Update #{number} with {base}?", "Rebase: its commits are rewritten on top of the base branch, and its checks run again.", "Behind {base}: update its branch first.", "Behind", "Not updated. {error}",
+  "Merge all ({n})", "Update all ({n})", "Merge the Dependabot pull requests ({n})?", "Update the Dependabot pull requests ({n})?", "Each one is read again on GitHub right before.", "Behind their base branch: {n}, updated first (one per repository), to merge once their checks pass.", "Merge all", "Update all", "Stop", "Close", "Ready: {n}", "Behind: {n}", "Running: {n}", "Blocked: {n}", "Repositories: {n}", "Merged: {n}", "Updated: {n} — to merge once their checks pass", "Waiting for another one of their repository: {n}",
 ];

@@ -55,4 +55,5 @@ export default [
   "Vorige pagina", "Volgende pagina", "{from}–{to} van {total}",
   "{n} per pagina", "Alles tonen", "Items per pagina",
   "Bijwerken", "Bezig met bijwerken…", "#{number} bijwerken met {base}?", "Rebase: de commits worden herschreven op de basisbranch en de controles lopen opnieuw.", "Loopt achter op {base}: werk eerst de branch bij.", "Loopt achter", "Niet bijgewerkt. {error}",
+  "Alles mergen ({n})", "Alles bijwerken ({n})", "De pull requests van Dependabot mergen ({n})?", "De pull requests van Dependabot bijwerken ({n})?", "Elk wordt vlak ervoor opnieuw op GitHub gecontroleerd.", "Loopt achter: {n}, eerst bijgewerkt (één per repository), te mergen zodra de controles slagen.", "Alles mergen", "Alles bijwerken", "Stoppen", "Sluiten", "Klaar: {n}", "Loopt achter: {n}", "Bezig: {n}", "Geblokkeerd: {n}", "Repositories: {n}", "Gemerged: {n}", "Bijgewerkt: {n} — te mergen zodra de controles slagen", "Wacht op een andere van hun repository: {n}",
 ];

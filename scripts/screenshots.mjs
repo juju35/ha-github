@@ -163,6 +163,11 @@ const panelMock = {
   "github_card/owned_todo": {
     pulls: [
       PARCEL_PR,
+      // Dependabot's: one ready, one running its checks
+      ...[["ha-weather-card", 53, "SUCCESS"], ["ha-calendar-card", 15, "PENDING"]].map(([name, number, checks]) => ({
+        repo: `juju35/${name}`, number, title: "chore(deps): bump the actions group with 3 updates", url: `https://github.com/juju35/${name}/pull/${number}`, author: "dependabot", dependabot: true,
+        updated: new Date(NOW - number * 3600e3).toISOString(), comments: 0, labels: [{ name: "dependencies", color: "0366d6" }], draft: false, review: null, checks, mergeable: "MERGEABLE",
+        sha: "c0ffee42d1b9", base: "main", method: "squash", can_merge: true })),
       { repo: "juju35/ha-iptv", number: 61, title: "Spanish translation", url: "https://github.com/juju35/ha-iptv/pull/61", author: "sample-user",
         updated: new Date(NOW - 30 * 3600e3).toISOString(), comments: 0, labels: [{ name: "i18n", color: "0e8a16" }], draft: false, review: "REVIEW_REQUIRED" },
     ],
@@ -173,7 +178,7 @@ const panelMock = {
       { repo: "juju35/ha-iptv", number: 58, title: "EPG for Stalker portals", url: "https://github.com/juju35/ha-iptv/issues/58", author: "octo-dev",
         updated: new Date(NOW - 4 * 86400e3).toISOString(), comments: 3, labels: [] },
     ],
-    totals: { juju35: { issues: 3, pulls: 2 } },
+    totals: { juju35: { issues: 3, pulls: 4 } },
     fetched_at: Date.UTC(2026, 10, 27, 9, 0) / 1000,
     error: null,
   },

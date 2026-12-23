@@ -1312,3 +1312,69 @@ test("Merge: Update instead on a pull request behind its base branch, then its c
   assert.equal(p._mine.pulls.length, 1);
   assert.equal(p._mergeBlocked(p._mine.pulls[0]), "m_checks_pending");
 });
+
+const botPanel = (pulls, answers, calls = []) => {
+  const p = panel(calls);
+  p._gh = { installed: true, authenticated: true };
+  p._ownedTodo = { issues: [], totals: { juju35: { issues: 0, pulls: pulls.length } }, pulls: pulls.map(([name, number, extra]) => ({ repo: `juju35/${name}`, number, title: "bump", url: "", labels: [], author: "dependabot", dependabot: true, sha: "a".repeat(40), base: "main", can_merge: true, mergeable: "MERGEABLE", checks: "SUCCESS", behind: false, ...extra })) };
+  p._hass.callWS = async (msg) => (calls.push(msg), answers(msg));
+  return p;
+};
+const sent = (calls) => calls.map((c) => `${c.type.split("/")[1]} ${c.repo.split("/")[1]}#${c.number}`);
+
+test("Dependabot: the line counts them, and is there only for pull requests to merge with gh", () => {
+  const p = botPanel([["a", 1], ["a", 2, { behind: true }], ["b", 3, { checks: "PENDING" }], ["b", 4, { behind: true }], ["c", 5, { checks: "FAILURE" }], ["d", 6, { dependabot: false }], ["e", 7, { can_merge: false }]]);
+  const html = p._botHtml();
+  assert.match(html, /Dependabot · 5/);
+  // b's one behind waits for the one running: 1 to merge and 1 to update
+  for (const text of ["Prêtes : 1", "En retard : 2", "Tests en cours : 1", "Bloquées : 1", "Tout merger \\(2\\)"]) assert.match(html, new RegExp(text));
+  p._ownedTodo.pulls = p._ownedTodo.pulls.filter((i) => i.behind);
+  assert.match(p._botHtml(), /Tout mettre à jour \(2\)/);
+  p._gh = { authenticated: false };
+  assert.equal(p._botHtml(), "");
+  p._gh = { authenticated: true };
+  p._ownedTodo.pulls = [];
+  assert.equal(p._botHtml(), "");
+});
+
+test("Dependabot: merged one after the other, one updated per repository, a refusal does not stop the next", async () => {
+  const calls = [];
+  let running = 0;
+  const merged = new Set();
+  const p = botPanel([["a", 1], ["a", 2], ["a", 3], ["b", 4], ["c", 5], ["d", 6, { behind: true }]], async (msg) => {
+    assert.equal(++running, 1, "one at a time");
+    assert.ok(p._merge.busy);
+    await null;
+    running -= 1;
+    if (msg.type.endsWith("update_branch")) return { ok: true, pull: { behind: false, checks: "PENDING", sha: "b".repeat(40) } };
+    if (msg.repo === "juju35/b") return { ok: false, error: "checks_failing", pull: { checks: "FAILURE" } };
+    if (msg.repo === "juju35/c") throw new Error("connection lost");
+    // Merging one puts the others of its repository behind
+    if (merged.has(msg.repo)) return { ok: false, error: "behind", pull: { behind: true } };
+    merged.add(msg.repo);
+    return { ok: true };
+  }, calls);
+  await p._botRun();
+  assert.deepEqual([...sent(calls)], ["merge_pull a#1", "merge_pull a#2", "update_branch a#2", "merge_pull a#3", "merge_pull b#4", "merge_pull c#5", "update_branch d#6"]);
+  const b = p._bot;
+  assert.deepEqual([b.step, b.merged, b.updated, b.left, b.done], ["done", 1, 2, 1, 6]);
+  assert.deepEqual([...b.failed.map((f) => `${f.number} ${f.error}`)], ["4 checks_failing", "5 connection lost"]);
+  assert.equal(p._merge, null);
+  assert.equal(p._ownedTodo.totals.juju35.pulls, 5);
+  // Next time: a#3 waits for a#2, whose checks run; c is tried again
+  assert.deepEqual([...p._botPlan().merge.map((i) => i.number)], [5]);
+  assert.equal(p._botPlan().update.length, 0);
+  assert.match(p._botHtml(), /juju35\/c #5 — connection lost/);
+});
+
+test("Dependabot: Stop ends it after the current one", async () => {
+  const calls = [];
+  const p = botPanel([["a", 1], ["b", 2], ["c", 3]], async () => {
+    p._botClick({ target: { closest: () => ({ dataset: { bot: "stop" } }) } });
+    return { ok: true };
+  }, calls);
+  await p._botRun();
+  assert.deepEqual([...sent(calls)], ["merge_pull a#1"]);
+  assert.equal(p._bot.merged, 1);
+  assert.equal(p._ownedTodo.pulls.length, 2);
+});

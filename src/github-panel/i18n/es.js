@@ -55,4 +55,5 @@ export default [
   "Página anterior", "Página siguiente", "{from}–{to} de {total}",
   "{n} por página", "Mostrar todo", "Elementos por página",
   "Actualizar", "Actualizando…", "¿Actualizar #{number} con {base}?", "Rebase: sus commits se reescriben sobre la rama base y las comprobaciones se repiten.", "Por detrás de {base}: actualice primero su rama.", "Desactualizada", "No actualizada. {error}",
+  "Fusionar todo ({n})", "Actualizar todo ({n})", "¿Fusionar las pull requests de Dependabot ({n})?", "¿Actualizar las pull requests de Dependabot ({n})?", "Cada una se vuelve a comprobar en GitHub justo antes.", "Desactualizadas: {n}, se actualizan primero (una por repositorio) y se fusionan cuando superen las comprobaciones.", "Fusionar todo", "Actualizar todo", "Detener", "Cerrar", "Listas: {n}", "Desactualizadas: {n}", "En curso: {n}", "Bloqueadas: {n}", "Repositorios: {n}", "Fusionadas: {n}", "Actualizadas: {n} — para fusionar cuando superen las comprobaciones", "A la espera de otra de su repositorio: {n}",
 ];

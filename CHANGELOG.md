@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.0 - 2026-12-23
+
+### Features
+- Merge the open Dependabot pull requests of all your repositories together: a **Dependabot** line in My repositories (To handle) and in My pull requests counts the ready, behind, running and blocked ones, with **Merge all**. After a confirmation they are merged one after the other, each read again on GitHub right before and refused for the same reasons as with Merge, with the progress, **Stop**, and what was merged, updated or refused at the end.
+- Update one Dependabot pull request per repository when they are behind their base branch: merging it puts the others behind again.
+
 ## 3.0.0 - 2026-12-23
 
 ### Features

@@ -55,4 +55,5 @@ export default [
   "Página anterior", "Página seguinte", "{from}–{to} de {total}",
   "{n} por página", "Mostrar tudo", "Itens por página",
   "Atualizar", "A atualizar…", "Atualizar #{number} com {base}?", "Rebase: os seus commits são reescritos sobre o ramo base e as verificações repetidas.", "Atrasado em relação a {base}: atualize primeiro o ramo.", "Atrasado", "Não atualizado. {error}",
+  "Fundir tudo ({n})", "Atualizar tudo ({n})", "Fundir os pull requests do Dependabot ({n})?", "Atualizar os pull requests do Dependabot ({n})?", "Cada um é verificado de novo no GitHub imediatamente antes.", "Atrasados: {n}, atualizados primeiro (um por repositório), a fundir quando as verificações passarem.", "Fundir tudo", "Atualizar tudo", "Parar", "Fechar", "Prontos: {n}", "Atrasados: {n}", "Em curso: {n}", "Bloqueados: {n}", "Repositórios: {n}", "Fundidos: {n}", "Atualizados: {n} — a fundir quando as verificações passarem", "À espera de outro do seu repositório: {n}",
 ];

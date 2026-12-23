@@ -166,6 +166,12 @@ The button is disabled while the checks run or when they fail, on a conflict and
 
 When the rules of the base branch want pull requests up to date and this one is behind, the button is **Update** instead: after a confirmation, its branch is rebased on the base branch (GitHub's *Update branch*, by a rebase, which rewrites its commits), its checks run again, and **Merge** comes back once they pass.
 
+### Merging the Dependabot pull requests together
+
+When your repositories have open Dependabot pull requests, a **Dependabot** line shows in **To handle** (My repositories) and above the list of **My pull requests**, with how many are ready, behind their base branch, running their checks or blocked. **Merge all** asks for a confirmation, then merges the ready ones one after the other, each under the conditions of [Merging a pull request](#merging-a-pull-request); a refused one does not stop the others, and **Stop** ends it after the current one.
+
+Where the base branch wants pull requests up to date, merging one puts the others of its repository behind: a single one per repository is then updated (merging it would put the others behind again), to merge with **Merge all** once its checks pass. The page has to stay open until the end.
+
 ### Branches
 
 The **Branches** tab lists the branches of the repositories you own (the account of the GitHub integration's token, archived repositories left out), apart from each repository's default branch, whose last commit is older than **Minimum age of the branches (days)** in **Settings** (default 1; 0 lists them all). In a fork, only your own branches are listed — you have an open pull request from it, or its last commit is yours and the upstream project has no branch of that name — not the upstream project's it carries. When GitHub reads some repositories or branches only in part, a note says the list may be incomplete. Each row shows the branch, its repository, the date and age of its last commit, its open pull request if any (a link), and a link to the branch on GitHub. They come from one paginated GitHub GraphQL query with the **access token of the GitHub integration** (50 repositories per page, 100 branches each, the rest of a repository with more read by follow-up queries), cached for a few minutes: the list loads the first time the tab opens, and **Refresh** asks GitHub again.

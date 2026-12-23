@@ -55,4 +55,5 @@ export default [
   "Předchozí stránka", "Další stránka", "{from}–{to} z {total}",
   "{n} na stránku", "Zobrazit vše", "Položek na stránku",
   "Aktualizovat", "Aktualizace…", "Aktualizovat #{number} podle {base}?", "Rebase: jeho commity se přepíšou na konec základní větve a kontroly se spustí znovu.", "Zaostává za {base}: nejprve aktualizujte větev.", "Zaostává", "Neaktualizováno. {error}",
+  "Sloučit vše ({n})", "Aktualizovat vše ({n})", "Sloučit pull requesty Dependabota ({n})?", "Aktualizovat pull requesty Dependabota ({n})?", "Každý se těsně předtím znovu ověří na GitHubu.", "Zaostávají: {n}, nejprve se aktualizují (jeden na repozitář), sloučit po úspěšných kontrolách.", "Sloučit vše", "Aktualizovat vše", "Zastavit", "Zavřít", "Připravené: {n}", "Zaostávají: {n}", "Probíhají: {n}", "Blokované: {n}", "Repozitáře: {n}", "Sloučené: {n}", "Aktualizované: {n} — sloučit po úspěšných kontrolách", "Čekají na jiný ze svého repozitáře: {n}",
 ];

@@ -17,6 +17,7 @@ import "./panel-owned.js";
 import "./panel-items.js";
 import "./panel-mine.js";
 import "./panel-merge.js";
+import "./panel-dependabot.js";
 import "./panel-myissues.js";
 import "./panel-branches.js";
 import "./panel-create.js";

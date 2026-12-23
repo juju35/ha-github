@@ -55,4 +55,5 @@ export default [
   "Prethodna strana", "Sledeća strana", "{from}–{to} od {total}",
   "{n} po strani", "Prikaži sve", "Stavki po strani",
   "Ažuriraj", "Ažuriranje…", "Ažurirati #{number} sa {base}?", "Rebase: njegovi commit-i se prepisuju na vrh osnovne grane, a provere se ponovo pokreću.", "Zaostaje za {base}: prvo ažurirajte granu.", "Zaostaje", "Nije ažurirano. {error}",
+  "Spoji sve ({n})", "Ažuriraj sve ({n})", "Spojiti Dependabot pull zahteve ({n})?", "Ažurirati Dependabot pull zahteve ({n})?", "Svaki se neposredno pre toga ponovo proverava na GitHub-u.", "Zaostaju: {n}, prvo se ažuriraju (po jedan po repozitorijumu), za spajanje kada provere prođu.", "Spoji sve", "Ažuriraj sve", "Zaustavi", "Zatvori", "Spremni: {n}", "Zaostaju: {n}", "U toku: {n}", "Blokirani: {n}", "Repozitorijumi: {n}", "Spojeni: {n}", "Ažurirani: {n} — za spajanje kada provere prođu", "Čekaju drugi iz svog repozitorijuma: {n}",
 ];

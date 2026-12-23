@@ -35,7 +35,7 @@ PER_REPO = 50
 _NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
 _FIELDS = (
-    "number title url createdAt updatedAt author { login } comments { totalCount } "
+    "number title url createdAt updatedAt author { __typename login } comments { totalCount } "
     "labels(first: 6) { nodes { name color } }"
 )
 _ORDER = f"states: OPEN, first: {PER_REPO}, orderBy: {{field: UPDATED_AT, direction: DESC}}"
@@ -123,6 +123,8 @@ def _item(repo: str, node: dict[str, Any], pull: bool) -> dict[str, Any]:
     if pull:
         item["draft"] = bool(node.get("isDraft"))
         item["review"] = node.get("reviewDecision")
+        author = node.get("author") or {}
+        item["dependabot"] = author.get("__typename") == "Bot" and author.get("login") == "dependabot"
     return item
 
 

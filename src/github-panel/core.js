@@ -27,7 +27,7 @@
  *   notifications, and the title bar hidden (the tabs and the menu button stay).
  */
 
-export const GITHUB_PANEL_VERSION = "3.0.0";
+export const GITHUB_PANEL_VERSION = "3.1.0";
 // No Activity tab since 2.3.0: the Repositories tab shows the same; /github-config/activity opens Repositories.
 // Your own first (repositories, issues, pull requests), then the followed repositories of other accounts and theirs
 export const GITHUB_PANEL_TABS = ["owned", "myissues", "mine", "repos", "issues", "pulls", "branches", "create", "settings"];
@@ -143,4 +143,6 @@ export const GITHUB_PANEL_KEYS = [
   "pg_size", "pg_all", "pg_size_label",
   // Updating the branch of a pull request behind its base branch, before it is merged
   "m_update", "m_updating", "m_update_confirm", "m_method_update", "m_behind", "m_behind_pill", "m_update_failed",
+  // The Dependabot pull requests merged together
+  "bot_all", "bot_all_update", "bot_confirm", "bot_confirm_update", "bot_check", "bot_behind_hint", "bot_go", "bot_go_update", "bot_stop", "bot_close", "bot_ready", "bot_behind", "bot_running", "bot_blocked", "bot_repos", "bot_merged", "bot_updated", "bot_left",
 ];

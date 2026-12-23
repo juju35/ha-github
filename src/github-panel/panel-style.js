@@ -280,6 +280,17 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     .crow .rd:hover { color:var(--gh-ink); }
     .crow .rd:focus-visible { outline:2px solid var(--gh-accent); outline-offset:1px; }
     .crow .rd .i { width:18px; height:18px; }
+    /* Dependabot's pull requests together */
+    .botrow { margin-bottom:8px; }
+    .card.list > .botrow:only-child { margin-bottom:0; }
+    .botrow .crow > .row { flex:1; background:none; border:0; }
+    .botrow .cnt { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
+    .botrow .mask .note { display:flex; align-items:center; gap:8px; }
+    .botrow .mask:not(.bot) .note { display:block; }
+    .botrow .mask .note .i { width:16px; height:16px; flex:none; }
+    .bprog { height:6px; border-radius:3px; margin-top:8px; overflow:hidden; background:color-mix(in srgb, var(--primary-text-color) 12%, transparent); }
+    .bprog i { display:block; height:100%; border-radius:3px; background:#8250df; transition:width .3s; }
+    @container (max-width:600px) { .botrow .act.mg.botgo { padding:6px 12px; } .botrow .act.mg.botgo span { display:inline; } .botrow .crow { flex-wrap:wrap; justify-content:flex-end; padding-bottom:10px; } .botrow .crow > .row { flex:1 1 100%; } .botrow .cnt { flex:1 1 100%; justify-content:flex-start; padding-left:50px; } }
     /* The pager under a long list */
     .pager { display:flex; align-items:center; justify-content:center; gap:12px; padding:12px 0 2px; font-size:13px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
     .pager { flex-wrap:wrap; }
