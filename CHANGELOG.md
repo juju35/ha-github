@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.5.0 - 2026-12-23
+
+### Features
+- Always show the Running CI tab: it says when nothing runs.
+- Show the number of your open pull requests on the My pull requests tab, and of the branches to clean up on the Branches tab.
+
 ## 3.4.0 - 2026-12-23
 
 ### Features

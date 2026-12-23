@@ -2,6 +2,10 @@ import { githubPanelEsc, githubPanelIcon, githubPanelKeepView } from "./helpers.
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
+// Seconds a list of branches will do: on the tab (what the integration keeps it for), and for its badge alone
+const GITHUB_PANEL_BRANCHES_TAB_S = 300;
+const GITHUB_PANEL_BRANCHES_BADGE_S = 3600;
+
 // Branches tab: the old branches of your repositories, and deleting them with gh.
 // Its methods join GitHubPanel (githubPanelMixin): the panel stays one element, split per tab for reading.
 class GitHubPanelBranches {
@@ -9,13 +13,13 @@ class GitHubPanelBranches {
 
   // The branches of my own repositories, apart from the default ones; loaded the first time the tab opens (cached by
   // the integration a few minutes), Refresh asks GitHub again.
-  async _loadBranches(refresh = false) {
+  async _loadBranches(refresh = false, maxAge = 0) {
     if (!this._hass) return;
     this._branchesBusy = true;
     this._renderBranches();
     const former = this._branches;
     try {
-      this._branches = await this._hass.callWS({ type: "github_card/branches", refresh });
+      this._branches = await this._hass.callWS({ type: "github_card/branches", refresh, ...(maxAge ? { max_age: maxAge } : {}) });
     } catch (err) {
       this._branches = { branches: [], error: this._errorText(err) };
     }
@@ -25,6 +29,9 @@ class GitHubPanelBranches {
     const keys = new Set((this._branches.branches || []).map((b) => this._branchKey(b)));
     for (const key of [...this._branchSel]) if (!keys.has(key)) this._branchSel.delete(key);
     this._renderBranches();
+    this._updateTabBadges();
+    // The tab was opened while its badge was read: a list that old will not do there
+    if (maxAge && this._tab === "branches" && !this._branches.error && this._branchesStale()) await this._loadBranches();
   }
 
   _branchKey(b) {
@@ -63,16 +70,27 @@ class GitHubPanelBranches {
     return `<a class="rev ${tone}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t(`${key}_hint`, { number }))}">${esc(this._t(key, { number }))}</a>`;
   }
 
-  /** The branches older than the age of Settings and matching the search, oldest first. */
-  _branchFound() {
+  /** The branches older than the age of Settings, oldest first: those of the tab and its badge. */
+  _branchOld() {
     const days = this._branchAge();
     const cutoff = Date.now() - days * 86400000;
+    return (this._branches?.branches || []).filter((b) => !(days > 0) || Date.parse(b.date || "") < cutoff);
+  }
+
+  /** Those matching the search. */
+  _branchFound() {
     const q = this._branchQuery.trim().toLowerCase();
-    return (this._branches?.branches || []).filter((b) => {
-      const t = Date.parse(b.date || "");
-      if (days > 0 && !(t < cutoff)) return false;
-      return !q || `${b.repo}/${b.branch}`.toLowerCase().includes(q);
-    });
+    return this._branchOld().filter((b) => !q || `${b.repo}/${b.branch}`.toLowerCase().includes(q));
+  }
+
+  /** For the badge, when the panel opens: this is the heaviest list to read, one of the last hour will do. */
+  _loadBranchesBadge() {
+    if (!this._branches && !this._branchesBusy) return this._loadBranches(false, GITHUB_PANEL_BRANCHES_BADGE_S);
+  }
+
+  /** Whether the tab has to read them: never read, or a while ago (for its badge). */
+  _branchesStale() {
+    return !(Date.now() / 1000 - (this._branches?.fetched_at || 0) < GITHUB_PANEL_BRANCHES_TAB_S);
   }
 
   _branchHtml(b) {
@@ -235,6 +253,7 @@ class GitHubPanelBranches {
     for (const key of gone) this._branchSel.delete(key);
     this._branchBusy = false;
     this._renderBranches();
+    this._updateTabBadges();
   }
 }
 

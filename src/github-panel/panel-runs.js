@@ -6,11 +6,6 @@ import { GITHUB_PANEL_WATCH_MS, GITHUB_PANEL_WATCH_SLOW_MS } from "./panel-merge
 // Running CI tab: the workflow runs under way or queued of my repositories, the releases first.
 // Its methods join GitHubPanel (githubPanelMixin): the panel stays one element, split per tab for reading.
 class GitHubPanelRuns {
-  /** The tab shows while something runs, and stays while it is open. */
-  _runsShown() {
-    return Boolean(this._runs?.runs?.length) || this._tab === "runs";
-  }
-
   /** The runs under way: followed closely while their tab is open; elsewhere, only whether there are some. */
   async _loadRuns(refresh = false) {
     if (!this._hass) return;
@@ -37,7 +32,6 @@ class GitHubPanelRuns {
     }
     const host = this.shadowRoot?.getElementById?.("runs");
     if (host) githubPanelKeepView(host, () => this._renderRuns());
-    this._syncTabs();
     this._updateTabBadges();
   }
 
@@ -158,7 +152,7 @@ class GitHubPanelRuns {
       .filter(Boolean)
       .map((x) => `<div class="note ${x.tone}" role="status">${esc(x.text)}</div>`)
       .join("");
-    const pill = !this._runs || (this._runs.error && !all.length) ? null : { tone: all.length ? "warn" : "good", text: all.length ? this._t("r_summary", { n: running, m: all.length - running }) : this._t("r_none") };
+    const pill = !this._runs || (this._runs.error && !all.length) ? null : { tone: all.length ? "warn" : "good", text: all.length ? this._t("r_summary", { n: running, m: all.length - running }) : "0" };
     const { rows, pager } = this._page("runs", this._runRows());
     const list = rows.length ? `<div class="rows">${rows.map((r) => this._runHtml(r)).join("")}</div>${pager}` : !this._runs ? `<div class="note">${esc(this._t("loading"))}</div>` : pill ? this._emptyHtml(this._t("r_none")) : "";
     host.innerHTML = `<div class="card list view">${this._viewHead(this._banner("play", this._t("runs"), pill, this._t("r_sub")), "", "refresh", this._runsBusy)}${notes}
