@@ -337,6 +337,7 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     .aipicks { display:flex; flex-wrap:wrap; gap:8px; }
     .wsec .rhead .act { text-transform:none; letter-spacing:0; }
     .wsec .rhead .ailogo { width:18px; height:18px; }
+    .aibar { display:flex; justify-content:flex-end; margin:6px 0 10px; }
     /* Branches: merged or not */
     .rev.mrgd { color:color-mix(in srgb, #8250df 60%, var(--primary-text-color)); background:color-mix(in srgb, #8250df 15%, transparent); }
     .bst { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }

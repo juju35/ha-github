@@ -19,6 +19,21 @@ const GITHUB_PANEL_AI_ITEMS = 60;
 const GITHUB_PANEL_AI_RULES = `Ask for my agreement before any change to the interface or the architecture, or one that would break the consistency of the repository or with my other projects (look, names, options, structure): show me what changes and why, with a render or a mock-up for the interface, and wait for my answer before you open a pull request with it. Carry on with the others meanwhile.
 Audit the security of every change, those of the pull requests reviewed and your own before you open one: injections (HTML, commands, templates, queries), access rights and permissions, secrets and personal data exposed, unsafe requests and links, new or changed dependencies, workflows and their tokens. Read the code of a contributor before you run it. Give me each finding with its severity, the file and the line, and the fix. A vulnerability already in the published code is for me only: never describe it in a public issue, comment, commit or pull request before my agreement.
 In each comment you post on an issue or a pull request, write in the language of its author, thank them, and invite them, in one friendly sentence, to star the projects they use or like on GitHub. Once per issue or pull request, never again where it was already said.`;
+// The security audit of a repository, and what is added for all of them
+const GITHUB_PANEL_AI_AUDIT = `1. Read how it works first: what it exposes, who can call it, what comes from outside (users, network, files, other services).
+2. Look for: injections (HTML, commands, templates, queries), missing access checks, secrets and personal data in the code, the logs or the history, unsafe requests, links and file paths, vulnerable or unmaintained dependencies, workflows with too many rights or that run the code of a pull request.
+3. Check each finding in the code before you report it: how it is reached, by whom, with what effect. Leave out what cannot be reached, or say so.
+4. Give me a table, the most serious first: severity, file and line, scenario, proposed fix. Say also what you did not check.
+5. Change nothing yet. Wait for my agreement on what to fix, then open one pull request per subject, with tests.
+
+The findings are for me only: never describe a vulnerability in an issue, a comment, a branch name, a commit or a pull request before my agreement. Neutral titles until the fix is released.
+Do not test anything against a real service or an account.`;
+const GITHUB_PANEL_AI_AUDIT_ALL = `Work in batches of about ten repositories, those that expose the most first (network, accounts, commands). After each batch, give me its findings and what is left, so that the audit can be resumed; keep no trace of the findings in a public repository. When several repositories share the same flaw, group it and list them. Do not stop at the first batch, and never say that a repository was audited if you did not read its code.
+For each repository:
+
+`;
+// The repositories named in the audit of all of them
+const GITHUB_PANEL_AI_AUDITS = 200;
 // The repositories a Claude Code session starts with; the prompt names the others
 const GITHUB_PANEL_AI_REPOS = 10;
 
@@ -107,6 +122,21 @@ ${GITHUB_PANEL_AI_RULES}`,
         body: `Branches:\n${shown.join("\n")}`,
       };
     }
+    if (key === "audits" || key.startsWith("audit\n")) {
+      const all = key === "audits";
+      const items = all ? this._aiAuditable() : this._ownedShown().filter((r) => r.name === key.slice(6));
+      const tag = (r) => (r.latest?.latest_release?.tag ? `, latest release ${r.latest.latest_release.tag}` : "");
+      const shown = items.slice(0, GITHUB_PANEL_AI_AUDITS).map((r) => (all ? `- ${r.name}` : `- https://github.com/${r.name} (${r.branch || "default branch"}${tag(r)})`));
+      if (items.length > shown.length) shown.push(`- and ${items.length - shown.length} more: every other repository of mine, neither archived nor a fork`);
+      return items.length && {
+        intro: all ? this._t("ai_audit_all_intro", { n: items.length }) : this._t("ai_audit_intro"),
+        repos: items.map((r) => r.name),
+        task: `Audit the security of ${all ? "these repositories, one after the other" : "this repository"}, all of the code on the default branch.
+
+${all ? GITHUB_PANEL_AI_AUDIT_ALL : ""}${GITHUB_PANEL_AI_AUDIT}`,
+        body: `${all ? "Repositories" : "Repository"}:\n${shown.join("\n")}`,
+      };
+    }
     const one = key.startsWith("release\n") ? key.slice(8) : "";
     const waiting = one ? this._ownedShown().filter((r) => r.name === one) : this._aiReleases().filter((r) => this._aiPicked(r));
     const list = waiting.map((r) => `- ${r.name}: ${r.unreleased.tag} → ${this._nextVersion(r) || "version to choose"} (${this._waitingKinds(this._waitingCommits(r))})`);
@@ -176,6 +206,17 @@ ${request.body}`;
       <details class="aiprompt"${this._aiPromptOpen ? " open" : ""}><summary>${esc(this._t("ai_see"))}</summary><pre>${esc(prompt)}</pre></details>
       <div class="b"><button class="act quiet" data-ai="close">${esc(this._t("cancel"))}</button>
         <button class="act quiet" data-ai="copy">${githubPanelIcon("copy")}${esc(this._t("ai_copy"))}</button>${go}</div></div>`;
+  }
+
+  /** What the audit of all my repositories covers: neither archived nor a fork. */
+  _aiAuditable() {
+    return this._ownedShown().filter((r) => !r.archived && !r.fork);
+  }
+
+  /** In the details of a repository: the audit of its security. */
+  _aiAuditHtml(r) {
+    const button = r.archived ? "" : this._aiButton(`audit\n${r.name}`, this._t("ai_audit"));
+    return button && `<div class="aibar">${button}</div>${this._aiSheetHtml(`audit\n${r.name}`)}`;
   }
 
   _renderAi() {

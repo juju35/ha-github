@@ -1490,3 +1490,33 @@ test("Ask AI: issues and pull requests ask for an agreement on design changes an
   }
   assert.doesNotMatch(p._aiPrompt(p._aiRequest("branches")), /star the projects/);
 });
+
+test("Ask AI: the security audit of a repository, not of an archived one", () => {
+  const p = panel();
+  const r = { name: "juju35/a", branch: "main", stats: {}, latest: { latest_release: { tag: "v1.2.0" } } };
+  p._owned = { repositories: [r] };
+  p._settings = { ai_assistant: "none" };
+  assert.equal(p._aiAuditHtml(r), "");
+  p._settings = { ai_assistant: "claude_code" };
+  assert.equal(p._aiAuditHtml({ ...r, archived: true }), "");
+  p._ai = "audit\njuju35/a";
+  const html = p._aiAuditHtml(r);
+  assert.match(html, /Audit de sécurité/);
+  assert.match(html, /repositories=juju35%2Fa"/);
+  assert.match(p._aiPrompt(p._aiRequest(p._ai)), /never describe a vulnerability[\s\S]*juju35\/a \(main, latest release v1\.2\.0\)$/);
+});
+
+test("Ask AI: the audit of all my repositories, without the archived ones and the forks", () => {
+  const p = panel();
+  const r = (name, extra) => ({ name: `juju35/${name}`, branch: "main", stats: {}, latest: {}, ...extra });
+  p._settings = { ai_assistant: "claude_code" };
+  p._owned = { repositories: [r("a"), r("old", { archived: true }), r("fork", { fork: true }), ...Array.from({ length: 150 }, (_, i) => r(`ha-some-long-name-card-${i}`))] };
+  p._ai = "audits";
+  const request = p._aiRequest("audits");
+  assert.equal(request.repos.length, 151);
+  assert.doesNotMatch(request.body, /juju35\/(old|fork)/);
+  assert.match(request.task, /batches of about ten/);
+  assert.ok(p._aiPrompt(request).length < 9000);
+  const url = new URL(/data-ai="go" href="([^"]+)"/.exec(p._aiSheetHtml("audits"))[1].replaceAll("&amp;", "&"));
+  assert.equal(url.searchParams.get("repositories").split(",").length, 10);
+});

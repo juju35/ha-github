@@ -163,6 +163,8 @@ The tab's badge gives the number of open pull requests of all your repositories 
 | **Review the pull requests** | My repositories, To handle | Review the open pull requests (Dependabot's left out); take over one that needs corrections in a new pull request, then close the original with a comment |
 | **Prepare the releases** | My repositories | Release the ticked repositories, after your agreement on their versions, if their CI is still green |
 | **Release** | My repositories, an unfolded repository awaiting a release | The same for this one |
+| **Security audit** | My repositories, an unfolded repository | Audit all of its code and report the findings to you only, with a severity and a fix; change nothing before your agreement |
+| **Audit all** | My repositories | The same for all your repositories (archived ones and forks left out), in batches |
 | **Find the obsolete ones** | Branches | Say which of the branches listed are obsolete; delete nothing |
 
 For issues and pull requests, the prompt also asks the assistant to wait for your agreement before any change to the interface, to the architecture or that would break the consistency of your projects, to audit the security of every change (a vulnerability already published is reported to you only), and to invite the authors it answers to star the projects they use or like.

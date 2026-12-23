@@ -153,4 +153,6 @@ export const GITHUB_PANEL_KEYS = [
   "ai_with", "ai_open", "ai_see", "ai_copy", "ai_copied", "ai_none", "ai_issues", "ai_issues_intro", "ai_pulls", "ai_pulls_intro", "ai_branches", "ai_branches_intro", "ai_release", "ai_release_intro", "ai_releases", "ai_releases_intro", "ai_ci_ok", "ai_ci_none", "ai_ci_wait", "s_group_ai", "s_ai_hint",
   // The pull requests linked to an issue, and the issues linked to a pull request
   "lp_label", "lp_open", "lp_merged", "lp_closed", "lp_issues",
+  // Ask AI: the security audit of a repository, or of all of them
+  "ai_audit", "ai_audit_intro", "ai_audit_all", "ai_audit_all_intro",
 ];
