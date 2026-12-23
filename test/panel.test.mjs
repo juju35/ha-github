@@ -1378,3 +1378,146 @@ test("Dependabot: Stop ends it after the current one", async () => {
   assert.equal(p._bot.merged, 1);
   assert.equal(p._ownedTodo.pulls.length, 2);
 });
+
+test("Branches: the merged ones told apart, filtered, and a warning before deleting the others", () => {
+  const p = panel();
+  const at = (branch, extra) => ({ repo: "juju35/ha-a", branch, date: "2026-01-01T00:00:00Z", default: "main", pr: null, merged_pr: null, ahead: null, ...extra });
+  const pr = { number: 12, url: "https://github.com/juju35/ha-a/pull/12" };
+  p._branches = { branches: [at("merged", { state: "merged", merged_pr: pr, ahead: 4 }), at("onmain", { state: "contained", ahead: 0 }), at("since", { state: "since", merged_pr: pr, ahead: 5 }), at("new", { state: "unmerged", ahead: 3 }), at("unknown", { state: null })] };
+  p._settings = { branch_age_days: 0 };
+  const [merged, onmain, since, fresh, unknown] = p._branches.branches.map((b) => p._branchStateHtml(b));
+  assert.match(merged, /pull\/12"[^>]*>Mergée #12</);
+  assert.match(onmain, />Sur main</);
+  assert.match(since, />Commits depuis #12</);
+  assert.match(fresh, />\+3</);
+  assert.equal(unknown, "");
+  const names = () => [...p._branchRows().map((b) => b.branch)];
+  p._branchFilter = "done";
+  assert.deepEqual(names(), ["merged", "onmain"]);
+  // One GitHub did not compare is said to be neither
+  p._branchFilter = "open";
+  assert.deepEqual(names(), ["since", "new"]);
+  assert.doesNotMatch(p._branchStateHtml({ ...p._branches.branches[0], merged_pr: { number: 1, url: "javascript:alert(1)" } }), /javascript/);
+});
+
+test("My repositories: those awaiting a release come first, without the commits that need none", () => {
+  const p = panel();
+  const repo = (name, titles, extra) => ({ name: `juju35/${name}`, branch: "main", stats: {}, latest: {}, unreleased: titles ? { tag: "v1.0.0", ahead: titles.length, commits: titles.map((title, i) => ({ title, sha: `${i}`.repeat(40) })) } : null, ...extra });
+  p._settings = { release_ignore: "ci, docs, test, style, chore(deps), chore(deps-dev)" };
+  const count = (...titles) => p._waitingCommits(repo("x", titles)).length;
+  for (const title of ["feat: a", "fix(card): a", "chore: a", "perf: a", "refactor: a", "Add a thing", "ci!: a", "chore(deps)!: a", "FEAT: a"]) assert.equal(count(title), 1, title);
+  for (const title of ["ci: a", "docs: a", "docs(readme): a", "test: a", "style: a", "chore(deps): a", "chore(deps-dev): a", "Merge pull request #1 from x"]) assert.equal(count(title), 0, title);
+  p._owned = { repositories: [repo("a", null), repo("b", ["docs: a"]), repo("c", ["fix: a", "feat: b", "fix: c", "ci: d"]), repo("d", null, { ci: { state: "failure", url: "u" } }), repo("e", ["fix: a"], { archived: true })] };
+  assert.deepEqual([...p._ownedRows().map((r) => r.name.split("/")[1])], ["d", "c", "a", "b", "e"]);
+  const html = p._ownedRowHtml(p._owned.repositories[2]);
+  assert.match(html, /rel-wait/);
+  assert.match(html, /compare\/v1\.0\.0\.\.\.main"[^>]*fix 2 · feat 1[^>]*>À releaser · 3 → v1\.1\.0</);
+  assert.doesNotMatch(p._ownedRowHtml(p._owned.repositories[1]), /rel-wait|À releaser/);
+  assert.match(p._waitingDetailHtml(p._owned.repositories[2]), /En attente de release depuis v1\.0\.0 · 3/);
+  // The choice of Settings
+  p._settings = { release_ignore: "fix, feat" };
+  assert.equal(p._ownedWaiting(p._owned.repositories[1]), 1);
+  p._settings = { release_ignore: "" };
+  assert.equal(count("ci: a"), 1);
+});
+
+test("Ask AI: no button without an assistant; the prompt, its link and the estimated versions", () => {
+  const p = panel();
+  const repo = (name, tag, titles, state) => ({ name: `juju35/${name}`, branch: "main", stats: {}, latest: {}, ci: state ? { state, url: "u" } : null, unreleased: { tag, ahead: titles.length, commits: titles.map((title, i) => ({ title, sha: `c${i}` })) } });
+  p._settings = { ai_assistant: "none" };
+  assert.equal(p._aiButton("issues", "x"), "");
+  const next = (tag, ...titles) => p._nextVersion(repo("x", tag, titles));
+  assert.deepEqual([next("v1.4.2", "fix: a"), next("v1.4.2", "fix: a", "feat: b"), next("1.4.2", "feat: a", "fix!: b"), next("nightly", "fix: a")], ["v1.4.3", "v1.5.0", "2.0.0", ""]);
+
+  p._settings = { ai_assistant: "claude_code" };
+  p._owned = { login: "juju35", repositories: [repo("red", "v1.0.0", ["fix: a"], "failure"), repo("ok", "v1.0.0", ["feat: a"], "success"), repo("also", "v2.0.0", ["fix: a"], "success"), repo("none", "v1.0.0", ["fix: a"], null)] };
+  p._ai = "releases";
+  const link = () => { const m = /data-ai="go" href="([^"]+)"/.exec(p._aiSheetHtml("releases")); return m && new URL(m[1].replaceAll("&amp;", "&")).searchParams; };
+  assert.equal(link().get("repositories"), "juju35/also,juju35/ok");
+  assert.match(link().get("prompt"), /juju35\/ok: v1\.0\.0 → v1\.1\.0/);
+  assert.doesNotMatch(link().get("prompt"), /juju35\/(red|none)/);
+  p._aiLeft.add("juju35/ok");
+  assert.equal(link().get("repositories"), "juju35/also");
+  p._aiLeft.add("juju35/also");
+  assert.equal(link(), null);
+  // One whose CI is not green cannot be released
+  assert.match(p._waitingDetailHtml(p._owned.repositories[0]), /data-ai="open"[^>]* disabled/);
+  assert.doesNotMatch(p._waitingDetailHtml(p._owned.repositories[1]), /data-ai="open"[^>]* disabled/);
+
+  // A long list stays within what a link holds
+  p._ownedTodo = { issues: Array.from({ length: 300 }, (_, i) => ({ repo: `juju35/ha-some-long-name-${i}`, number: i + 1 })), pulls: [{ repo: "juju35/a", number: 1, dependabot: true }, { repo: "juju35/a", number: 2 }] };
+  const issues = p._aiRequest("issues");
+  assert.match(issues.body, /and 240 more/);
+  assert.ok(p._aiPrompt(issues).length < 7000);
+  assert.doesNotMatch(p._aiRequest("pulls").body, /pull\/1$/m);
+});
+
+test("Issues: the pull requests linked to one, with their state", () => {
+  const p = panel();
+  const issue = { repo: "juju35/a", number: 1, title: "Bug", url: "https://github.com/juju35/a/issues/1", linked: [{ repo: "juju35/a", number: 2, title: "Fix <b>", url: "https://github.com/juju35/a/pull/2", state: "open" }, { repo: "juju35/b", number: 3, title: "Old", url: "javascript:alert(1)", state: "merged" }] };
+  const html = p._itemHtml(issue, "issues");
+  assert.match(html, /^<div class="irow"><a class="row item"/);
+  assert.match(html, /pull\/2"[\s\S]*>#2<[\s\S]*Fix &lt;b&gt;[\s\S]*rev good">Ouverte/);
+  assert.match(html, /href="https:\/\/github\.com\/juju35\/b\/pull\/3"[\s\S]*>juju35\/b #3<[\s\S]*rev mrgd">Mergée/);
+  assert.doesNotMatch(html, /javascript/);
+  assert.doesNotMatch(p._itemHtml({ ...issue, linked: [] }, "issues"), /irow|lprs/);
+  // Ask AI leaves alone the one already being fixed
+  p._ownedTodo = { issues: [issue], pulls: [] };
+  assert.match(p._aiRequest("issues").body, /issues\/1 \(pull request already open: juju35\/a#2\)$/);
+});
+
+test("Pull requests: the issues linked to one, with or without its Merge button", () => {
+  const p = panel();
+  const pull = { repo: "juju35/a", number: 2, title: "Fix", url: "https://github.com/juju35/a/pull/2", sha: "abc", can_merge: true, linked: [{ repo: "juju35/a", number: 1, title: "Bug", url: "", state: "closed" }] };
+  const link = /href="https:\/\/github\.com\/juju35\/a\/issues\/1"[\s\S]*>#1<[\s\S]*rev mrgd">Fermée/;
+  assert.match(p._pullHtml(pull, "mine"), /^<div class="irow">/);
+  assert.match(p._pullHtml(pull, "mine"), link);
+  p._gh = { authenticated: true };
+  const html = p._pullHtml(pull, "mine");
+  assert.match(html, /^<div class="mrow">/);
+  assert.match(html, link);
+  assert.equal(html.match(/class="lprs"/g).length, 1);
+});
+
+test("Ask AI: issues and pull requests ask for an agreement on design changes and invite to star", () => {
+  const p = panel();
+  p._ownedTodo = { issues: [{ repo: "juju35/a", number: 1 }], pulls: [{ repo: "juju35/a", number: 2 }] };
+  p._branches = { branches: [{ repo: "juju35/a", branch: "x", date: "2020-01-01T00:00:00Z" }] };
+  for (const key of ["issues", "pulls"]) {
+    assert.match(p._aiPrompt(p._aiRequest(key)), /agreement before any change to the interface or the architecture/);
+    assert.match(p._aiPrompt(p._aiRequest(key)), /Audit the security of every change/);
+    assert.match(p._aiPrompt(p._aiRequest(key)), /No release: do not publish one/);
+    assert.match(p._aiPrompt(p._aiRequest(key)), /star the projects they use or like/);
+  }
+  assert.doesNotMatch(p._aiPrompt(p._aiRequest("branches")), /star the projects/);
+});
+
+test("Ask AI: the security audit of a repository, not of an archived one", () => {
+  const p = panel();
+  const r = { name: "juju35/a", branch: "main", stats: {}, latest: { latest_release: { tag: "v1.2.0" } } };
+  p._owned = { repositories: [r] };
+  p._settings = { ai_assistant: "none" };
+  assert.equal(p._aiAuditHtml(r), "");
+  p._settings = { ai_assistant: "claude_code" };
+  assert.equal(p._aiAuditHtml({ ...r, archived: true }), "");
+  p._ai = "audit\njuju35/a";
+  const html = p._aiAuditHtml(r);
+  assert.match(html, /Audit de sécurité/);
+  assert.match(html, /repositories=juju35%2Fa"/);
+  assert.match(p._aiPrompt(p._aiRequest(p._ai)), /never describe a vulnerability[\s\S]*juju35\/a \(main, latest release v1\.2\.0\)$/);
+});
+
+test("Ask AI: the audit of all my repositories, without the archived ones and the forks", () => {
+  const p = panel();
+  const r = (name, extra) => ({ name: `juju35/${name}`, branch: "main", stats: {}, latest: {}, ...extra });
+  p._settings = { ai_assistant: "claude_code" };
+  p._owned = { repositories: [r("a"), r("old", { archived: true }), r("fork", { fork: true }), ...Array.from({ length: 150 }, (_, i) => r(`ha-some-long-name-card-${i}`))] };
+  p._ai = "audits";
+  const request = p._aiRequest("audits");
+  assert.equal(request.repos.length, 151);
+  assert.doesNotMatch(request.body, /juju35\/(old|fork)/);
+  assert.match(request.task, /batches of about ten/);
+  assert.ok(p._aiPrompt(request).length < 9000);
+  const url = new URL(/data-ai="go" href="([^"]+)"/.exec(p._aiSheetHtml("audits"))[1].replaceAll("&amp;", "&"));
+  assert.equal(url.searchParams.get("repositories").split(",").length, 10);
+});

@@ -815,3 +815,45 @@ async def test_closed_read_keeps_the_newest_marks(hass):
         assert sorted(await closed_read.async_marks(hass)) == ["I_1", "I_3"]
     finally:
         closed_read.MAX_MARKS = old
+
+
+def _compared(tag, *titles, ahead=None):
+    commits = [{"oid": f"c{i}", "messageHeadline": title} for i, title in enumerate(titles)]
+    compare = {"aheadBy": len(titles) if ahead is None else ahead, "commits": {"nodes": commits}}
+    return {"latestRelease": {"tagName": tag, "tag": {"compare": compare}}}
+
+
+def test_unreleased_commits_newest_first():
+    found = owned.unreleased(_compared("v1", "fix: old", "feat: new", ahead=120))
+    assert found == {
+        "tag": "v1",
+        "ahead": 120,
+        "commits": [{"title": "feat: new", "sha": "c1"}, {"title": "fix: old", "sha": "c0"}],
+    }
+    # Nothing since, a tag deleted, no answer
+    for node in (_compared("v1"), {"latestRelease": {"tagName": "v1", "tag": None}}, {"latestRelease": None}, None):
+        assert owned.unreleased(node) is None
+
+
+async def test_unreleased_read_for_released_repositories_only(hass, github, monkeypatch):
+    release = {"tagName": "v1", "name": "v1", "url": "u", "releaseAssets": {"nodes": []}}
+    main = {"name": "main", "target": None}
+    nodes = [
+        _node("a", latestRelease=release, defaultBranchRef=main),
+        _node("b", latestRelease=release, defaultBranchRef=main),
+        _node("none", defaultBranchRef=main),
+        _node("old", latestRelease=release, defaultBranchRef=main, isArchived=True),
+        _node("fork", latestRelease=release, defaultBranchRef=main, isFork=True),
+    ]
+    repos = [owned.repository(n) for n in nodes]
+    monkeypatch.setattr(owned, "UNRELEASED_BATCH", 1)
+    asked = []
+
+    async def post(_session, _token, query):
+        asked.append(query)
+        return {"r0": _compared("v1", "fix: x")} if '"a"' in query else None
+
+    monkeypatch.setattr(owned, "_post", post)
+    await owned._read_unreleased(hass, repos)
+    assert len(asked) == 2
+    assert [bool(r["unreleased"]) for r in repos] == [True, False, False, False, False]

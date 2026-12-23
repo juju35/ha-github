@@ -5,6 +5,9 @@ This tab lists every repository the token user owns, followed or not, with the s
 read from one paginated GitHub GraphQL query with the access token of the GitHub integration (50 repositories per
 page). Kept a few minutes; ``refresh`` asks GitHub again.
 
+The commits of the default branch since the latest release are read apart (``unreleased``), ten repositories per
+query: the panel says which repositories wait for a release from them (the kinds of commits set in Settings left out).
+
 When an interval is set in Settings, ``pollers.OwnedPoller`` fetches them in the background (the panel then reads that
 result) and, if chosen, notifies each new issue, pull request or release: a latest issue / pull request number
 higher than at the previous fetch, or another latest release tag. The first fetch after a start only takes note.
@@ -25,7 +28,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
-from .branches import CACHE_SECONDS, GRAPHQL_URL, _headers, _token, async_cached_viewer
+from .branches import CACHE_SECONDS, GRAPHQL_URL, _headers, _post, _token, async_cached_viewer
 from .const import (
     CONF_OWNED_NOTIFY_CI,
     CONF_OWNED_NOTIFY_ISSUES,
@@ -93,6 +96,9 @@ MAX_RELEASE_PAGES = 40  # 2,000 releases per repository
 PARALLEL_COUNTS = 2  # repositories counted at once (GitHub limits bursts)
 COUNT_TRIES = 3  # a page turned down is asked again twice
 COUNT_RETRY_SECONDS = 5  # pause before asking again, longer each time
+
+UNRELEASED_BATCH = 10  # repositories whose commits since their latest release are read per query
+UNRELEASED_COMMITS = 100  # the latest ones of each
 
 
 @dataclass
@@ -233,6 +239,8 @@ def repository(node: dict[str, Any]) -> dict[str, Any]:
         "stats": stats,
         "latest": {k: v for k, v in latest.items() if v},
         "ci": _ci(node, commit),
+        "branch": (node.get("defaultBranchRef") or {}).get("name"),
+        "unreleased": None,  # read after the list (_read_unreleased)
     }
     if release:  # a repository with releases has a latest one (the list's query stays as light as before)
         out[_COUNT] = True
@@ -381,6 +389,58 @@ async def _count_all_releases(hass: HomeAssistant, repos: list[dict[str, Any]]) 
         await _keep_highest(hass, repos)
 
 
+def _released(repo: dict[str, Any]) -> bool:
+    """Whether the commits since its latest release are worth reading: it has one, and is neither archived nor a fork
+    (whose commits come from the upstream project)."""
+    tag = (repo["latest"].get("latest_release") or {}).get("tag")
+    return bool(tag and repo.get("branch")) and not repo["archived"] and not repo["fork"]
+
+
+def build_unreleased_query(repos: list[dict[str, Any]]) -> str:
+    """The commits of the default branch that the tag of the latest release lacks: one alias per repository."""
+    parts = []
+    for i, repo in enumerate(repos):
+        owner, name = repo["name"].split("/", 1)
+        parts.append(
+            f"r{i}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ "
+            f"latestRelease {{ tagName tag {{ compare(headRef: {json.dumps(repo['branch'])}) {{ aheadBy "
+            f"commits(last: {UNRELEASED_COMMITS}) {{ nodes {{ oid messageHeadline }} }} }} }} }} }}"
+        )
+    return "query { " + " ".join(parts) + " }"
+
+
+def unreleased(node: Any) -> dict[str, Any] | None:
+    """The commits since the latest release, newest first (None: no commit, or GitHub did not say)."""
+    release = (node.get("latestRelease") if isinstance(node, dict) else None) or {}
+    compared = (release.get("tag") or {}).get("compare") or {}
+    if not compared.get("aheadBy"):
+        return None
+    commits = [c for c in (compared.get("commits") or {}).get("nodes") or [] if c and c.get("oid")]
+    return {
+        "tag": release.get("tagName"),
+        "ahead": compared["aheadBy"],
+        "commits": [{"title": c.get("messageHeadline") or "", "sha": c["oid"]} for c in reversed(commits)],
+    }
+
+
+async def _read_unreleased(hass: HomeAssistant, repos: list[dict[str, Any]]) -> None:
+    """Read into each repository its commits since its latest release; a failed query leaves them unknown."""
+    pending = [r for r in repos if _released(r)]
+    token, error = _token(hass)
+    if not pending or error or not token:
+        return
+    session = async_get_clientsession(hass)
+    gate = asyncio.Semaphore(PARALLEL_COUNTS)
+
+    async def one(batch: list[dict[str, Any]]) -> None:
+        async with gate:
+            data = await _post(session, token, build_unreleased_query(batch)) or {}
+        for i, repo in enumerate(batch):
+            repo["unreleased"] = unreleased(data.get(f"r{i}"))
+
+    await asyncio.gather(*(one(pending[i : i + UNRELEASED_BATCH]) for i in range(0, len(pending), UNRELEASED_BATCH)))
+
+
 async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:
     """The token user's own repositories, from the cache unless stale or ``refresh`` — with a background fetch,
     its result is kept until the next one."""
@@ -388,7 +448,9 @@ async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:
     minutes = poller.minutes if poller else 0
 
     async def prepare(result: Owned) -> None:
-        await _count_all_releases(hass, result.repositories)
+        await asyncio.gather(
+            _count_all_releases(hass, result.repositories), _read_unreleased(hass, result.repositories)
+        )
 
     # Subscribers read current_owned directly, so publish only after all counts finish.
     lock = hass.data.setdefault(DOMAIN, {}).setdefault("owned_fetch_lock", asyncio.Lock())

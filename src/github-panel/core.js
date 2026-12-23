@@ -18,7 +18,7 @@
  * - My pull requests: the open pull requests you authored, in any repository (not only the followed ones), from a
  *   GitHub search (github_card/mine, cached 5 minutes; loaded when the tab opens, Refresh asks GitHub again);
  * - Branches: the branches of your own repositories (the default ones left out) whose last commit is older than
- *   the age set in Settings, with their open pull request; tick some and delete them (github_card/branches,
+ *   the age set in Settings, with their open pull request, the merged ones told apart; tick some and delete them (github_card/branches,
  *   github_card/delete_branches);
  * - New repository: shown only when the GitHub CLI (gh) is installed on the Home Assistant host and signed in
  *   (github_card/gh_status); creates a repository with gh — name, owner, description, website, topics, visibility
@@ -27,7 +27,7 @@
  *   notifications, and the title bar hidden (the tabs and the menu button stay).
  */
 
-export const GITHUB_PANEL_VERSION = "3.1.0";
+export const GITHUB_PANEL_VERSION = "3.2.0";
 // No Activity tab since 2.3.0: the Repositories tab shows the same; /github-config/activity opens Repositories.
 // Your own first (repositories, issues, pull requests), then the followed repositories of other accounts and theirs
 export const GITHUB_PANEL_TABS = ["owned", "myissues", "mine", "repos", "issues", "pulls", "branches", "create", "settings"];
@@ -145,4 +145,14 @@ export const GITHUB_PANEL_KEYS = [
   "m_update", "m_updating", "m_update_confirm", "m_method_update", "m_behind", "m_behind_pill", "m_update_failed",
   // The Dependabot pull requests merged together
   "bot_all", "bot_all_update", "bot_confirm", "bot_confirm_update", "bot_check", "bot_behind_hint", "bot_go", "bot_go_update", "bot_stop", "bot_close", "bot_ready", "bot_behind", "bot_running", "bot_blocked", "bot_repos", "bot_merged", "bot_updated", "bot_left",
+  // Branches: the merged ones told apart
+  "b_f_all", "b_f_done", "b_f_open", "b_f_none", "b_merged", "b_merged_hint", "b_contained", "b_contained_hint", "b_since", "b_since_hint", "b_ahead_hint", "b_unchecked", "b_confirm_lost",
+  // My repositories waiting for a release
+  "o_to_release", "o_waiting", "o_waiting_since", "s_release_ignore", "s_release_ignore_hint",
+  // Ask AI
+  "ai_with", "ai_open", "ai_see", "ai_copy", "ai_copied", "ai_none", "ai_issues", "ai_issues_intro", "ai_pulls", "ai_pulls_intro", "ai_branches", "ai_branches_intro", "ai_release", "ai_release_intro", "ai_releases", "ai_releases_intro", "ai_ci_ok", "ai_ci_none", "ai_ci_wait", "s_group_ai", "s_ai_hint",
+  // The pull requests linked to an issue, and the issues linked to a pull request
+  "lp_label", "lp_open", "lp_merged", "lp_closed", "lp_issues",
+  // Ask AI: the security audit of a repository, or of all of them
+  "ai_audit", "ai_audit_intro", "ai_audit_all", "ai_audit_all_intro",
 ];

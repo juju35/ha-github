@@ -59,9 +59,11 @@ const page_html = (theme, width) => `<!doctype html><html><head><meta charset="u
 // An open pull request and issue of ha-parcel, in To handle and in its unfolded row (My repositories)
 const PARCEL_PR = { repo: "juju35/ha-parcel", number: 98, title: "Add the carrier logos", url: "https://github.com/juju35/ha-parcel/pull/98", author: "octo-dev",
   updated: new Date(NOW - 2 * 3600e3).toISOString(), comments: 2, labels: [{ name: "enhancement", color: "a2eeef" }], draft: false, review: "APPROVED",
-  checks: "SUCCESS", mergeable: "MERGEABLE", sha: "c0ffee42d1b7", base: "main", method: "squash", can_merge: true };
+  checks: "SUCCESS", mergeable: "MERGEABLE", sha: "c0ffee42d1b7", base: "main", method: "squash", can_merge: true,
+  linked: [{ repo: "juju35/ha-parcel", number: 101, title: "Support a new carrier", url: "https://github.com/juju35/ha-parcel/issues/101", state: "open" }] };
 const PARCEL_ISSUE = { repo: "juju35/ha-parcel", number: 101, title: "Support a new carrier", url: "https://github.com/juju35/ha-parcel/issues/101", author: "sample-user",
-  updated: new Date(NOW - 5 * 3600e3).toISOString(), comments: 4, labels: [{ name: "carrier", color: "fbca04" }] };
+  updated: new Date(NOW - 5 * 3600e3).toISOString(), comments: 4, labels: [{ name: "carrier", color: "fbca04" }],
+  linked: [{ repo: "juju35/ha-parcel", number: 98, title: "Add the carrier logos", url: "https://github.com/juju35/ha-parcel/pull/98", state: "open" }] };
 const panelMock = {
   "github_card/repositories": {
     configured: true,
@@ -133,7 +135,7 @@ const panelMock = {
     repositories: [
       ["ha-calendar-card", 38, 2, 0, null, "2026-11-25T10:00:00Z", {}],
       ["ha-iptv", 126, 4, 2, 880, "2026-11-26T18:00:00Z", { release: "v3.2.0", ci: "failure" }],
-      ["ha-parcel", 1840, 3, 1, 12400, "2026-11-27T08:00:00Z", { release: "v1.4.0" }],
+      ["ha-parcel", 1840, 3, 1, 12400, "2026-11-27T08:00:00Z", { release: "v1.4.0", waiting: ["feat: carrier logos in the mini card", "fix: keep the order of the parcels", "perf: draw the list once"] }],
       ["ha-weather-card", 412, 1, 0, 3100, "2026-11-20T10:00:00Z", { release: "v2.9.1", ci: "pending" }],
       ["dotfiles", 3, 0, 0, null, "2026-09-02T10:00:00Z", { private: true }],
       ["old-addon", 17, 0, 0, null, "2025-03-02T10:00:00Z", { archived: true, fork: true }],
@@ -146,6 +148,9 @@ const panelMock = {
       pushed,
       // The CI of the default branch: failing on one repository (shown first), running on another, passing elsewhere
       ci: f.archived ? null : { state: f.ci || "success", branch: "main", url: `https://github.com/juju35/${name}/commit/c0ffee42d1b7/checks` },
+      // Commits since its latest release: it waits for one
+      branch: "main",
+      unreleased: f.waiting ? { tag: f.release, ahead: f.waiting.length, commits: f.waiting.map((title, i) => ({ title, sha: `c0ffee${i}d1b7` })) } : null,
       stats: { stargazers_count: stars, forks_count: Math.round(stars / 9), subscribers_count: Math.round(stars / 40) + 1, issues_count: issues, pulls_count: pulls,
         merged_pulls_count: stars % 97, discussions_count: 0, latest_release_downloads: downloads },
       latest: {
@@ -174,7 +179,8 @@ const panelMock = {
     issues: [
       PARCEL_ISSUE,
       { repo: "juju35/ha-calendar-card", number: 12, title: "Week view starts on Sunday", url: "https://github.com/juju35/ha-calendar-card/issues/12", author: "another-user",
-        updated: new Date(NOW - 2 * 86400e3).toISOString(), comments: 1, labels: [{ name: "bug", color: "d73a4a" }] },
+        updated: new Date(NOW - 2 * 86400e3).toISOString(), comments: 1, labels: [{ name: "bug", color: "d73a4a" }],
+        linked: [{ repo: "juju35/ha-calendar-card", number: 14, title: "First day of the week from Home Assistant", url: "https://github.com/juju35/ha-calendar-card/pull/14", state: "draft" }, { repo: "juju35/ha-calendar-card", number: 13, title: "Read the first day of the week", url: "https://github.com/juju35/ha-calendar-card/pull/13", state: "merged" }] },
       { repo: "juju35/ha-iptv", number: 58, title: "EPG for Stalker portals", url: "https://github.com/juju35/ha-iptv/issues/58", author: "octo-dev",
         updated: new Date(NOW - 4 * 86400e3).toISOString(), comments: 3, labels: [] },
     ],
@@ -201,10 +207,10 @@ const panelMock = {
   // Branches of my repositories (the default ones left out), oldest first
   "github_card/branches": {
     branches: [
-      { repo: "juju35/ha-parcel", branch: "feat/carrier-logos", date: "2026-03-02T10:00:00Z", default: "main", pr: null },
-      { repo: "juju35/ha-weather-card", branch: "fix/pollen-colors", date: "2026-08-14T10:00:00Z", default: "main", pr: { number: 42, url: "https://github.com/juju35/ha-weather-card/pull/42" } },
-      { repo: "juju35/ha-iptv", branch: "ci/manual-release", date: "2026-10-30T10:00:00Z", default: "main", pr: null },
-      { repo: "juju35/ha-calendar-card", branch: "docs/readme-layout", date: "2026-11-12T10:00:00Z", default: "main", pr: null },
+      { repo: "juju35/ha-parcel", branch: "feat/carrier-logos", date: "2026-03-02T10:00:00Z", default: "main", pr: null, state: "merged", merged_pr: { number: 88, url: "https://github.com/juju35/ha-parcel/pull/88" }, ahead: 4 },
+      { repo: "juju35/ha-weather-card", branch: "fix/pollen-colors", date: "2026-08-14T10:00:00Z", default: "main", pr: { number: 42, url: "https://github.com/juju35/ha-weather-card/pull/42" }, state: "unmerged", merged_pr: null, ahead: 3 },
+      { repo: "juju35/ha-iptv", branch: "ci/manual-release", date: "2026-10-30T10:00:00Z", default: "main", pr: null, state: "contained", merged_pr: null, ahead: 0 },
+      { repo: "juju35/ha-calendar-card", branch: "docs/readme-layout", date: "2026-11-12T10:00:00Z", default: "main", pr: null, state: "since", merged_pr: { number: 12, url: "https://github.com/juju35/ha-calendar-card/pull/12" }, ahead: 6 },
     ],
     repositories: 24,
     fetched_at: Date.UTC(2026, 10, 27, 9, 0) / 1000,
@@ -215,7 +221,7 @@ const panelMock = {
   "github_card/settings": { settings: { filter: "", suggest_starred: true, ignore_archived: true, notify_issues: true, notify_pulls: false, notify_releases: false, refresh_minutes: 15, hide_toolbar: false,
     repo_visibility: "public", repo_homepage: "https://example.org/projects/{name}/", repo_topics: "home-assistant", repo_empty_commit: true,
     repo_squash_only: true, repo_squash_pr: true, repo_delete_branch: true, repo_auto_merge: false, repo_no_wiki: true,
-    repo_protect_branch: true, repo_protect_tags: true, repo_rulesets_from: "", branch_age_days: 7 } },
+    repo_protect_branch: true, repo_protect_tags: true, repo_rulesets_from: "", branch_age_days: 7, ai_assistant: "claude_code", release_ignore: "ci, docs, test, style, chore(deps), chore(deps-dev)" } },
 };
 
 // --disable-partial-raster: a repaint redraws whole tiles. With partial raster, only the changed area of a tile is

@@ -29,7 +29,8 @@ Issues and Pull requests (open ones of the followed repositories) and Settings. 
 - ``github_card/repo_items``: the open issues and pull requests of one repository, followed or not (a repository
   unfolded in My repositories; cached for 5 minutes per repository, ``refresh`` asks GitHub again);
 - ``github_card/branches``: the branches of the token user's own repositories (default ones left out), cached 5
-  minutes, ``refresh`` asks GitHub again; ``github_card/delete_branches`` deletes the chosen ones;
+  minutes, the merged ones told apart, ``refresh`` asks GitHub again;
+- ``github_card/delete_branches``: deletes the chosen ones;
 - ``github_card/merge_pull``: merges a pull request with gh, once its state is read again on GitHub (refused while its
   checks run or fail); ``github_card/update_branch`` rebases one behind its base branch first;
 - ``github_card/pull_states``: the state of a few pull requests now (the Merge buttons waiting for their checks);
@@ -50,6 +51,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dis
 from .branches import MAX_DELETE, async_branches, async_delete
 from .closed_read import annotate, async_mark, async_marks, current_marks, unread
 from .const import (
+    AI_ASSISTANTS,
+    CONF_AI_ASSISTANT,
     CONF_BRANCH_AGE_DAYS,
     CONF_FILTER,
     CONF_HIDE_TOOLBAR,
@@ -65,6 +68,7 @@ from .const import (
     CONF_OWNED_REFRESH_MINUTES,
     CONF_PHONE_HEADER,
     CONF_REFRESH_MINUTES,
+    CONF_RELEASE_IGNORE,
     CONF_REPO_HOMEPAGE,
     CONF_REPO_RULESETS_FROM,
     CONF_REPO_TOPICS,
@@ -523,6 +527,7 @@ async def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConn
         vol.Optional(CONF_NOTIFY_ISSUES): bool,
         vol.Optional(CONF_NOTIFY_PULLS): bool,
         vol.Optional(CONF_NOTIFY_RELEASES): bool,
+        vol.Optional(CONF_AI_ASSISTANT): vol.In(AI_ASSISTANTS),
         vol.Optional(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS),
         vol.Optional(CONF_HIDE_TOOLBAR): vol.All(vol.Any(bool, vol.In(HIDE_TOOLBAR_CHOICES)), hide_toolbar),
         vol.Optional(CONF_REFRESH_MINUTES): vol.All(
@@ -530,6 +535,7 @@ async def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConn
         ),
         vol.Optional(CONF_OWNED_REFRESH_MINUTES): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_REFRESH_MINUTES)),
         vol.Optional(CONF_OWNED_HIDE_ARCHIVED): bool,
+        vol.Optional(CONF_RELEASE_IGNORE): vol.All(str, vol.Length(max=MAX_FILTER_LENGTH)),
         vol.Optional(CONF_OWNED_NOTIFY_ISSUES): bool,
         vol.Optional(CONF_OWNED_NOTIFY_PULLS): bool,
         vol.Optional(CONF_OWNED_NOTIFY_RELEASES): bool,
@@ -551,7 +557,8 @@ async def _ws_update_settings(hass: HomeAssistant, connection: websocket_api.Act
         return
     current = settings(entry)
     updated = {key: msg.get(key, current[key]) for key in DEFAULTS}
-    updated[CONF_FILTER] = ", ".join(p.strip() for p in updated[CONF_FILTER].split(",") if p.strip())
+    for key in (CONF_FILTER, CONF_RELEASE_IGNORE):
+        updated[key] = ", ".join(p.strip() for p in updated[key].split(",") if p.strip())
     # A key an older version saved (include_starred…) is dropped too
     if updated != current or set(entry.options) - set(DEFAULTS):
         hass.config_entries.async_update_entry(entry, options=updated)

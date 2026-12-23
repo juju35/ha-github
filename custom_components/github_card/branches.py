@@ -8,6 +8,11 @@ request from it, or its last commit theirs and no branch of that name in the ups
 upstream project it carries is not theirs, even when its last commit is a contribution of theirs). The panel keeps
 the ones older than the age set in Settings. Kept a few minutes; ``refresh`` asks GitHub again.
 
+Each branch is then told apart (``state``): ``merged``, its last commit is the one a merged pull request had — also
+true of a squash or a rebase, whose commits are other ones on the default branch —, ``contained``, all its commits are
+on the default branch, ``since``, commits were added after its pull request was merged, or ``unmerged``; None when
+GitHub did not say.
+
 A branch is deleted with the GitHub CLI signed in on the host (``gh api --method DELETE
 repos/{repo}/git/refs/heads/{branch}``): the GitHub integration's token may not delete branches. The default branch
 of a repository is never deleted.
@@ -47,6 +52,8 @@ REF_BATCH = 10  # repositories per follow-up query
 UPSTREAM_BATCH = 50  # branch names looked up in upstream projects per query
 REFS_ORDER = "orderBy: {field: TAG_COMMIT_DATE, direction: DESC}"  # newest first: one's own work is read first
 DELETE_PARALLEL = 4
+STATE_BATCH = 20  # branches compared with their default branch per query
+STATE_PARALLEL = 4
 REPO_RE = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$")
 # A branch name git accepts (no '..', no control characters, spaces, '~^:?*[\', no leading '-' or '/', no '.lock')
 BRANCH_RE = re.compile(
@@ -211,6 +218,75 @@ def build_upstream_query(lookups: list[tuple[str, str]]) -> str:
             f"ref(qualifiedName: {json.dumps('refs/heads/' + branch)}) {{ name }} }}"
         )
     return "query { " + " ".join(parts) + " }"
+
+
+def build_state_query(branches: list[dict[str, Any]]) -> str:
+    """What tells whether each branch is merged: its last commit, the pull requests merged from it, and how many of its
+    commits the default branch lacks. One alias per branch."""
+    parts = []
+    for i, branch in enumerate(branches):
+        owner, name = branch["repo"].split("/", 1)
+        parts.append(
+            f"b{i}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ "
+            f"ref(qualifiedName: {json.dumps('refs/heads/' + branch['branch'])}) {{ target {{ oid }} "
+            "associatedPullRequests(states: MERGED, first: 5, orderBy: {field: UPDATED_AT, direction: DESC}) "
+            "{ nodes { number url headRefOid baseRefName isCrossRepository } } } "
+            f"defaultBranchRef {{ name compare(headRef: {json.dumps(branch['branch'])}) "
+            "{ aheadBy headTarget { oid } } } }"
+        )
+    return "query { " + " ".join(parts) + " }"
+
+
+def branch_state(node: Any) -> dict[str, Any]:
+    """``state``, ``merged_pr`` and ``ahead`` (its commits the default branch lacks) of a branch, from its answer."""
+    node = node if isinstance(node, dict) else {}
+    ref = node.get("ref") or {}
+    base = node.get("defaultBranchRef") or {}
+    tip = (ref.get("target") or {}).get("oid")
+    unknown = {"state": None, "merged_pr": None, "ahead": None}
+    if not tip:
+        return unknown
+    # Merged into the default branch, or into the upstream project from a fork; into another branch, it is not there yet
+    pulls = [
+        pr
+        for pr in (ref.get("associatedPullRequests") or {}).get("nodes") or []
+        if pr and (pr.get("isCrossRepository") or pr.get("baseRefName") == base.get("name"))
+    ]
+    compared = base.get("compare") or {}
+    # Compared by name: only when it is this very commit that was (a tag of the same name, a push meanwhile)
+    same = (compared.get("headTarget") or {}).get("oid") == tip
+    ahead = compared.get("aheadBy") if same else None
+    merged = next((pr for pr in pulls if pr.get("headRefOid") == tip), None)
+    pull = merged or (pulls[0] if pulls else None)
+    if merged:
+        state = "merged"
+    elif ahead == 0:
+        state, pull = "contained", None
+    elif pull:
+        state = "since"
+    elif ahead:
+        state = "unmerged"
+    else:
+        return unknown
+    return {
+        "state": state,
+        "merged_pr": {"number": pull["number"], "url": pull["url"]} if pull else None,
+        "ahead": ahead,
+    }
+
+
+async def _states(hass: HomeAssistant, token: str, branches: list[dict[str, Any]]) -> None:
+    """Tell apart the merged branches (``branch_state``, into each branch); a failed query leaves them unknown."""
+    session = async_get_clientsession(hass)
+    semaphore = asyncio.Semaphore(STATE_PARALLEL)
+
+    async def _batch(batch: list[dict[str, Any]]) -> None:
+        async with semaphore:
+            data = await _post(session, token, build_state_query(batch)) or {}
+        for i, branch in enumerate(batch):
+            branch.update(branch_state(data.get(f"b{i}")))
+
+    await asyncio.gather(*(_batch(branches[i : i + STATE_BATCH]) for i in range(0, len(branches), STATE_BATCH)))
 
 
 async def _post(session: aiohttp.ClientSession, token: str, query: str) -> dict[str, Any] | None:
@@ -391,6 +467,8 @@ async def async_branches(hass: HomeAssistant, refresh: bool = False) -> Branches
         result.partial = bool(warnings) or not complete
         result.branches = branches_of(result.raw, result.login)
         result.raw = []
+        if token:
+            await _states(hass, token, result.branches)
 
     return await async_cached_viewer(
         hass, CACHE, QUERY, refresh, build, lambda error: Branches(error=error), prepare=prepare, warnings=warnings

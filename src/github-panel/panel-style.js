@@ -291,6 +291,60 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     .bprog { height:6px; border-radius:3px; margin-top:8px; overflow:hidden; background:color-mix(in srgb, var(--primary-text-color) 12%, transparent); }
     .bprog i { display:block; height:100%; border-radius:3px; background:#8250df; transition:width .3s; }
     @container (max-width:600px) { .botrow .act.mg.botgo { padding:6px 12px; } .botrow .act.mg.botgo span { display:inline; } .botrow .crow { flex-wrap:wrap; justify-content:flex-end; padding-bottom:10px; } .botrow .crow > .row { flex:1 1 100%; } .botrow .cnt { flex:1 1 100%; justify-content:flex-start; padding-left:50px; } }
+    /* My repositories waiting for a release */
+    .row.rel-wait { border-color:color-mix(in srgb, #0969da 45%, transparent); background:color-mix(in srgb, #0969da 7%, var(--gh-sec, transparent)); }
+    /* Many flags on a middle-sized panel: they go to a second line rather than over the name */
+    @container (min-width:601px) { .row[data-owned] { flex-wrap:wrap; justify-content:flex-end; } .row[data-owned] > .who { flex:1 1 130px; min-width:130px; } }
+    .rev.wait { color:color-mix(in srgb, #0969da 60%, var(--primary-text-color)); background:color-mix(in srgb, #0969da 16%, transparent); }
+    .row a.rev.wait:hover { text-decoration:underline; }
+    .act.ci-chip.wait-chip { color:color-mix(in srgb, #0969da 60%, var(--primary-text-color)); border-color:color-mix(in srgb, #0969da 45%, transparent); }
+    .act.ci-chip.wait-chip .i { color:inherit; }
+    .act.ci-chip.wait-chip[aria-pressed=true] { border-color:#0969da; box-shadow:inset 0 0 0 1px #0969da; }
+    .wsec { margin:4px 0 12px; }
+    .wlist { display:flex; flex-direction:column; border-radius:10px; overflow:hidden; background:var(--gh-sec); }
+    .wcommit { display:flex; align-items:center; gap:10px; padding:8px 12px; font-size:13.5px; color:var(--primary-text-color); text-decoration:none; }
+    .wcommit + .wcommit { border-top:1px solid var(--divider-color, rgba(127,127,127,.15)); }
+    .wcommit:hover .t { text-decoration:underline; }
+    .wcommit .t { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .wcommit code { font-size:12px; color:var(--secondary-text-color); }
+    /* The pull requests linked to an issue, in its tile */
+    .irow { min-width:0; border-radius:10px; background:var(--gh-sec); }
+    .irow > a.row.item { background:none; border:0; }
+    .irow > a.row.item:hover { background:color-mix(in srgb, var(--gh-accent) 7%, transparent); }
+    .crow > .irow { flex:1; } .crow.dim > .irow { opacity:.7; }
+    .lprs { display:flex; flex-direction:column; gap:2px; padding:0 10px 8px 52px; }
+    .lpr { display:flex; align-items:center; gap:8px; min-width:0; padding:5px 8px; border-radius:8px; font-size:13px; color:var(--primary-text-color); text-decoration:none; }
+    .lpr:hover { background:color-mix(in srgb, var(--gh-accent) 9%, transparent); } .lpr:hover .t { text-decoration:underline; }
+    .lpr:focus-visible { outline:2px solid var(--gh-accent); outline-offset:-1px; }
+    .lpr > .i { width:16px; height:16px; flex:none; color:var(--gh-ink); }
+    .lpr .num { flex:none; color:var(--secondary-text-color); }
+    .lpr .t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .lpr .rev { flex:none; }
+    @container (max-width:600px) { .lprs { padding-left:10px; } .lpr { flex-wrap:wrap; } .lpr .t { order:3; flex:1 1 100%; white-space:normal; } }
+    /* Ask AI */
+    .ailogo { display:inline-flex; width:18px; height:18px; flex:none; color:var(--primary-text-color); }
+    .ailogo svg { width:100%; height:100%; }
+    a.act { text-decoration:none; }
+    .act.ai[aria-expanded=true], .aipick[aria-pressed=true] { border-color:var(--gh-accent); box-shadow:inset 0 0 0 1px var(--gh-accent); }
+    .aisheet { display:flex; flex-direction:column; gap:12px; margin:8px 0 12px; padding:14px; border-radius:10px; border:1px solid color-mix(in srgb, var(--gh-accent) 35%, transparent); background:color-mix(in srgb, var(--gh-accent) 5%, transparent); }
+    .aisheet .b { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+    .aiprompt summary { cursor:pointer; width:fit-content; font-size:13px; color:var(--secondary-text-color); }
+    .aiprompt pre { margin:8px 0 0; padding:12px; max-height:320px; overflow:auto; border-radius:10px; background:var(--gh-sec); font:12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .airel { display:flex; flex-direction:column; border-radius:10px; overflow:hidden; background:var(--gh-sec); }
+    .airow { display:flex; align-items:center; flex-wrap:wrap; gap:6px 12px; padding:9px 12px; cursor:pointer; }
+    .airow + .airow { border-top:1px solid var(--divider-color, rgba(127,127,127,.15)); }
+    .airow.off { cursor:default; } .airow.off .who, .airow.off .ver { opacity:.6; }
+    .airow .who { flex:1; min-width:120px; }
+    .airow .ver { font-size:13.5px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .aipicks { display:flex; flex-wrap:wrap; gap:8px; }
+    .wsec .rhead .act { text-transform:none; letter-spacing:0; }
+    .wsec .rhead .ailogo { width:18px; height:18px; }
+    .aibar { display:flex; justify-content:flex-end; margin:6px 0 10px; }
+    /* Branches: merged or not */
+    .rev.mrgd { color:color-mix(in srgb, #8250df 60%, var(--primary-text-color)); background:color-mix(in srgb, #8250df 15%, transparent); }
+    .bst { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
+    .bfilter { margin:2px 0 10px; }
+    .lost { color:color-mix(in srgb, var(--tone-bad) 60%, var(--primary-text-color)); }
     /* The pager under a long list */
     .pager { display:flex; align-items:center; justify-content:center; gap:12px; padding:12px 0 2px; font-size:13px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
     .pager { flex-wrap:wrap; }

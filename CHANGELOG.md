@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.2.0 - 2026-12-23
+
+### Features
+- Tell the merged branches apart in the Branches tab: **Merged #n** when the last commit of the branch is the one its pull request merged (squash and rebase merges included), **On main** when all its commits are on the default branch, **Commits since #n** when some were added after the merge, else the number of commits the default branch lacks.
+- Filter the branches: all, already merged, not merged. **Select all shown** then ticks the merged ones at once.
+- Before deleting, say how many of the ticked branches are not merged.
+- Point out the repositories awaiting a release in My repositories: they come first (after a failing CI) with the number of commits of the default branch since the latest release and the version they make, a filter shows only them, and unfolding one lists these commits. CI, documentation, test, style and dependency commits do not count; Settings → My repositories changes the list.
+- Show under each issue the pull requests linked to it ("Fixes #n", or linked by hand on GitHub), with their state: open, draft, merged or closed. Under each pull request, the issues it closes.
+- **Ask AI**: with an assistant chosen in Settings (Claude Code, Claude, ChatGPT, Gemini, Perplexity or Grok; none by default), buttons open it with a prompt already written — analyse the open issues and propose pull requests (My issues), review the open pull requests and take over those that need corrections, prepare the releases with their estimated versions or release one repository (green CI only), audit the security of a repository or of all of them (My repositories), find the obsolete branches (Branches). For issues and pull requests, it is asked to audit the security of the changes, to make no release, and to wait for your agreement before one to the interface or the architecture. The panel sends nothing itself and needs no API key.
+
 ## 3.1.0 - 2026-12-23
 
 ### Features
