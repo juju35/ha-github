@@ -492,8 +492,8 @@ async def async_cached_viewer(
     return result
 
 
-async def async_branches(hass: HomeAssistant, refresh: bool = False) -> Branches:
-    """The branches of the token user's repositories, from the cache unless stale or ``refresh``."""
+async def async_branches(hass: HomeAssistant, refresh: bool = False, max_age: float = CACHE_SECONDS) -> Branches:
+    """The branches of the token user's repositories, from the cache unless older than ``max_age`` or ``refresh``."""
     warnings: list[str] = []
 
     def build(pages: list[dict[str, Any]], now: float) -> Branches:
@@ -515,7 +515,7 @@ async def async_branches(hass: HomeAssistant, refresh: bool = False) -> Branches
             await _known_states(hass, token, result.branches, marks)
 
     return await async_cached_viewer(
-        hass, CACHE, QUERY, refresh, build, lambda error: Branches(error=error), prepare=prepare, warnings=warnings
+        hass, CACHE, QUERY, refresh, build, lambda error: Branches(error=error), max_age, prepare, warnings
     )
 
 

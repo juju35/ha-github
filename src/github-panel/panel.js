@@ -78,7 +78,7 @@ export class GitHubPanel extends HTMLElement {
     this._runAsk = null;
     this._runNote = null; // the answer of the last Cancel
     this._runJobs = new Map(); // the jobs read, per run
-    this._branches = null; // branches of my repositories, loaded when the Branches tab opens
+    this._branches = null; // branches of my repositories, loaded when the panel opens (its badge) and when the Branches tab does
     this._owned = null; // all my repositories with their counters, loaded when the My repositories tab opens
     this._ownedBusy = false;
     this._ownedQuery = "";
@@ -222,7 +222,8 @@ export class GitHubPanel extends HTMLElement {
     // To handle of My repositories at once (cached by the integration): the tab's badge
     await Promise.all([this._loadSettings(), this._load(), this._loadGh(), this._loadOwnedTodo()]);
     this._loadRuns();
-    this._loadMine();
+    // The branches last, not at once with the others: GitHub refuses heavy queries that pile up
+    this._loadMine().then(() => this._loadBranchesBadge());
     // One retry for the lot, whichever failed
     this._retry(this._loadFailed);
   }
@@ -352,6 +353,8 @@ export class GitHubPanel extends HTMLElement {
     this._renderCreate();
     this._renderBranches();
     this._renderOwned();
+    // The age of the branches counted
+    this._updateTabBadges();
   }
 
   // ── Tabs ──
@@ -444,7 +447,7 @@ export class GitHubPanel extends HTMLElement {
     // The Merge buttons waiting for their checks: read again now, then while the tab is shown
     this._checkPulls();
     this._watchPulls();
-    if (tab === "branches" && !this._branches && !this._branchesBusy) this._loadBranches();
+    if (tab === "branches" && !this._branchesBusy && this._branchesStale()) this._loadBranches();
     if (tab === "runs") this._loadRuns();
     this._watchRuns();
     if (tab === "owned" && !this._owned && !this._ownedBusy) this._loadOwned();

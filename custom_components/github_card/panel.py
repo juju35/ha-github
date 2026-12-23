@@ -50,7 +50,7 @@ from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
-from .branches import MAX_DELETE, async_branches, async_delete
+from .branches import CACHE_SECONDS, MAX_DELETE, async_branches, async_delete
 from .closed_read import annotate, async_mark, async_marks, current_marks, unread
 from .const import (
     AI_ASSISTANTS,
@@ -400,13 +400,18 @@ async def _ws_repo_items(hass: HomeAssistant, connection: websocket_api.ActiveCo
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/branches", vol.Optional("refresh", default=False): bool}
+    {
+        vol.Required("type"): f"{DOMAIN}/branches",
+        vol.Optional("refresh", default=False): bool,
+        # The oldest list that will do, in seconds: the tab's badge asks GitHub less often than the tab
+        vol.Optional("max_age", default=CACHE_SECONDS): vol.All(int, vol.Range(min=0, max=86400)),
+    }
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_branches(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     """The branches of the token user's repositories (the panel keeps those older than the age of Settings)."""
-    connection.send_result(msg["id"], (await async_branches(hass, refresh=msg["refresh"])).as_dict())
+    connection.send_result(msg["id"], (await async_branches(hass, msg["refresh"], msg["max_age"])).as_dict())
 
 
 @websocket_api.websocket_command(

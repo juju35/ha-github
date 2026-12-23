@@ -96,6 +96,16 @@ async def test_branches_paginated_then_cached(hass, github, aioclient_mock: Aioh
     assert aioclient_mock.call_count == 2
 
 
+async def test_an_older_list_will_do_for_the_badge(hass, github, aioclient_mock: AiohttpClientMocker):
+    aioclient_mock.post(br.GRAPHQL_URL, json=_page([_repo("ha-a", "main", [("dev", "2026-10-01T00:00:00Z", None)])]))
+    (await br.async_branches(hass, refresh=True)).fetched_at -= 1800
+    asked = aioclient_mock.call_count
+    await br.async_branches(hass, max_age=3600)
+    assert aioclient_mock.call_count == asked
+    await br.async_branches(hass)
+    assert aioclient_mock.call_count > asked
+
+
 async def test_branches_errors(hass, aioclient_mock: AiohttpClientMocker):
     assert (await br.async_branches(hass)).error == "github_not_configured"
     MockConfigEntry(domain="github", data={"access_token": "x"}).add_to_hass(hass)

@@ -223,6 +223,7 @@ test("a failed load is tried again after 2 s, 5 s, 15 s then every 30 s, its err
   panel._renderRepos = () => {};
   panel._renderSettings = () => {};
   panel._needsItems = () => false;
+  panel._loadBranchesBadge = () => {};
   panel.isConnected = true;
   let fail = true;
   panel._hass = {
@@ -955,6 +956,33 @@ test("My repositories: the search hides the rows in place", () => {
   p._filterOwned(host);
   assert.equal(count.textContent, "0 / 2");
   assert.equal(empty.hidden, false);
+});
+
+test("Branches: the tab shows how many are old enough, the search aside; read hourly for it, afresh on the tab", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const at = (branch, days) => ({ repo: "juju35/ha-a", branch, date: new Date(Date.now() - days * 86400000).toISOString() });
+  assert.equal(p._tabCount("branches"), null);
+  p._hass.callWS = async (msg) => {
+    calls.push(msg);
+    return { branches: [at("old", 9), at("older", 20), at("today", 0)], fetched_at: Date.now() / 1000 - (msg.max_age ? 1800 : 0), error: null };
+  };
+  p._tab = "owned";
+  await p._loadBranchesBadge();
+  await p._loadBranchesBadge();
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].max_age, 3600);
+  p._branchQuery = "older";
+  assert.equal(p._tabCount("branches"), 2);
+  assert.ok(p._branchesStale());
+  // Its tab opened during that read: read afresh right after
+  p._branches = null;
+  const read = p._loadBranchesBadge();
+  p._tab = "branches";
+  await read;
+  assert.equal(calls.length, 3);
+  assert.equal(calls[2].max_age, undefined);
+  assert.ok(!p._branchesStale());
 });
 
 test("My pull requests: the tab shows their number, once read", async () => {
