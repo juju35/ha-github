@@ -94,6 +94,7 @@ export class GitHubPanel extends HTMLElement {
     this._branchResult = null; // the last deletion's results
     this._merge = null; // the pull request being merged: { key, sha, busy, error } (null: none asked)
     this._followOpen = false; // the Repositories tab opened from Settings, without a followed repository
+    this._aiEdit = "issues"; // the prompt shown in Settings
     this._ai = null; // Ask AI: the request whose sheet is unfolded
     this._aiLeft = new Set(); // the repositories unticked in the list of the releases
     this._ownedWaitOnly = false; // My repositories: only those waiting for a release

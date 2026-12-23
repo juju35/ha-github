@@ -1,4 +1,5 @@
 import { GITHUB_PANEL_AI_LOGOS } from "./ai-logos.js";
+import { GITHUB_PANEL_AI_PROMPTS, GITHUB_PANEL_AI_PROMPT_MAX } from "./ai-prompts.js";
 import { githubPanelEsc, githubPanelIcon } from "./helpers.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
@@ -15,22 +16,7 @@ const GITHUB_PANEL_AI = {
 };
 // A link holds so much: the items listed in a prompt, then a GitHub search for the others
 const GITHUB_PANEL_AI_ITEMS = 60;
-// Issues and pull requests: what waits for my agreement, the README and its logos, the security audit, and how the assistant writes to their authors
-const GITHUB_PANEL_AI_RULES = `Ask for my agreement before any change to the interface or the architecture, or one that would break the consistency of the repository or with my other projects (look, names, options, structure): show me what changes and why, with a render or a mock-up for the interface, and wait for my answer before you open a pull request with it. Carry on with the others meanwhile.
-No release: do not publish one, create a tag or run a release workflow, and do not change the version of the project. A change that users will notice goes under "Unreleased" at the top of the changelog, when the repository keeps one: it waits for the next release, which I start myself.
-Keep the README up to date in the same pull request: features, options, supported devices and integrations, examples. For a pull request you review, a README left behind is a correction needed. Follow the way the repository makes its screenshots, never edit one by hand.
-Show in the README the logo of every brand, service or integration the project supports, a newly supported one included: in the row of logos at the top when the README has one, in the same style and size, readable in light and dark, from the official source of the brand, stored in the repository and never redrawn or invented. If you find no official logo, tell me instead of leaving it out silently.
-Audit the security of every change, those of the pull requests reviewed and your own before you open one: injections (HTML, commands, templates, queries), access rights and permissions, secrets and personal data exposed, unsafe requests and links, new or changed dependencies, workflows and their tokens. Read the code of a contributor before you run it. Give me each finding with its severity, the file and the line, and the fix. A vulnerability already in the published code is for me only: never describe it in a public issue, comment, commit or pull request before my agreement.
-In each comment you post on an issue or a pull request, write in the language of its author, thank them, and invite them, in one friendly sentence, to star the projects they use or like on GitHub. Once per issue or pull request, never again where it was already said.`;
-// The security audit of a repository, and what is added for all of them
-const GITHUB_PANEL_AI_AUDIT = `1. Read how it works first: what it exposes, who can call it, what comes from outside (users, network, files, other services).
-2. Look for: injections (HTML, commands, templates, queries), missing access checks, secrets and personal data in the code, the logs or the history, unsafe requests, links and file paths, vulnerable or unmaintained dependencies, workflows with too many rights or that run the code of a pull request.
-3. Check each finding in the code before you report it: how it is reached, by whom, with what effect. Leave out what cannot be reached, or say so.
-4. Give me a table, the most serious first: severity, file and line, scenario, proposed fix. Say also what you did not check.
-5. Change nothing yet. Wait for my agreement on what to fix, then open one pull request per subject, with tests.
-
-The findings are for me only: never describe a vulnerability in an issue, a comment, a branch name, a commit or a pull request before my agreement. Neutral titles until the fix is released.
-Do not test anything against a real service or an account.`;
+// The security audit of all the repositories, before the steps for each
 const GITHUB_PANEL_AI_AUDIT_ALL = `Work in batches of about ten repositories, those that expose the most first (network, accounts, commands). After each batch, give me its findings and what is left, so that the audit can be resumed; keep no trace of the findings in a public repository. When several repositories share the same flaw, group it and list them. Do not stop at the first batch, and never say that a repository was audited if you did not read its code.
 For each repository:
 
@@ -61,6 +47,17 @@ class GitHubPanelAi {
     return `<button class="act quiet ai" data-ai="open" data-ai-key="${esc(key)}" aria-expanded="${this._ai === key}" title="${esc(tip)}"${off ? " disabled" : ""}>${this._aiLogo(a)}${esc(label)}</button>`;
   }
 
+  /** A prompt: the user's own (Settings), else the standard one. */
+  _aiText(key) {
+    return String(this._settings?.[`ai_prompt_${key}`] || "").trim() || GITHUB_PANEL_AI_PROMPTS[key];
+  }
+
+  /** Whether the user wrote the prompt of a request (`issues`, `audit\n<repository>`…): the panel cannot say what it asks. */
+  _aiOwn(key) {
+    const name = key.startsWith("audit") ? "audit" : key.startsWith("release") ? "releases" : key;
+    return Boolean(String(this._settings?.[`ai_prompt_${name}`] || "").trim());
+  }
+
   /** What a request is about: `{ intro, task, repos, body }`, null when nothing is to be asked. */
   _aiRequest(key) {
     const lines = (items, search) => {
@@ -74,14 +71,7 @@ class GitHubPanelAi {
       const items = this._myIssues();
       return items.length && {
         intro: this._t("ai_issues_intro", { n: items.length }), repos: repos(items),
-        task: `Analyse the open issues of my repositories, then propose pull requests.
-
-1. Read each issue and its comments. Sort them: bug, feature, question, duplicate, already fixed on the default branch.
-2. Give me a table: issue, kind, likely cause, proposed fix, effort.
-3. For each one you can fix with confidence and that has no pull request open yet, open one pull request that links the issue ("Fixes #n"), with tests. Do not merge it.
-4. For the others, say what is missing and draft the reply. Do not post a comment or close an issue without my agreement.
-
-${GITHUB_PANEL_AI_RULES}`,
+        task: `${this._aiText("issues")}\n\n${this._aiText("rules")}`,
         body: `Open issues:\n${lines(items, { kind: "issues", url: `https://github.com/issues?q=is:open+is:issue+user:${login}` })}`,
       };
     }
@@ -89,14 +79,7 @@ ${GITHUB_PANEL_AI_RULES}`,
       const items = (this._ownedTodo?.pulls || []).filter((i) => !i.dependabot);
       return items.length && {
         intro: this._t("ai_pulls_intro", { n: items.length }), repos: repos(items),
-        task: `Review the open pull requests of my repositories.
-
-1. Read the whole diff, the discussion and the CI result of each one. Look for bugs, security problems, missing tests and gaps with the conventions of the repository.
-2. No correction needed: tell me it can be merged. Do not merge it.
-3. Corrections needed: open a new pull request that takes over its commits (their authors kept) and adds the corrections, explain them in its description and link the original. Once the new one is open, close the original with a short, kind comment that links it.
-4. End with a table: pull request, verdict, corrections, new pull request.
-
-${GITHUB_PANEL_AI_RULES}`,
+        task: `${this._aiText("pulls")}\n\n${this._aiText("rules")}`,
         body: `Open pull requests:\n${lines(items, { kind: "pull", url: `https://github.com/pulls?q=is:open+is:pr+user:${login}` })}`,
       };
     }
@@ -107,11 +90,7 @@ ${GITHUB_PANEL_AI_RULES}`,
       if (items.length > shown.length) shown.push(`- and ${items.length - shown.length} more in the same repositories`);
       return items.length && {
         intro: this._t("ai_branches_intro", { n: items.length }), repos: repos(items),
-        task: `Find the obsolete branches of my repositories.
-
-1. For each branch, compare its changes with the default branch: already there in another form, replaced by later work, abandoned, or still useful.
-2. Give me a table: branch, verdict (delete, keep, to decide), reason. For one to decide, say what would be lost.
-3. Do not delete anything: I delete them from the list you give me.`,
+        task: this._aiText("branches"),
         body: `Branches:\n${shown.join("\n")}`,
       };
     }
@@ -126,7 +105,7 @@ ${GITHUB_PANEL_AI_RULES}`,
         repos: items.map((r) => r.name),
         task: `Audit the security of ${all ? "these repositories, one after the other" : "this repository"}, all of the code on the default branch.
 
-${all ? GITHUB_PANEL_AI_AUDIT_ALL : ""}${GITHUB_PANEL_AI_AUDIT}`,
+${all ? GITHUB_PANEL_AI_AUDIT_ALL : ""}${this._aiText("audit")}`,
         body: `${all ? "Repositories" : "Repository"}:\n${shown.join("\n")}`,
       };
     }
@@ -136,13 +115,7 @@ ${all ? GITHUB_PANEL_AI_AUDIT_ALL : ""}${GITHUB_PANEL_AI_AUDIT}`,
     return {
       intro: one ? this._t("ai_release_intro", { version: this._nextVersion(waiting[0]) || "?" }) : this._t("ai_releases_intro"),
       repos: waiting.map((r) => r.name), empty: !waiting.length,
-      task: `Release ${one ? "this repository" : "these repositories"}.
-
-1. Read how the repository releases (CLAUDE.md, CONTRIBUTING, release workflow) and follow it. If the default branch already carries an unreleased version, use that one.
-2. Check the version below against the commits since the latest release: breaking change → major, feature → minor, else patch.
-3. ${one ? "Show me the version and the release notes, and wait for my agreement." : "Show me a table: repository, current version, next version, reason, CI. Wait for my agreement: I may change a version or leave a repository out."}
-4. Then, right before each release, read the CI of the latest commit of the default branch. Release only if every check is green; otherwise do not release and tell me which one is not.
-5. End with the link of each release.`,
+      task: this._aiText("releases"),
       body: `${one ? "Repository" : "Repositories"}:\n${list.join("\n")}`,
     };
   }
@@ -194,7 +167,7 @@ ${request.body}`;
       ? `<button class="act" disabled>${this._aiLogo(a)}${esc(this._t("ai_open", { name: a.name }))}</button>`
       : `<a class="act" data-ai="go" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${this._aiLogo(a)}${esc(this._t("ai_open", { name: a.name }))}${githubPanelIcon("open")}</a>`;
     return `<div class="aisheet" role="group" aria-label="${esc(this._t("ai_with", { name: a.name }))}">
-      <div class="note">${esc(request.intro)}</div>
+      <div class="note">${esc(this._aiOwn(key) ? this._t("ai_own_intro") : request.intro)}</div>
       ${key === "releases" ? this._aiReleasesHtml() : ""}
       <details class="aiprompt"${this._aiPromptOpen ? " open" : ""}><summary>${esc(this._t("ai_see"))}</summary><pre>${esc(prompt)}</pre></details>
       <div class="b"><button class="act quiet" data-ai="close">${esc(this._t("cancel"))}</button>
@@ -245,8 +218,33 @@ ${request.body}`;
     return `<div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("s_group_ai"))}</h2></div>
         <div class="aipicks" role="group" aria-label="${esc(this._t("s_group_ai"))}">${pick("none", esc(this._t("ai_none")))}${Object.entries(GITHUB_PANEL_AI).map(([id, a]) => pick(id, `${this._aiLogo(a)}${esc(a.name)}`)).join("")}</div>
-        <small class="note">${esc(this._t("s_ai_hint"))}</small>
+        <small class="note">${esc(this._t("s_ai_hint"))}</small>${current === "none" ? "" : this._aiPromptsHtml()}
       </div>`;
+  }
+
+  /** Settings: one prompt at a time, the standard text until it is changed. */
+  _aiPromptsHtml() {
+    const esc = githubPanelEsc;
+    const open = GITHUB_PANEL_AI_PROMPTS[this._aiEdit] ? this._aiEdit : "issues";
+    const labels = { issues: "ai_issues", pulls: "ai_pulls", rules: "s_ai_rules", branches: "ai_branches", releases: "ai_releases", audit: "ai_audit" };
+    const own = (key) => Boolean(this._value(`ai_prompt_${key}`));
+    const picks = Object.keys(GITHUB_PANEL_AI_PROMPTS)
+      .map((key) => `<button class="chip" data-ai-edit="${key}" aria-pressed="${key === open}">${esc(this._t(labels[key]))}<span class="own" title="${esc(this._t("s_ai_own"))}"${own(key) ? "" : " hidden"}></span></button>`)
+      .join("");
+    const name = `ai_prompt_${open}`;
+    return `<div class="aiedit"><div class="lhead"><h3 class="lname">${esc(this._t("s_ai_prompts"))}</h3></div>
+        <div class="chips" role="group" aria-label="${esc(this._t("s_ai_prompts"))}">${picks}</div>
+        <div class="field"><textarea data-ai-prompt="${open}" rows="14" maxlength="${GITHUB_PANEL_AI_PROMPT_MAX}" aria-label="${esc(this._t(labels[open]))}" spellcheck="false">${esc(this._value(name) || GITHUB_PANEL_AI_PROMPTS[open])}</textarea></div>
+        <div class="aifoot"><small class="note">${esc(this._t(open === "rules" ? "s_ai_rules_hint" : "s_ai_prompts_hint"))}</small>
+          <button class="act quiet" data-action="ai-standard"${own(open) ? "" : " disabled"}>${esc(this._t("s_ai_standard"))}</button></div></div>`;
+  }
+
+  /** The text of a prompt as saved: nothing for the standard one. */
+  _aiDraft(key, text) {
+    const name = `ai_prompt_${key}`;
+    const value = text.trim() === GITHUB_PANEL_AI_PROMPTS[key] ? "" : text.trim();
+    if (value === (this._settings?.[name] || "")) delete this._draft[name];
+    else this._draft[name] = value;
   }
 }
 

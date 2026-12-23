@@ -364,6 +364,11 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     .airow.off { cursor:default; } .airow.off .who, .airow.off .ver { opacity:.6; }
     .airow .who { flex:1; min-width:120px; }
     .airow .ver { font-size:13.5px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    /* Settings: a prompt at a time, a dot on those the user wrote */
+    .aiedit { display:flex; flex-direction:column; gap:10px; margin-top:6px; } .aiedit h3 { flex:none; }
+    .aiedit .own { width:7px; height:7px; border-radius:50%; background:var(--gh-accent); margin-left:6px; flex:none; } .aiedit .own[hidden] { display:none; }
+    .field textarea { flex:1; min-width:0; box-sizing:border-box; border:0; outline:0; background:none; color:var(--primary-text-color); font:13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding:10px 12px; resize:vertical; min-height:160px; }
+    .aifoot { display:flex; align-items:center; gap:10px; flex-wrap:wrap; } .aifoot .note { flex:1 1 240px; }
     .aipicks { display:flex; flex-wrap:wrap; gap:8px; }
     .wsec .rhead .act { text-transform:none; letter-spacing:0; }
     .wsec .rhead .ailogo { width:18px; height:18px; }
