@@ -317,26 +317,6 @@ async def test_repositories_give_the_row_sensors(hass, entry, github, hass_ws_cl
     rows = msg["result"]["sensors"]
     assert set(rows) == {"juju35/ha-parcel"}
     assert set(rows["juju35/ha-parcel"]) == {"stargazers_count", "issues_count", "latest_release", "latest_commit"}
-    assert msg["result"]["account"] == {}
-
-
-async def test_repositories_give_the_account_sensors(hass, entry, github, hass_ws_client):
-    """The enabled counters of the account's device (not owner/repo); disabled ones and other keys are left out."""
-    from homeassistant.helpers import entity_registry as er
-
-    await _setup(hass, entry)
-    device = dr.async_get(hass).async_get_or_create(
-        config_entry_id=github.entry_id, identifiers={("github", "juju35")}, name="juju35"
-    )
-    reg = er.async_get(hass)
-    ids = {}
-    for key in ("followers", "following", "public_gists", "stargazers_count"):
-        ids[key] = reg.async_get_or_create(
-            "sensor", "github", f"u_{key}", config_entry=github, device_id=device.id, translation_key=key
-        ).entity_id
-    reg.async_update_entity(ids["public_gists"], disabled_by=er.RegistryEntryDisabler.INTEGRATION)
-    msg = await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/repositories"})
-    assert msg["result"]["account"] == {"followers": ids["followers"], "following": ids["following"]}
 
 
 async def test_card_resource_updated_and_deduplicated(hass, entry):

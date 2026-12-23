@@ -104,11 +104,12 @@ export const GITHUB_PANEL_LATEST = [
   ["latest_issue", "issue"],
   ["latest_discussion", "forum"],
 ];
-export const GITHUB_PANEL_USER_STATS = [
+// The account's counters in the head of My repositories: [key, label, icon, tone]
+export const GITHUB_PANEL_ACCOUNT_STATS = [
   ["followers", "d_followers", "group", "blue"],
   ["following", "d_following", "account", "blue"],
-  ["public_repos", "d_public_repos", "code", "blue"],
-  ["public_gists", "d_public_gists", "code", "blue"],
+  ["public_repos", "d_public_repos", "code", "acc"],
+  ["public_gists", "d_public_gists", "copy", "blue"],
 ];
 
 export const githubPanelIcon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${GITHUB_PANEL_ICONS[name]}"/></svg>`;

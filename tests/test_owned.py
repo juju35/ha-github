@@ -1,11 +1,18 @@
 """All the token user's repositories: the GraphQL pages parsed into the counters of the GitHub sensors, the cache."""
 
+import asyncio
+from unittest.mock import AsyncMock
+
 import pytest
+from homeassistant.core import callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
 from custom_components.github_card import owned
 from custom_components.github_card.branches import GRAPHQL_URL
+from custom_components.github_card.const import SIGNAL_OWNED_UPDATED
 
 
 def _node(name, **extra):
@@ -51,6 +58,14 @@ def github(hass):
     gh = MockConfigEntry(domain="github", data={"access_token": "x"})
     gh.add_to_hass(hass)
     return gh
+
+
+@pytest.fixture(autouse=True)
+def read_account(monkeypatch):
+    """The account's counters are not asked, but in the test of their own (which gets the function)."""
+    function = owned._read_account
+    monkeypatch.setattr(owned, "_read_account", AsyncMock())
+    return function
 
 
 def test_repository_counters_and_latest_activity():
@@ -817,43 +832,122 @@ async def test_closed_read_keeps_the_newest_marks(hass):
         closed_read.MAX_MARKS = old
 
 
-def _compared(tag, *titles, ahead=None):
-    commits = [{"oid": f"c{i}", "messageHeadline": title} for i, title in enumerate(titles)]
-    compare = {"aheadBy": len(titles) if ahead is None else ahead, "commits": {"nodes": commits}}
-    return {"latestRelease": {"tagName": tag, "tag": {"compare": compare}}}
+def _released_repo(name, tag="v1", head="h1", released="old", **extra):
+    release = {"tagName": tag, "name": tag, "url": "u", "tagCommit": {"oid": released}, "releaseAssets": {"nodes": []}}
+    target = {"oid": head, "messageHeadline": "x", "url": "u"}
+    return _node(name, latestRelease=release, defaultBranchRef={"name": "main", "target": target}, **extra)
 
 
-def test_unreleased_commits_newest_first():
-    found = owned.unreleased(_compared("v1", "fix: old", "feat: new", ahead=120))
-    assert found == {
+def _commits(*rows):
+    return [{"sha": sha, "commit": {"message": f"{title}\n\nbody"}} for sha, title in rows]
+
+
+COMMITS = "https://api.github.com/repos/juju35/{}/commits"
+
+
+async def test_commits_since_the_latest_release(hass, github, aioclient_mock: AiohttpClientMocker):
+    """Down to the commit of the release, newest first; at most four pages; nothing, or a refusal, told apart."""
+    session = async_get_clientsession(hass)
+    repo = owned.repository(_released_repo("a"))
+    aioclient_mock.get(
+        COMMITS.format("a"), json=_commits(("h1", "feat: new"), ("h0", "fix: b"), ("old", "chore: c"), ("x", "y"))
+    )
+    assert await owned._commits_since(session, "t", repo) == {
         "tag": "v1",
-        "ahead": 120,
-        "commits": [{"title": "feat: new", "sha": "c1"}, {"title": "fix: old", "sha": "c0"}],
+        "ahead": 2,
+        "commits": [{"title": "feat: new", "sha": "h1"}, {"title": "fix: b", "sha": "h0"}],
     }
-    # Nothing since, a tag deleted, no answer
-    for node in (_compared("v1"), {"latestRelease": {"tagName": "v1", "tag": None}}, {"latestRelease": None}, None):
-        assert owned.unreleased(node) is None
+    assert aioclient_mock.call_count == 1
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(COMMITS.format("a"), json=_commits(*((f"s{i}", "fix: x") for i in range(30))))
+    assert (await owned._commits_since(session, "t", repo))["ahead"] == 120
+    assert aioclient_mock.call_count == 4
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(COMMITS.format("a"), json=_commits(("old", "chore: c")))
+    assert await owned._commits_since(session, "t", repo) is None
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(COMMITS.format("a"), status=403)
+    assert await owned._commits_since(session, "t", repo) == "http_403"
 
 
-async def test_unreleased_read_for_released_repositories_only(hass, github, monkeypatch):
-    release = {"tagName": "v1", "name": "v1", "url": "u", "releaseAssets": {"nodes": []}}
-    main = {"name": "main", "target": None}
-    nodes = [
-        _node("a", latestRelease=release, defaultBranchRef=main),
-        _node("b", latestRelease=release, defaultBranchRef=main),
-        _node("none", defaultBranchRef=main),
-        _node("old", latestRelease=release, defaultBranchRef=main, isArchived=True),
-        _node("fork", latestRelease=release, defaultBranchRef=main, isFork=True),
-    ]
-    repos = [owned.repository(n) for n in nodes]
-    monkeypatch.setattr(owned, "UNRELEASED_BATCH", 1)
+async def test_unreleased_asked_only_after_a_change(hass, github, monkeypatch, caplog):
     asked = []
 
-    async def post(_session, _token, query):
-        asked.append(query)
-        return {"r0": _compared("v1", "fix: x")} if '"a"' in query else None
+    async def since(_session, _token, repo):
+        asked.append(repo["name"].split("/")[1])
+        return {
+            "tag": "v1",
+            "ahead": 1,
+            "commits": [{"title": "fix: x", "sha": repo["latest"]["latest_commit"]["sha"]}],
+        }
 
-    monkeypatch.setattr(owned, "_post", post)
-    await owned._read_unreleased(hass, repos)
-    assert len(asked) == 2
-    assert [bool(r["unreleased"]) for r in repos] == [True, False, False, False, False]
+    monkeypatch.setattr(owned, "_commits_since", since)
+
+    async def fetch(*nodes):
+        asked.clear()
+        repos = [owned.repository(n) for n in nodes]
+        pending = owned._known_unreleased(hass, repos)
+        before = [bool(r["unreleased"]) for r in repos]
+        await owned._read_unreleased(hass, pending)
+        return asked[:], before
+
+    # Released at its latest commit, archived, a fork, never released: nothing to ask
+    nodes = [
+        _released_repo("a"),
+        _released_repo("done", head="old"),
+        _released_repo("shelved", isArchived=True),
+        _released_repo("fork", isFork=True),
+        _node("none", defaultBranchRef={"name": "main", "target": None}),
+    ]
+    assert await fetch(*nodes) == (["a"], [False] * 5)
+    # Nothing new, then a new commit (the former ones shown meanwhile), then a new release
+    assert await fetch(_released_repo("a")) == ([], [True])
+    assert await fetch(_released_repo("a", head="h2")) == (["a"], [True])
+    assert await fetch(_released_repo("a", tag="v2", head="h2")) == (["a"], [False])
+
+    # GitHub refuses: said in the log, and asked again next time
+    monkeypatch.setattr(owned, "_commits_since", AsyncMock(return_value="http_403"))
+    repos = [owned.repository(_released_repo("a", tag="v2", head="h3"))]
+    assert await owned._read_unreleased(hass, owned._known_unreleased(hass, repos)) is False
+    assert "1 of 1 repositories not read this time: http_403 ×1" in caplog.text
+    assert owned._known_unreleased(hass, repos)
+
+
+async def test_the_list_does_not_wait_for_the_unreleased_commits(hass, github, monkeypatch):
+    page = {"viewer": {"login": "juju35", "repositories": {"nodes": [_released_repo("a")]}}}
+    monkeypatch.setattr(
+        "custom_components.github_card.branches.async_viewer_pages", AsyncMock(return_value=([page], None))
+    )
+    monkeypatch.setattr(owned, "_count_all_releases", AsyncMock())
+    answer = asyncio.Event()
+
+    async def since(_session, _token, _repo):
+        await answer.wait()
+        return {"tag": "v1", "ahead": 1, "commits": [{"title": "fix: x", "sha": "h1"}]}
+
+    monkeypatch.setattr(owned, "_commits_since", since)
+    updates = []
+    async_dispatcher_connect(hass, SIGNAL_OWNED_UPDATED, callback(lambda: updates.append(1)))
+    result = await owned.async_owned(hass)
+    assert result.repositories[0]["unreleased"] is None and not updates
+    answer.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert result.repositories[0]["unreleased"]["ahead"] == 1 and updates == [1]
+
+
+async def test_account_counters(hass, github, read_account, aioclient_mock: AiohttpClientMocker):
+    url = "https://api.github.com/users/juju35"
+    counters = {"followers": 128, "following": 34, "public_repos": 190, "public_gists": 3}
+    aioclient_mock.get(url, json={"login": "juju35", **counters})
+    result = owned.Owned([], "juju35", 1)
+    await read_account(hass, result)
+    assert result.as_dict()["account"] == counters
+    # GitHub does not answer: the former ones
+    hass.data[owned.DOMAIN][owned.CACHE] = result
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(url, status=503)
+    after = owned.Owned([], "juju35", 2)
+    await read_account(hass, after)
+    assert after.account == result.account

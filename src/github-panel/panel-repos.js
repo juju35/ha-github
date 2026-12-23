@@ -1,10 +1,10 @@
 import { GITHUB_PANEL_SORTS } from "./core.js";
-import { GITHUB_PANEL_LATEST, GITHUB_PANEL_REPO_STATS, GITHUB_PANEL_USER_STATS, githubPanelEsc, githubPanelIcon, githubPanelKeepView, githubPanelSetHtml } from "./helpers.js";
+import { GITHUB_PANEL_LATEST, GITHUB_PANEL_REPO_STATS, githubPanelEsc, githubPanelIcon, githubPanelKeepView, githubPanelSetHtml } from "./helpers.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
 // Repositories tab: the followed repositories of other accounts, the suggestions, Add a repository, their
-// counters and details (also drawn by My repositories), To handle and the account.
+// counters and details (also drawn by My repositories) and To handle.
 // Its methods join GitHubPanel (githubPanelMixin): the panel stays one element, split per tab for reading.
 class GitHubPanelRepos {
   // ── Repositories tab ──
@@ -116,7 +116,6 @@ class GitHubPanelRepos {
     const followedRows = rows.filter((r) => r.followed);
     const offeredRows = rows.filter((r) => !r.followed);
     const loadFailed = this._message && this._message === this._loadError;
-    const account = this._accountHtml();
     const sorts = GITHUB_PANEL_SORTS.map(
       (v) => `<button data-sort="${v}" aria-pressed="${v === this._sort}">${esc(this._t(`sort_${v}`))}</button>`,
     ).join("");
@@ -135,8 +134,7 @@ class GitHubPanelRepos {
         </div>
         ${this._addRepoHtml()}
         <div class="rows">${offeredRows.length ? offeredRows.map(rowHtml).join("") : `<div class="note">${esc(this._t("empty"))}</div>`}</div>
-      </div>
-      <div class="card list account-card"${account ? "" : " hidden"}><div class="account-slot">${account}</div></div>`;
+      </div>`;
     this._bindRepos(host);
     this._renderHead();
   }
@@ -248,19 +246,6 @@ class GitHubPanelRepos {
     return this._detailBodyHtml(this._tilesHtml(ids, GITHUB_PANEL_REPO_STATS), latest);
   }
 
-  /** The GitHub account (followers, following, public repositories and gists) under the lists: empty without its
-   * sensors (disabled by default in the GitHub integration), and its card hidden then. */
-  _accountHtml() {
-    const ids = this._overview?.account || {};
-    if (!Object.values(ids).some((id) => this._state(id))) return "";
-    const tiles = this._tilesHtml(ids, GITHUB_PANEL_USER_STATS);
-    if (!tiles) return "";
-    const login = this._overview?.login || "";
-    const label = githubPanelEsc(login ? `${this._t("d_account")} · ${login}` : this._t("d_account"));
-    const link = login ? this._ghLink(`https://github.com/${login}`) : "";
-    return `<div class="dt"><div><div class="dt-sec">${githubPanelIcon("account")}<span class="label" title="${label}">${label}</span>${link}</div>${tiles}</div></div>`;
-  }
-
   /** Totals of the followed repositories for the head: stars, and open issues and pull requests. */
   _totalsHtml() {
     const sum = (key) => this._sum(key);
@@ -295,12 +280,6 @@ class GitHubPanelRepos {
   _updateInfo() {
     // Compared with the markup last set, not innerHTML (never equal once parsed): rewritten only when a counter changed
     githubPanelSetHtml(this.shadowRoot.querySelector?.("#repos .kpis"), this._kpisHtml());
-    const slot = this.shadowRoot.querySelector?.("#repos .account-slot");
-    if (slot) {
-      const html = this._accountHtml();
-      githubPanelSetHtml(slot, html);
-      slot.closest(".account-card").hidden = !html;
-    }
     for (const span of this.shadowRoot.querySelectorAll?.("#repos .info") || []) githubPanelSetHtml(span, this._infoHtml(span.dataset.repo));
     for (const detail of this.shadowRoot.querySelectorAll?.("#repos .detail") || []) githubPanelSetHtml(detail, this._detailHtml(detail.dataset.repo));
   }
@@ -409,6 +388,8 @@ class GitHubPanelRepos {
     if (this._busy || (!add.length && !remove.length)) return;
     this._busy = true;
     this._message = null;
+    // The last one unfollowed: the tab stays until it is left
+    if (this._tab === "repos") this._followOpen = true;
     this._renderRepos();
     this._renderOwned();
     try {

@@ -87,6 +87,7 @@ export class GitHubPanel extends HTMLElement {
     this._branchConfirm = false;
     this._branchResult = null; // the last deletion's results
     this._merge = null; // the pull request being merged: { key, sha, busy, error } (null: none asked)
+    this._followOpen = false; // the Repositories tab opened from Settings, without a followed repository
     this._ai = null; // Ask AI: the request whose sheet is unfolded
     this._aiLeft = new Set(); // the repositories unticked in the list of the releases
     this._ownedWaitOnly = false; // My repositories: only those waiting for a release
@@ -275,6 +276,7 @@ export class GitHubPanel extends HTMLElement {
           if (!owned || (owned.error && this._owned?.repositories?.length)) return;
           this._owned = owned;
           this._renderOwned();
+          this._loadRate();
           // The background fetch refreshed To handle too: read it from the cache
           this._loadOwnedTodo();
         },
@@ -339,11 +341,12 @@ export class GitHubPanel extends HTMLElement {
 
   // ── Tabs ──
 
-  /** Whether a tab may open (an address to it): New repository only when gh is signed in, Issues and Pull requests
-   * only with followed repositories — until the status or the repositories arrive, an address to them is kept. */
+  /** Whether a tab may open (an address to it): New repository only when gh is signed in, Issues, Pull requests
+   * and Repositories only with followed repositories — until the status or the repositories arrive, an address to them is kept. */
   _tabShown(tab) {
     if (tab === "create") return !this._gh || Boolean(this._gh.authenticated);
     if (tab === "issues" || tab === "pulls") return !this._overviewOk || this._hasFollowed();
+    if (tab === "repos") return !this._overviewOk || this._reposUsed();
     return true;
   }
 
@@ -353,8 +356,22 @@ export class GitHubPanel extends HTMLElement {
     return GITHUB_PANEL_TABS.filter((tab) => {
       if (tab === "create") return Boolean(this._gh?.authenticated);
       if (tab === "issues" || tab === "pulls") return Boolean(this._overviewOk) && this._hasFollowed();
+      if (tab === "repos") return Boolean(this._overviewOk) && this._reposUsed();
       return true;
     });
+  }
+
+  /** Whether the Repositories tab has something to show: a followed repository of another account — or it was opened
+   * from Settings to follow a first one, or GitHub is not set up yet (the tab says how). */
+  _reposUsed() {
+    return this._followOpen || !this._overview?.configured || this._followedOthers().length > 0;
+  }
+
+  /** The Repositories tab opened from Settings, shown until it is left. */
+  _openFollow() {
+    this._followOpen = true;
+    this._syncTabs();
+    this._goTab("repos", true);
   }
 
   _hasFollowed() {
@@ -379,6 +396,10 @@ export class GitHubPanel extends HTMLElement {
     }
     if (!GITHUB_PANEL_TABS.includes(tab) || !this._tabShown(tab)) return;
     this._showTab(tab, focus);
+    if (tab !== "repos" && this._followOpen) {
+      this._followOpen = false;
+      this._syncTabs();
+    }
     const base = (this._panel?.url_path || "github-config").replace(/^\//, "");
     try {
       history.replaceState(history.state, "", `/${base}${tab === GITHUB_PANEL_HOME ? "" : `/${tab}`}`);
@@ -411,6 +432,7 @@ export class GitHubPanel extends HTMLElement {
     this._watchPulls();
     if (tab === "branches" && !this._branches && !this._branchesBusy) this._loadBranches();
     if (tab === "owned" && !this._owned && !this._ownedBusy) this._loadOwned();
+    else if (tab === "owned") this._loadRate();
     if (tab === "myissues") {
       if (!this._ownedTodo) this._loadOwnedTodo();
       else this._renderMyIssues();
@@ -503,7 +525,7 @@ export class GitHubPanel extends HTMLElement {
   _watchedIds() {
     const o = this._overview;
     if (this._watched?.overview !== o) {
-      const ids = [...Object.values(o?.sensors || {}).flatMap((m) => Object.values(m)), ...Object.values(o?.account || {})];
+      const ids = Object.values(o?.sensors || {}).flatMap((m) => Object.values(m));
       this._watched = { overview: o, ids };
     }
     return this._watched.ids;

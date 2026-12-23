@@ -1,5 +1,5 @@
 import { GITHUB_PANEL_OWNED_SORTS } from "./core.js";
-import { GITHUB_PANEL_LATEST, GITHUB_PANEL_REPO_STATS, githubPanelEsc, githubPanelIcon, githubPanelKeepView, githubPanelSetHtml } from "./helpers.js";
+import { GITHUB_PANEL_ACCOUNT_STATS, GITHUB_PANEL_LATEST, GITHUB_PANEL_REPO_STATS, githubPanelEsc, githubPanelIcon, githubPanelKeepView, githubPanelSetHtml } from "./helpers.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
@@ -26,6 +26,32 @@ class GitHubPanelOwned {
     }
     this._ownedBusy = false;
     this._renderOwned();
+    this._loadRate();
+  }
+
+  /** The GitHub requests left this hour, asked again after each load and when the tab opens (GitHub does not count it). */
+  async _loadRate() {
+    if (!this._hass) return;
+    try {
+      this._rate = await this._hass.callWS({ type: "github_card/rate" });
+    } catch (_err) {
+      return; // an older integration: the former ones stay
+    }
+    const slot = this.shadowRoot?.querySelector?.("#owned .rate");
+    if (slot) githubPanelSetHtml(slot, this._rateHtml());
+  }
+
+  /** "REST 4,812 / 5,000 · GraphQL …": amber under a fifth, red under a twentieth; when it starts again in the tooltip. */
+  _rateHtml() {
+    const esc = githubPanelEsc;
+    const items = [["rest", "REST"], ["graphql", "GraphQL"]].filter(([key]) => this._rate?.[key]?.limit).map(([key, name]) => {
+      const { remaining, limit, reset } = this._rate[key];
+      const tone = remaining < limit / 20 ? "bad" : remaining < limit / 5 ? "warn" : "good";
+      const time = new Date(reset * 1000).toLocaleTimeString(this._lang(), { hour: "2-digit", minute: "2-digit" });
+      const n = (v) => this._nf(false).format(v);
+      return `<span class="rev ${tone}" title="${esc(this._t("api_reset", { time }))}">${name} ${esc(n(remaining))} / ${esc(n(limit))}</span>`;
+    });
+    return items.length ? `<span>${esc(this._t("api_left"))}</span>${items.join("")}` : "";
   }
 
   /** To handle in My repositories: the latest open pull requests of others on all my repositories (followed or not),
@@ -96,6 +122,23 @@ class GitHubPanelOwned {
     // Rows, totals and details all use the cumulative Marketplace count.
     if (key === "latest_release_downloads") return r.stats?.downloads_total ?? null;
     return r.stats?.[key] ?? null;
+  }
+
+  /** The head's counters, in pairs: what I maintain (public repositories and gists, open issues and pull requests), then
+   * its audience (stars and downloads, followers and following). Without the account's when GitHub did not say. */
+  _ownedTilesHtml(sum) {
+    const [stars, issues, pulls, downloads] = this._kpiTiles(sum, true);
+    const [followers, following, repos, gists] = this._accountTiles();
+    return [repos, gists, issues, pulls, stars, downloads, followers, following].filter(Boolean).join("");
+  }
+
+  _accountTiles() {
+    const account = this._owned?.account;
+    if (!account) return [];
+    const esc = githubPanelEsc;
+    return GITHUB_PANEL_ACCOUNT_STATS.map(([key, label, icon, tone]) =>
+      `<div class="tile"><span class="ic ${tone}">${githubPanelIcon(icon)}</span><div class="kv"><b>${esc(this._compact(account[key] ?? 0))}</b><span>${esc(this._t(label))}</span></div></div>`,
+    );
   }
 
   _ownedDetailHtml(r) {
@@ -257,7 +300,7 @@ class GitHubPanelOwned {
     ).join("");
     host.innerHTML = `
       ${top({ tone: this._owned.error || failing ? "bad" : "", text: [this._t("b_repos", { n: all.length }), failing ? this._t("o_ci_failing", { n: failing }) : ""].filter(Boolean).join(" · ") }, sub,
-        `<div class="kpis">${this._kpiTilesHtml(sum, true)}</div>
+        `<div class="kpis">${this._ownedTilesHtml(sum)}</div><div class="rate">${this._rateHtml()}</div>
         <div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-owned-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._ownedQuery)}"></label>
           ${ciChip}${waitChip}${waiting ? this._aiButton("releases", this._t("ai_releases")) : ""}${this._aiAuditable().length ? this._aiButton("audits", this._t("ai_audit_all")) : ""}<span class="grow"></span><button class="act quiet" data-action="owned-refresh"${this._ownedBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${waiting ? this._aiSheetHtml("releases") : ""}${this._aiSheetHtml("audits")}${notes}`)}
       <div class="card list">

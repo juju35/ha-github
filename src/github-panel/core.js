@@ -27,7 +27,7 @@
  *   notifications, and the title bar hidden (the tabs and the menu button stay).
  */
 
-export const GITHUB_PANEL_VERSION = "3.2.0";
+export const GITHUB_PANEL_VERSION = "3.3.0";
 // No Activity tab since 2.3.0: the Repositories tab shows the same; /github-config/activity opens Repositories.
 // Your own first (repositories, issues, pull requests), then the followed repositories of other accounts and theirs
 export const GITHUB_PANEL_TABS = ["owned", "myissues", "mine", "repos", "issues", "pulls", "branches", "create", "settings"];
@@ -89,7 +89,7 @@ export const GITHUB_PANEL_KEYS = [
   // The top bar hidden for nobody, everyone or the users who are not administrators
   "hide_off", "hide_all", "hide_non_admin",
   // The unfolded repository and the account, drawn by the panel: counters, latest activity, account (the card's words)
-  "d_stars", "d_forks", "d_watchers", "d_issues", "d_pulls", "d_merged_pulls", "d_discussions", "d_downloads", "d_latest_release", "d_latest_tag", "d_latest_commit", "d_latest_issue", "d_latest_pull_request", "d_latest_discussion", "d_account", "d_followers", "d_following", "d_public_repos", "d_public_gists",
+  "d_stars", "d_forks", "d_watchers", "d_issues", "d_pulls", "d_merged_pulls", "d_discussions", "d_downloads", "d_latest_release", "d_latest_tag", "d_latest_commit", "d_latest_issue", "d_latest_pull_request", "d_latest_discussion", "d_followers", "d_following", "d_public_repos", "d_public_gists",
   // Issues and Pull requests: the links of the listed items copied to the clipboard
   "copy_links", "links_copied",
   // New repository tab (GitHub CLI): the form, its result and its errors
@@ -155,4 +155,6 @@ export const GITHUB_PANEL_KEYS = [
   "lp_label", "lp_open", "lp_merged", "lp_closed", "lp_issues",
   // Ask AI: the security audit of a repository, or of all of them
   "ai_audit", "ai_audit_intro", "ai_audit_all", "ai_audit_all_intro",
+  // My repositories: the GitHub requests left this hour
+  "api_left", "api_reset",
 ];

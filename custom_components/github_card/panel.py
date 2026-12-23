@@ -95,6 +95,7 @@ from .gh_cli import MAX_DESCRIPTION, MAX_HOMEPAGE, MAX_TOPICS, VISIBILITIES, asy
 from .items import async_items, async_mine, async_owned_todo, async_repo_items, current_items, current_todo
 from .merge import MAX_STATES, async_merge, async_states, async_update_branch
 from .owned import async_owned, current_owned
+from .rate import async_rate
 from .repositories import async_add_repository, async_apply, async_overview
 from .settings import PROTECT, RULESETS_FROM, config_entry, hide_toolbar, settings
 
@@ -128,6 +129,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         _ws_subscribe_totals,
         _ws_mine,
         _ws_owned,
+        _ws_rate,
         _ws_subscribe_owned,
         _ws_owned_todo,
         _ws_closed_read,
@@ -306,6 +308,14 @@ async def _ws_owned(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     owned = await async_owned(hass, refresh=msg["refresh"])
     connection.send_result(msg["id"], owned.as_dict())
     async_dispatcher_send(hass, SIGNAL_OWNED_FETCHED)  # the sidebar badge counts its failing CIs
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/rate"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_rate(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """The GitHub requests left this hour (My repositories)."""
+    connection.send_result(msg["id"], await async_rate(hass))
 
 
 @websocket_api.websocket_command(

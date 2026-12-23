@@ -16,7 +16,12 @@ class GitHubPanelShared {
   }
 
   /** The header tiles of a list of repositories: `sum(key)` totals a counter over them (null when none is known). */
-  _kpiTilesHtml(sum, exactDownloads = false) {
+  _kpiTilesHtml(sum) {
+    return this._kpiTiles(sum).join("");
+  }
+
+  /** The same, one by one: stars, open issues, open pull requests, downloads. */
+  _kpiTiles(sum, exactDownloads = false) {
     const esc = githubPanelEsc;
     const tile = (key, icon, tone, label) => {
       const v = sum(key);
@@ -28,7 +33,7 @@ class GitHubPanelShared {
       tile("issues_count", "issue", "good", "sort_issues"),
       tile("pulls_count", "pr", "acc", "sort_pulls"),
       tile("latest_release_downloads", "download", "blue", "downloads"),
-    ].join("");
+    ];
   }
 
   /** owner/name as two lines: the name, then the owner. */

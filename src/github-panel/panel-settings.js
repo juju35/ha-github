@@ -1,5 +1,5 @@
 import { GITHUB_PANEL_MAX_BRANCH_AGE, GITHUB_PANEL_MAX_REFRESH, GITHUB_PANEL_MIN_REFRESH } from "./core.js";
-import { githubPanelEsc, githubPanelHideMode } from "./helpers.js";
+import { githubPanelEsc, githubPanelHideMode, githubPanelIcon } from "./helpers.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
@@ -71,7 +71,8 @@ class GitHubPanelSettings {
     host.innerHTML = `
       <div class="card list">
         ${this._settingsTop()}
-        <div class="lhead"><h2 class="lname">${esc(this._t("s_filter"))}</h2></div>
+        <div class="lhead"><h2 class="lname">${esc(this._t("s_filter"))}</h2><span class="grow"></span>
+          <button class="act quiet" data-action="open-follow">${githubPanelIcon("plus")}${esc(this._t("add_repo"))}</button></div>
         <label class="ctl"><span>${esc(this._t("s_patterns"))}</span>
           <div class="field"><input type="text" data-key="filter" value="${esc(this._value("filter"))}" placeholder="juju35/ha-*" spellcheck="false"></div>
           <small>${esc(this._t("s_filter_hint"))}</small></label>
@@ -183,6 +184,7 @@ class GitHubPanelSettings {
         this._saved = false;
         this._renderSettings();
       });
+    host.querySelector("[data-action=open-follow]")?.addEventListener("click", () => this._openFollow());
     host.querySelector("[data-action=gh-check]")?.addEventListener("click", async () => {
       this._ghChecking = true;
       this._renderSettings();
