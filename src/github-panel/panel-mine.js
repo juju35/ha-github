@@ -7,10 +7,10 @@ import { GitHubPanel } from "./panel.js";
 class GitHubPanelMine {
   // ── My pull requests tab ──
 
-  // Load my open pull requests (any repository). The server caches them for a few minutes; the first open of the
-  // tab fetches them, the Refresh button (refresh=true) asks GitHub again.
+  // Load my open pull requests (any repository), for the tab and its badge: when the panel opens, then with To handle
+  // (the server caches them for a few minutes); the Refresh button (refresh=true) asks GitHub again.
   async _loadMine(refresh = false) {
-    if (!this._hass) return;
+    if (!this._hass || (this._mineBusy && !refresh)) return;
     this._mineBusy = true;
     this._renderMine();
     const former = this._mine;
@@ -23,6 +23,7 @@ class GitHubPanelMine {
     if (this._mine.error && former?.fetched_at) this._mine = { ...former, error: this._mine.error };
     this._mineBusy = false;
     this._renderMine();
+    this._updateTabBadges();
   }
 
 

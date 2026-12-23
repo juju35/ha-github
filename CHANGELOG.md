@@ -4,6 +4,7 @@
 
 ### Features
 - Always show the Running CI tab: it says when nothing runs.
+- Show the number of your open pull requests on the My pull requests tab.
 
 ## 3.4.0 - 2026-12-23
 

@@ -222,6 +222,7 @@ export class GitHubPanel extends HTMLElement {
     // To handle of My repositories at once (cached by the integration): the tab's badge
     await Promise.all([this._loadSettings(), this._load(), this._loadGh(), this._loadOwnedTodo()]);
     this._loadRuns();
+    this._loadMine();
     // One retry for the lot, whichever failed
     this._retry(this._loadFailed);
   }
@@ -291,6 +292,7 @@ export class GitHubPanel extends HTMLElement {
           this._loadRate();
           // The background fetch refreshed To handle too: read it from the cache
           this._loadOwnedTodo();
+          this._loadMine();
         },
         { type: "github_card/subscribe_owned" },
       )
@@ -312,6 +314,7 @@ export class GitHubPanel extends HTMLElement {
           this._updateTabBadges();
           // The poll refreshed To handle of My repositories too: its tab badge follows
           this._loadOwnedTodo();
+          this._loadMine();
         },
         { type: "github_card/subscribe_items" },
       )

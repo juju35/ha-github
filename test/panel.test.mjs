@@ -957,6 +957,22 @@ test("My repositories: the search hides the rows in place", () => {
   assert.equal(empty.hidden, false);
 });
 
+test("My pull requests: the tab shows their number, once read", async () => {
+  const calls = [];
+  const p = panel(calls);
+  assert.equal(p._tabCount("mine"), null);
+  p._hass.callWS = async (msg) => {
+    calls.push(msg);
+    return { pulls: [{}, {}], fetched_at: 1, error: null };
+  };
+  // Asked twice at once (the panel opening on the tab): one request
+  await Promise.all([p._loadMine(), p._loadMine()]);
+  assert.equal(calls.length, 1);
+  assert.equal(p._tabCount("mine"), 2);
+  p._mine = { pulls: [], error: "http_401" };
+  assert.equal(p._tabCount("mine"), null);
+});
+
 test("My repositories and My issues: their tabs show the open pull requests and the open issues of all my repositories", () => {
   const p = panel();
   assert.equal(p._tabCount("owned"), null);
