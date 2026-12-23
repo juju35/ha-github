@@ -60,6 +60,8 @@ class GitHubPanelOwned {
     const slot = this.shadowRoot?.getElementById?.("owned-handle");
     if (slot && githubPanelSetHtml(slot, this._ownedHandleHtml())) this._bindOwnedHandle(slot);
     this._renderMyIssues();
+    // Its Dependabot strip
+    if (this._mine) this._renderMine();
     this._updateTabBadges();
   }
 

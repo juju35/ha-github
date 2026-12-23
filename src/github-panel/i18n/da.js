@@ -55,4 +55,5 @@ export default [
   "Forrige side", "Næste side", "{from}–{to} af {total}",
   "{n} pr. side", "Vis alle", "Elementer pr. side",
   "Opdater", "Opdaterer…", "Opdater #{number} med {base}?", "Rebase: dens commits omskrives oven på basisgrenen, og tjekkene kører igen.", "Bagud i forhold til {base}: opdater først grenen.", "Bagud", "Ikke opdateret. {error}",
+  "Flet alle ({n})", "Opdater alle ({n})", "Flet Dependabots pull requests ({n})?", "Opdater Dependabots pull requests ({n})?", "Hver enkelt tjekkes igen på GitHub lige inden.", "Bagud: {n}, opdateres først (én pr. repository) og kan flettes, når deres tjek er bestået.", "Flet alle", "Opdater alle", "Stop", "Luk", "Klar: {n}", "Bagud: {n}", "I gang: {n}", "Blokeret: {n}", "Repositories: {n}", "Flettet: {n}", "Opdateret: {n} — kan flettes, når deres tjek er bestået", "Venter på en anden i deres repository: {n}",
 ];

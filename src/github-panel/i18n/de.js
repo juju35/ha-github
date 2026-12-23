@@ -55,4 +55,5 @@ export default [
   "Vorherige Seite", "Nächste Seite", "{from}–{to} von {total}",
   "{n} pro Seite", "Alle anzeigen", "Einträge pro Seite",
   "Aktualisieren", "Wird aktualisiert…", "#{number} mit {base} aktualisieren?", "Rebase: die Commits werden auf dem Basis-Branch neu geschrieben und die Prüfungen laufen erneut.", "Hinter {base}: zuerst den Branch aktualisieren.", "Veraltet", "Nicht aktualisiert. {error}",
+  "Alle mergen ({n})", "Alle aktualisieren ({n})", "Dependabot-Pull-Requests mergen ({n})?", "Dependabot-Pull-Requests aktualisieren ({n})?", "Jeder wird unmittelbar vorher auf GitHub erneut geprüft.", "Veraltet: {n}, zuerst aktualisiert (einer pro Repository), zu mergen, sobald die Prüfungen bestanden sind.", "Alle mergen", "Alle aktualisieren", "Anhalten", "Schließen", "Bereit: {n}", "Veraltet: {n}", "Laufend: {n}", "Blockiert: {n}", "Repositorys: {n}", "Gemergt: {n}", "Aktualisiert: {n} — zu mergen, sobald die Prüfungen bestanden sind", "Warten auf einen anderen ihres Repositorys: {n}",
 ];

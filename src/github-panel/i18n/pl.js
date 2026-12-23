@@ -55,4 +55,5 @@ export default [
   "Poprzednia strona", "Następna strona", "{from}–{to} z {total}",
   "{n} na stronę", "Pokaż wszystko", "Elementów na stronę",
   "Aktualizuj", "Aktualizowanie…", "Zaktualizować #{number} z {base}?", "Rebase: commity zostaną przepisane na gałąź bazową, a testy uruchomione ponownie.", "W tyle za {base}: najpierw zaktualizuj gałąź.", "Nieaktualny", "Nie zaktualizowano. {error}",
+  "Scal wszystkie ({n})", "Aktualizuj wszystkie ({n})", "Scalić pull requesty Dependabota ({n})?", "Zaktualizować pull requesty Dependabota ({n})?", "Każdy jest tuż przed tym ponownie sprawdzany na GitHubie.", "Nieaktualne: {n}, najpierw aktualizowane (po jednym na repozytorium), do scalenia po zaliczeniu testów.", "Scal wszystkie", "Aktualizuj wszystkie", "Zatrzymaj", "Zamknij", "Gotowe: {n}", "Nieaktualne: {n}", "W toku: {n}", "Zablokowane: {n}", "Repozytoria: {n}", "Scalone: {n}", "Zaktualizowane: {n} — do scalenia po zaliczeniu testów", "Czekają na inny z ich repozytorium: {n}",
 ];

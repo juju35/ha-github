@@ -40,16 +40,21 @@ class GitHubPanelMine {
     }
     const pulls = this._mine.pulls || [];
     const { rows, pager } = this._page("mine", pulls);
+    const bot = this._botHtml();
     const notes = [];
     if (this._mine.error) notes.push(`<div class="note bad" role="status">${esc(this._t("items_error", { error: this._mine.error }))}</div>`);
     host.innerHTML = `
       ${top({ tone: this._mine.error ? "bad" : pulls.length ? "" : "muted", text: this._t("open_n", { n: pulls.length }) }, this._fetchedLine(this._mine),
         `<div class="chips"><span class="grow"></span><button class="act quiet" data-action="refresh"${this._mineBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes.join("")}`)}
+      ${bot ? `<div class="card list">${bot}</div>` : ""}
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("open_n", { n: pulls.length }))}</h2></div>
         <div class="rows">${pulls.length ? rows.map((i) => this._pullHtml(i, "mine", true)).join("") : `<div class="note">${esc(this._t("no_mine"))}</div>`}</div>${pager}
       </div>`;
-    host.querySelector("[data-action=refresh]")?.addEventListener("click", () => this._loadMine(true));
+    host.querySelector("[data-action=refresh]")?.addEventListener("click", () => {
+      this._loadMine(true);
+      this._loadOwnedTodo(true);
+    });
   }
 }
 

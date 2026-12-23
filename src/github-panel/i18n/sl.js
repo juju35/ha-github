@@ -55,4 +55,5 @@ export default [
   "Prejšnja stran", "Naslednja stran", "{from}–{to} od {total}",
   "{n} na stran", "Prikaži vse", "Elementov na stran",
   "Posodobi", "Posodabljanje…", "Posodobim #{number} z {base}?", "Rebase: njegovi commiti se prepišejo na vrh osnovne veje, preverjanja pa se znova zaženejo.", "Zaostaja za {base}: najprej posodobite vejo.", "Zaostaja", "Ni posodobljeno. {error}",
+  "Združi vse ({n})", "Posodobi vse ({n})", "Združim pull requeste Dependabota ({n})?", "Posodobim pull requeste Dependabota ({n})?", "Vsak se tik pred tem znova preveri na GitHubu.", "Zaostajajo: {n}, najprej se posodobijo (po eden na repozitorij), za združitev po uspešnih preverjanjih.", "Združi vse", "Posodobi vse", "Ustavi", "Zapri", "Pripravljeni: {n}", "Zaostajajo: {n}", "Potekajo: {n}", "Blokirani: {n}", "Repozitoriji: {n}", "Združeni: {n}", "Posodobljeni: {n} — za združitev po uspešnih preverjanjih", "Čakajo na drugega iz svojega repozitorija: {n}",
 ];

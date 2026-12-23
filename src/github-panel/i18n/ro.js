@@ -55,4 +55,5 @@ export default [
   "Pagina anterioară", "Pagina următoare", "{from}–{to} din {total}",
   "{n} pe pagină", "Afișează tot", "Elemente pe pagină",
   "Actualizează", "Se actualizează…", "Actualizezi #{number} cu {base}?", "Rebase: commiturile sale sunt rescrise peste ramura de bază, iar verificările rulează din nou.", "În urma {base}: actualizează mai întâi ramura.", "În urmă", "Neactualizat. {error}",
+  "Îmbină tot ({n})", "Actualizează tot ({n})", "Îmbini pull request-urile Dependabot ({n})?", "Actualizezi pull request-urile Dependabot ({n})?", "Fiecare este reverificat pe GitHub chiar înainte.", "În urmă: {n}, actualizate mai întâi (unul per depozit), de îmbinat după ce verificările reușesc.", "Îmbină tot", "Actualizează tot", "Oprește", "Închide", "Pregătite: {n}", "În urmă: {n}", "În curs: {n}", "Blocate: {n}", "Depozite: {n}", "Îmbinate: {n}", "Actualizate: {n} — de îmbinat după ce verificările reușesc", "Așteaptă altul din depozitul lor: {n}",
 ];

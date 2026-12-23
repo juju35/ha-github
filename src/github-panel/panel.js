@@ -53,6 +53,7 @@ export class GitHubPanel extends HTMLElement {
     this.shadowRoot.addEventListener?.("click", moreInfo);
     this.shadowRoot.addEventListener?.("keydown", moreInfo);
     this.shadowRoot.addEventListener?.("click", (ev) => this._mergeClick(ev));
+    this.shadowRoot.addEventListener?.("click", (ev) => this._botClick(ev));
     this.shadowRoot.addEventListener?.("click", (ev) => this._pageClick(ev));
     this.shadowRoot.addEventListener?.("change", (ev) => this._pageSizeChange(ev));
     this._tab = GITHUB_PANEL_HOME;
@@ -84,6 +85,7 @@ export class GitHubPanel extends HTMLElement {
     this._branchConfirm = false;
     this._branchResult = null; // the last deletion's results
     this._merge = null; // the pull request being merged: { key, sha, busy, error } (null: none asked)
+    this._bot = null; // the Dependabot pull requests merged together: { step: ask | run | done, … }
     this._pages = new Map(); // the position of the first item shown of each long list (none: 0)
     this._gh = null; // the GitHub CLI on the Home Assistant host: { installed, authenticated, login, error }
     this._form = GitHubPanel.emptyForm(); // New repository
@@ -366,8 +368,8 @@ export class GitHubPanel extends HTMLElement {
 
   _goTab(tab, focus) {
     // A merge being confirmed is not kept from one tab to the next
-    if (this._merge && !this._merge.busy) {
-      this._merge = null;
+    if ((this._merge || this._bot) && !this._merge?.busy) {
+      this._merge = this._bot = null;
       this._renderMerge();
     }
     if (!GITHUB_PANEL_TABS.includes(tab) || !this._tabShown(tab)) return;

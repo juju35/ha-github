@@ -55,4 +55,5 @@ export default [
   "Iepriekšējā lapa", "Nākamā lapa", "{from}–{to} no {total}",
   "{n} lapā", "Rādīt visu", "Vienumi lapā",
   "Atjaunināt", "Notiek atjaunināšana…", "Atjaunināt #{number} ar {base}?", "Rebase: tā commit tiek pārrakstīti bāzes zara galā, un pārbaudes tiek palaistas vēlreiz.", "Atpaliek no {base}: vispirms atjauniniet zaru.", "Atpaliek", "Nav atjaunināts. {error}",
+  "Sapludināt visus ({n})", "Atjaunināt visus ({n})", "Sapludināt Dependabot pull pieprasījumus ({n})?", "Atjaunināt Dependabot pull pieprasījumus ({n})?", "Katrs tieši pirms tam tiek vēlreiz pārbaudīts GitHub.", "Atpaliek: {n}, vispirms tiek atjaunināti (pa vienam repozitorijā), sapludināmi pēc sekmīgām pārbaudēm.", "Sapludināt visus", "Atjaunināt visus", "Apturēt", "Aizvērt", "Gatavi: {n}", "Atpaliek: {n}", "Norisinās: {n}", "Bloķēti: {n}", "Repozitoriji: {n}", "Sapludināti: {n}", "Atjaunināti: {n} — sapludināmi pēc sekmīgām pārbaudēm", "Gaida citu no sava repozitorija: {n}",
 ];

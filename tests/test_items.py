@@ -17,6 +17,7 @@ from custom_components.github_card.items import (
     build_mine_query,
     build_query,
     parse,
+    parse_todo,
 )
 
 from .test_init import _setup, _ws
@@ -369,3 +370,16 @@ async def test_mine_reads_every_page(hass, github):
     with patch("custom_components.github_card.items._graphql", AsyncMock(side_effect=deepcopy([first, "http_403"]))):
         mine = await async_mine(hass, refresh=True)
     assert mine.error is None and len(mine.pulls) == 2
+
+
+def test_dependabot_pull_requests_are_the_bots_only():
+    """The login alone is not enough: the author has to be GitHub's bot."""
+    for author, expected in (
+        ({"__typename": "Bot", "login": "dependabot"}, True),
+        ({"__typename": "User", "login": "dependabot"}, False),
+        ({"__typename": "Bot", "login": "renovate"}, False),
+        (None, False),
+    ):
+        node = {**NODE, "author": author, "repository": {"nameWithOwner": "juju35/a"}}
+        _issues, pulls = parse_todo({"viewer": {"login": "juju35"}, "issues": {}, "pulls": {"nodes": [node]}})
+        assert [p["dependabot"] for p in pulls] == [expected]

@@ -55,4 +55,5 @@ export default [
   "Föregående sida", "Nästa sida", "{from}–{to} av {total}",
   "{n} per sida", "Visa alla", "Objekt per sida",
   "Uppdatera", "Uppdaterar…", "Uppdatera #{number} med {base}?", "Rebase: dess commits skrivs om ovanpå basgrenen och kontrollerna körs igen.", "Efter {base}: uppdatera grenen först.", "Efter", "Inte uppdaterad. {error}",
+  "Slå ihop alla ({n})", "Uppdatera alla ({n})", "Slå ihop Dependabots pull requests ({n})?", "Uppdatera Dependabots pull requests ({n})?", "Var och en kontrolleras igen på GitHub precis innan.", "Efter: {n}, uppdateras först (en per repo) och slås ihop när kontrollerna är godkända.", "Slå ihop alla", "Uppdatera alla", "Stoppa", "Stäng", "Klara: {n}", "Efter: {n}", "Pågår: {n}", "Blockerade: {n}", "Repon: {n}", "Sammanslagna: {n}", "Uppdaterade: {n} — slås ihop när kontrollerna är godkända", "Väntar på en annan i sitt repo: {n}",
 ];

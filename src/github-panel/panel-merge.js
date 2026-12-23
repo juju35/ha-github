@@ -41,15 +41,20 @@ class GitHubPanelMerge {
     return `<div class="mrow${under ? " asking" : ""}"><div class="crow">${row}${button}</div>${under}</div>`;
   }
 
+  /** The text of an answer of github_card/merge_pull or update_branch (gh's own message when it has none). */
+  _mergeWhy(error, base = "main") {
+    if (GITHUB_PANEL_MERGE_ERRORS.includes(error)) return this._t(`m_${error}`, { base });
+    return /^gh_(missing|not_authenticated)$/.test(error) ? this._t(`c_err_${error}`) : error;
+  }
+
   /** Under the row: the confirmation, or why the merge was refused (with Merge again when nothing blocks it now). */
   _mergeAskHtml(item, m, blocked) {
     const esc = githubPanelEsc;
     const update = !blocked && item.behind;
     const base = item.base || "main";
     const changes = !update && item.review === "CHANGES_REQUESTED";
-    const why = (e) => (GITHUB_PANEL_MERGE_ERRORS.includes(e) ? this._t(`m_${e}`, { base }) : /^gh_(missing|not_authenticated)$/.test(e) ? this._t(`c_err_${e}`) : e);
     const text = m.error
-      ? `<div class="note bad" role="alert">${esc(this._t(m.update ? "m_update_failed" : "m_failed", { error: why(m.error) }))}</div>`
+      ? `<div class="note bad" role="alert">${esc(this._t(m.update ? "m_update_failed" : "m_failed", { error: this._mergeWhy(m.error, base) }))}</div>`
       : `<div class="note"><b>${esc(this._t(update ? "m_update_confirm" : "m_confirm", { number: item.number, base }))}</b> ${esc(this._t(update ? "m_method_update" : `m_method_${item.method || "merge"}`))}</div>${changes ? `<div class="note warn">${esc(this._t("m_changes"))}</div>` : ""}`;
     const go = blocked ? "" : `<button class="act mgo${update ? " up" : ""}" data-merge="go" data-update="${update ? 1 : ""}">${githubPanelIcon(update ? "refresh" : "merge")}${esc(this._t(update ? "m_update" : "m_merge"))}</button>`;
     return `<div class="mask${m.error || changes ? " warn" : ""}"><div class="mtext">${text}</div>
@@ -91,6 +96,13 @@ class GitHubPanelMerge {
       ? root.querySelector?.("[data-merge=cancel]")
       : [...(root.querySelectorAll?.("[data-merge=ask]") || [])].find((b) => b.dataset.key === key && !b.disabled);
     (button || root.getElementById?.(`tabbtn-${this._tab}`))?.focus?.({ preventScroll: true });
+  }
+
+  /** `focus()` only when the focus went with the button pressed: not taken from what is used meanwhile (the search,
+   * another tab). */
+  _mergeFocusLost(focus) {
+    if (this.shadowRoot.activeElement) return;
+    if (typeof document === "undefined" || !document.activeElement || document.activeElement === document.body) focus();
   }
 
   /** The list a Merge button is in: the same pull request can be in two, loaded at different times. */
@@ -156,9 +168,7 @@ class GitHubPanelMerge {
       this._merge = { key, sha: result?.pull?.sha || sha, update, error: result?.error || "error" };
     }
     this._renderMerge();
-    // Only when the focus went with the button pressed: not taken from what is used meanwhile (the search, another tab)
-    const root = this.shadowRoot;
-    if (!root.activeElement && (typeof document === "undefined" || !document.activeElement || document.activeElement === document.body)) this._mergeFocus();
+    this._mergeFocusLost(() => this._mergeFocus());
   }
 
   // ── The Merge buttons waiting for their checks ──
@@ -169,6 +179,8 @@ class GitHubPanelMerge {
     const host = this.shadowRoot?.getElementById?.(this._tab);
     const keys = [...(host?.querySelectorAll?.("[data-merge=ask][disabled]") || [])].map((b) => b.dataset.key);
     if (this._merge?.error) keys.unshift(this._merge.key);
+    // Dependabot's too: its strip counts them all, in My pull requests as well, which does not list them
+    if (this._gh?.authenticated) for (const i of this._botPulls()) if (this._mergeBlocked(i)) keys.push(`handle\n${i.repo}\n${i.number}`);
     const pulls = new Map();
     for (const key of keys) {
       const [scope, repo, n] = key.split("\n");
