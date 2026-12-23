@@ -72,6 +72,12 @@ export class GitHubPanel extends HTMLElement {
     this._mine = null; // my open pull requests (any repository), loaded when the My pull requests tab opens
     this._mineBusy = false;
     this._sort = "followed"; // order of the Repositories tab
+    this._runs = null; // the workflow runs under way or queued, read again while their tab is shown
+    this._runFilter = "";
+    this._runOpen = null; // the run unfolded, and the one whose Cancel waits for the confirmation
+    this._runAsk = null;
+    this._runNote = null; // the answer of the last Cancel
+    this._runJobs = new Map(); // the jobs read, per run
     this._branches = null; // branches of my repositories, loaded when the Branches tab opens
     this._owned = null; // all my repositories with their counters, loaded when the My repositories tab opens
     this._ownedBusy = false;
@@ -161,8 +167,10 @@ export class GitHubPanel extends HTMLElement {
   connectedCallback() {
     if (this._hass && !this._unsub) this._subscribe();
     if (!this._fold && this.shadowRoot?.querySelector?.(".topbar")) this._attachFold();
+    this._fitScene();
     this._watchConnection(true);
     this._watchPulls();
+    this._watchRuns();
     // Back on the panel after a failed load: try again now.
     if (this._hass && this._failed) this._reload();
   }
@@ -170,9 +178,12 @@ export class GitHubPanel extends HTMLElement {
   disconnectedCallback() {
     this._fold?.detach();
     this._fold = null;
+    this._fitObserver?.disconnect();
+    this._fitted = null;
     this._watchConnection(false);
     clearTimeout(this._retryTimer);
     clearTimeout(this._watchTimer);
+    clearTimeout(this._runsTimer);
     for (const key of ["_unsub", "_itemsUnsub", "_ownedUnsub", "_closedUnsub"]) {
       if (!this[key]) continue;
       this[key].then((off) => off()).catch(() => {});
@@ -210,6 +221,7 @@ export class GitHubPanel extends HTMLElement {
     this._loadFailed = false;
     // To handle of My repositories at once (cached by the integration): the tab's badge
     await Promise.all([this._loadSettings(), this._load(), this._loadGh(), this._loadOwnedTodo()]);
+    this._loadRuns();
     // One retry for the lot, whichever failed
     this._retry(this._loadFailed);
   }
@@ -355,6 +367,7 @@ export class GitHubPanel extends HTMLElement {
   _tabs() {
     return GITHUB_PANEL_TABS.filter((tab) => {
       if (tab === "create") return Boolean(this._gh?.authenticated);
+      if (tab === "runs") return this._runsShown();
       if (tab === "issues" || tab === "pulls") return Boolean(this._overviewOk) && this._hasFollowed();
       if (tab === "repos") return Boolean(this._overviewOk) && this._reposUsed();
       return true;
@@ -396,10 +409,9 @@ export class GitHubPanel extends HTMLElement {
     }
     if (!GITHUB_PANEL_TABS.includes(tab) || !this._tabShown(tab)) return;
     this._showTab(tab, focus);
-    if (tab !== "repos" && this._followOpen) {
-      this._followOpen = false;
-      this._syncTabs();
-    }
+    if (tab !== "repos" && this._followOpen) this._followOpen = false;
+    // A tab shown while it is open only (Repositories opened from Settings, Running CI with nothing left) goes away
+    this._syncTabs();
     const base = (this._panel?.url_path || "github-config").replace(/^\//, "");
     try {
       history.replaceState(history.state, "", `/${base}${tab === GITHUB_PANEL_HOME ? "" : `/${tab}`}`);
@@ -431,6 +443,8 @@ export class GitHubPanel extends HTMLElement {
     this._checkPulls();
     this._watchPulls();
     if (tab === "branches" && !this._branches && !this._branchesBusy) this._loadBranches();
+    if (tab === "runs") this._loadRuns();
+    this._watchRuns();
     if (tab === "owned" && !this._owned && !this._ownedBusy) this._loadOwned();
     else if (tab === "owned") this._loadRate();
     if (tab === "myissues") {
@@ -458,6 +472,7 @@ export class GitHubPanel extends HTMLElement {
       <main>
         <section id="tab-repos" role="tabpanel" aria-labelledby="tabbtn-repos"><div id="repos"></div></section>
         <section id="tab-owned" role="tabpanel" aria-labelledby="tabbtn-owned"><div id="owned"></div></section>
+        <section id="tab-runs" role="tabpanel" aria-labelledby="tabbtn-runs"><div id="runs"></div></section>
         <section id="tab-myissues" role="tabpanel" aria-labelledby="tabbtn-myissues"><div id="myissues"></div></section>
         <section id="tab-issues" role="tabpanel" aria-labelledby="tabbtn-issues"><div id="issues"></div></section>
         <section id="tab-pulls" role="tabpanel" aria-labelledby="tabbtn-pulls"><div id="pulls"></div></section>
@@ -493,6 +508,7 @@ export class GitHubPanel extends HTMLElement {
     this._renderHandle();
     this._renderMine();
     this._renderOwned();
+    this._renderRuns();
     this._renderBranches();
     this._renderCreate();
     this._renderSettings();
@@ -544,7 +560,7 @@ export class GitHubPanel extends HTMLElement {
 
   /** A tab's icon in the top bar, as in the tab's own header. */
   _tabIcon(tab) {
-    return { owned: "account", myissues: "issue", mine: "pr", issues: "issue", pulls: "pr", branches: "branch", create: "plus", settings: "cog" }[tab] || "code";
+    return { owned: "account", runs: "play", myissues: "issue", mine: "pr", issues: "issue", pulls: "pr", branches: "branch", create: "plus", settings: "cog" }[tab] || "code";
   }
 
   /** What the picture of a tab shows (see tab-scenes.js), from the data that tab lists. */
@@ -571,6 +587,7 @@ export class GitHubPanel extends HTMLElement {
       const review = last?.draft ? "" : { APPROVED: "good", CHANGES_REQUESTED: "bad", REVIEW_REQUIRED: "wait" }[last?.review] || "";
       return { ...open(count), review: count === 0 ? "good" : review };
     }
+    if (tab === "runs") return open(this._runs ? this._runs.runs.length : null);
     if (tab === "branches") return open(this._branches && !this._branches.error ? (this._branches.branches || []).length : null);
     if (tab === "create") {
       const f = this._form;

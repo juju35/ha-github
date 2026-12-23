@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "sv"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repon", "Aktivitet", "Inställningar", "GitHub-integration", "Laddar…",
+  "GitHub", "Repon", "Inställningar", "GitHub-integration", "Laddar…",
   "GitHub-integrationen är inte konfigurerad än. Lägg till den med ditt GitHub-konto: den här panelen följer dina repon genom den.",
   "Lägg till GitHub-integrationen",
   "GitHub-integrationen är inte laddad ({state}): följda repon visas, att följa nya kräver att den är laddad.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Mina pull requests", "Du har inga öppna pull requests.", "Kontroller godkända", "Kontroller misslyckades", "Kontroller pågår",
   // Downloads: row counter + page total
-  "Nedladdningar", "Totalt antal nedladdningar: {n}",
+  "Nedladdningar",
   "Dölj det övre fältet", "Namnlisten försvinner, flikarna stannar; menyknappen stannar där Home Assistant visar den.",
   "Följda", "Att följa", "Osparade ändringar", "Uppdaterad", "Aviseringar", "Uppdatering", "Panel", "Namnmönster", "Annat",
   "Att hantera", "Inget att hantera i de följda förråden", "+ {n} till",
@@ -62,4 +62,7 @@ export default [
   "Länkade pull requests", "Öppen", "Mergad", "Stängd", "Länkade issues",
   "Säkerhetsgranskning", "Assistenten läser all kod i repot och anger de sårbarheter den hittar, med allvarlighetsgrad och åtgärd. Den ändrar inget utan ditt godkännande och publicerar ingen av dem.", "Granska alla", "Assistenten granskar säkerheten i alla dina repon ({n}), utom arkiverade och forkar, i omgångar. Den anger sårbarheterna, ändrar inget utan ditt godkännande och publicerar ingen av dem.",
   "Återstående GitHub-anrop", "Återställs kl. {time}",
+  "Pågående CI", "Pågår", "I kö", "Utgåvor", "{n} pågår · {m} i kö", "Inget pågår", "Uppdateras var 30:e sekund medan fliken är öppen", "manuell", "schemalagd", "pull request", "push", "steg {n}/{total}", "Avbryt", "Avbryt körningen", "Låt den fortsätta", "Avbryta {workflow} i {repo}?", "Avbryta utgåvan av {repo}? Det som redan publicerats finns kvar.", "redan klar", "avbruten",
+  "sida {n}/{total}",
+  "nya commits sedan visningen: uppdatera och kontrollera dem",
 ];

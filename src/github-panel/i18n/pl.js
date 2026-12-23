@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "pl"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repozytoria", "Aktywność", "Ustawienia", "Integracja GitHub", "Ładowanie…",
+  "GitHub", "Repozytoria", "Ustawienia", "Integracja GitHub", "Ładowanie…",
   "Integracja GitHub nie jest jeszcze skonfigurowana. Dodaj ją z kontem GitHub: ten panel śledzi repozytoria za jej pośrednictwem.",
   "Dodaj integrację GitHub",
   "Integracja GitHub nie jest załadowana ({state}): śledzone repozytoria są wyświetlane, śledzenie nowych wymaga jej załadowania.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Moje pull requesty", "Nie masz żadnego otwartego pull requesta.", "Testy zaliczone", "Testy nieudane", "Testy w toku",
   // Downloads: row counter + page total
-  "Pobrania", "Łączna liczba pobrań: {n}",
+  "Pobrania",
   "Ukryj górny pasek", "Pasek tytułu znika, karty zostają; przycisk menu zostaje tam, gdzie pokazuje go Home Assistant.",
   "Obserwowane", "Do obserwowania", "Niezapisane zmiany", "Aktualne", "Powiadomienia", "Odświeżanie", "Panel", "Wzorce nazw", "Inne",
   "Do obsłużenia", "Nic do obsłużenia w obserwowanych repozytoriach", "+ {n} więcej",
@@ -62,4 +62,7 @@ export default [
   "Powiązane pull requesty", "Otwarty", "Scalony", "Zamknięty", "Powiązane zgłoszenia",
   "Audyt bezpieczeństwa", "Asystent czyta cały kod repozytorium i podaje znalezione luki wraz z wagą i poprawką. Niczego nie zmienia bez twojej zgody i żadnej nie publikuje.", "Audyt wszystkich", "Asystent sprawdza bezpieczeństwo wszystkich twoich repozytoriów ({n}), bez zarchiwizowanych i forków, partiami. Podaje znalezione luki, niczego nie zmienia bez twojej zgody i żadnej nie publikuje.",
   "Pozostałe zapytania GitHub", "Odnowienie o {time}",
+  "Trwające CI", "W toku", "Oczekujące", "Wydania", "{n} w toku · {m} oczekujących", "Nic nie działa", "Odświeżane co 30 s, gdy karta jest otwarta", "ręcznie", "zaplanowane", "pull request", "push", "krok {n}/{total}", "Anuluj", "Anuluj uruchomienie", "Zostaw", "Anulować {workflow} w {repo}?", "Anulować wydanie {repo}? To, co już opublikowano, pozostanie.", "już zakończone", "anulowano",
+  "strona {n}/{total}",
+  "nowe commity od czasu wyświetlenia: odśwież i sprawdź je",
 ];

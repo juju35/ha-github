@@ -13,11 +13,13 @@ class GitHubPanelBranches {
     if (!this._hass) return;
     this._branchesBusy = true;
     this._renderBranches();
+    const former = this._branches;
     try {
       this._branches = await this._hass.callWS({ type: "github_card/branches", refresh });
     } catch (err) {
       this._branches = { branches: [], error: this._errorText(err) };
     }
+    if (this._branches.error && former?.fetched_at) this._branches = { ...former, error: this._branches.error };
     this._branchesBusy = false;
     // A branch no longer listed is no longer ticked
     const keys = new Set((this._branches.branches || []).map((b) => this._branchKey(b)));
@@ -130,7 +132,7 @@ class GitHubPanelBranches {
       if (ok) notes.push(`<div class="note good" role="status">${esc(this._t("b_deleted", { n: ok }))}</div>`);
       if (failed.length) {
         const why = (e) =>
-          e === "default_branch" ? this._t("b_default_branch") : e === "invalid" || e === "not_listed" ? this._t("b_invalid") : /^gh_(missing|not_authenticated)$/.test(e) ? this._t(`c_err_${e}`) : e;
+          e === "moved" ? this._t("b_moved") : e === "default_branch" ? this._t("b_default_branch") : e === "invalid" || e === "not_listed" ? this._t("b_invalid") : /^gh_(missing|not_authenticated)$/.test(e) ? this._t(`c_err_${e}`) : e;
         notes.push(`<div class="note bad" role="status">${esc(this._t("b_failed", { n: failed.length }))}</div>`);
         notes.push(...failed.map((x) => `<div class="note bad">${esc(`${x.repo}/${x.branch} — ${why(x.error)}`)}</div>`));
       }
@@ -208,7 +210,7 @@ class GitHubPanelBranches {
     try {
       this._branchResult = await this._hass.callWS({
         type: "github_card/delete_branches",
-        branches: shown.map((b) => ({ repo: b.repo, branch: b.branch })),
+        branches: shown.map((b) => ({ repo: b.repo, branch: b.branch, ...(b.sha ? { sha: b.sha } : {}) })),
       });
       if (!this._branchResult?.ok) this._branchResult = { results: shown.map((b) => ({ repo: b.repo, branch: b.branch, ok: false, error: this._branchResult?.error || "error" })) };
     } catch (err) {

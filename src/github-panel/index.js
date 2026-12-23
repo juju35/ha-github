@@ -23,6 +23,7 @@ import "./panel-merge.js";
 import "./panel-dependabot.js";
 import "./panel-myissues.js";
 import "./panel-branches.js";
+import "./panel-runs.js";
 import "./panel-create.js";
 import "./panel-settings.js";
 import "./panel-define.js";

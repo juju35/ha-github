@@ -10,11 +10,12 @@ class GitHubPanelItems {
 
   /** Open issues or pull requests across the followed repositories, for the tab badge; null for other tabs or before loading. */
   _tabCount(tab) {
+    if (tab === "runs") return this._runs?.runs?.length || null;
     // My repositories: the open pull requests of others (its To handle); My issues: the open issues — of all my
     // repositories, To handle's counts
     if (tab === "owned" || tab === "myissues") {
       const t = this._ownedTodo;
-      if (!t || t.busy || t.error) return null;
+      if (!t || t.busy || (t.error && !t.fetched_at)) return null;
       const key = tab === "owned" ? "pulls" : "issues";
       const open = Object.values(t.totals || {}).reduce((n, c) => n + (c[key] || 0), 0);
       // My issues: the closed issues with an unread comment after closing too
@@ -30,7 +31,7 @@ class GitHubPanelItems {
   _updateTabBadges() {
     const root = this.shadowRoot;
     if (!root) return;
-    for (const tab of ["owned", "myissues", "issues", "pulls"]) {
+    for (const tab of ["owned", "runs", "myissues", "issues", "pulls"]) {
       const button = root.getElementById?.(`tabbtn-${tab}`);
       if (!button) continue;
       const count = this._tabCount(tab);
@@ -52,6 +53,7 @@ class GitHubPanelItems {
   // The Refresh button: query GitHub now (out of the poller's cycle). The fresh items come back both as the
   // result and, because the server dispatches an update, through the items subscription.
   async _refreshItems() {
+    const former = this._items;
     this._itemsBusy = true;
     this._renderItems("issues");
     this._renderItems("pulls");
@@ -61,6 +63,8 @@ class GitHubPanelItems {
     } catch (err) {
       this._items = { issues: [], pulls: [], totals: {}, error: this._errorText(err) };
     }
+    // Not read this time: the former lists stay, with why
+    if (this._items.error && former?.fetched_at) this._items = { ...former, error: this._items.error };
     this._itemsBusy = false;
     this._renderItems("issues");
     this._renderItems("pulls");
@@ -269,10 +273,11 @@ class GitHubPanelItems {
    */
   async _copyLinks(items, button) {
     const text = items.map((i) => (/^https:\/\/github\.com\//.test(i.url) ? i.url : `https://github.com/${i.repo}`)).join("\n");
-    return this._copyText(text, button, "links_copied");
+    return this._copyText(text, button, "links_copied", "copy_links");
   }
 
-  async _copyText(text, button, done) {
+  /** `done` and `again`: the button's label once copied, then two seconds later. */
+  async _copyText(text, button, done, again) {
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -296,7 +301,7 @@ class GitHubPanelItems {
     button.innerHTML = `${githubPanelIcon("check")}${label}`;
     clearTimeout(this._copyTimer);
     this._copyTimer = setTimeout(() => {
-      if (button.isConnected) button.innerHTML = `${githubPanelIcon("copy")}${githubPanelEsc(this._t("copy_links"))}`;
+      if (button.isConnected) button.innerHTML = `${githubPanelIcon("copy")}${githubPanelEsc(this._t(again))}`;
     }, 2000);
   }
 }

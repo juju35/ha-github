@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "sk"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repozitáre", "Aktivita", "Nastavenia", "Integrácia GitHub", "Načítava sa…",
+  "GitHub", "Repozitáre", "Nastavenia", "Integrácia GitHub", "Načítava sa…",
   "Integrácia GitHub ešte nie je nastavená. Pridajte ju so svojím účtom GitHub: tento panel cez ňu sleduje vaše repozitáre.",
   "Pridať integráciu GitHub",
   "Integrácia GitHub nie je načítaná ({state}): sledované repozitáre sú uvedené, sledovanie nových vyžaduje, aby bola načítaná.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Moje pull requesty", "Nemáte žiadny otvorený pull request.", "Kontroly prešli", "Kontroly zlyhali", "Kontroly prebiehajú",
   // Downloads: row counter + page total
-  "Stiahnutia", "Stiahnutí spolu: {n}",
+  "Stiahnutia",
   "Skryť horný panel", "Lišta s názvom zmizne, karty zostanú; tlačidlo ponuky zostane tam, kde ho Home Assistant zobrazuje.",
   "Sledované", "Na sledovanie", "Neuložené zmeny", "Aktuálne", "Upozornenia", "Obnovovanie", "Panel", "Vzory názvov", "Iné",
   "Na vybavenie", "Nič na vybavenie v sledovaných repozitároch", "+ ďalších {n}",
@@ -62,4 +62,7 @@ export default [
   "Prepojené pull requesty", "Otvorený", "Zlúčený", "Zatvorený", "Prepojené issues",
   "Bezpečnostný audit", "Asistent prečíta celý kód repozitára a uvedie nájdené zraniteľnosti so závažnosťou a opravou. Bez tvojho súhlasu nič nezmení a žiadnu nezverejní.", "Audit všetkých", "Asistent po dávkach preverí bezpečnosť všetkých tvojich repozitárov ({n}) okrem archivovaných a forkov. Uvedie zraniteľnosti, bez tvojho súhlasu nič nezmení a žiadnu nezverejní.",
   "Zostávajúce požiadavky GitHub", "Obnoví sa o {time}",
+  "Prebiehajúce CI", "Prebieha", "Čaká", "Vydania", "{n} prebieha · {m} čaká", "Nič neprebieha", "Obnovuje sa každých 30 s, kým je karta otvorená", "ručne", "naplánované", "pull request", "push", "krok {n}/{total}", "Zrušiť", "Zrušiť beh", "Nechať bežať", "Zrušiť {workflow} v {repo}?", "Zrušiť vydanie {repo}? Čo je už zverejnené, zostane.", "už skončené", "zrušené",
+  "strana {n}/{total}",
+  "nové commity od zobrazenia: obnovte a skontrolujte ich",
 ];

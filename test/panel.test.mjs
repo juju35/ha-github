@@ -210,15 +210,8 @@ test("sorts of the Repositories tab: followed first by default, name, and the fo
   assert.deepEqual(order(), ["juju35/ha-parcel", "juju35/aaos-parcel"]);
 });
 
-test("Repositories head: totals of the followed repositories (stars, open issues and pull requests); no Activity tab", () => {
+test("The former Activity address opens the first tab", () => {
   const p = panel();
-  p._overview.sensors = { "juju35/ha-parcel": { stargazers_count: "sensor.s", issues_count: "sensor.i", pulls_count: "sensor.p" } };
-  p._hass.states = { "sensor.s": { state: "1840" }, "sensor.i": { state: "3" }, "sensor.p": { state: "1" } };
-  const html = p._totalsHtml();
-  assert.match(html, /1,8\s?k/);
-  assert.match(html, /Ouvertes : 4/);
-  p._overview.sensors = {};
-  assert.equal(p._totalsHtml(), "");
   // The former Activity address opens the first tab (My repositories)
   p.route = { path: "/activity" };
   assert.equal(p._tab, "owned");
@@ -1258,6 +1251,7 @@ test("Long lists: another number per page stays around the items shown; all of t
   const choose = (n) => p._pageSizeChange({ target: { closest: () => ({ value: String(n) }) } });
   p._pages.set("mine", 60);
   assert.deepEqual([page().from, page().rows.length], [60, 20]);
+  assert.match(page().pager, /61–80 sur 134 · page 4\/7</);
   choose(50);
   assert.deepEqual([page().from, page().rows.length], [50, 50]);
   assert.match(page().pager, /<option value="50" selected>50 par page/);
@@ -1265,7 +1259,7 @@ test("Long lists: another number per page stays around the items shown; all of t
   assert.equal(page().from, 0);
   choose(0);
   assert.equal(page().rows.length, 134);
-  assert.match(page().pager, /1–134 sur 134/);
+  assert.match(page().pager, /1–134 sur 134</, "all shown: no page number");
   assert.doesNotMatch(page().pager, /data-page/);
   assert.match(page().pager, /<option value="0" selected>Tout afficher/);
   choose(20);
@@ -1283,6 +1277,13 @@ test("Merge: every waiting button is read again, 20 at a time, the running check
   await p._checkPulls();
   assert.deepEqual([...calls.map((c) => c.pulls.length)], [20, 5]);
   assert.equal(calls[0].pulls[0].number, 99);
+  // On the timer: the running checks alone, the failed ones again after five minutes
+  calls.length = 0;
+  await p._checkPulls(true);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.map((c) => c.pulls))), [[{ repo: "a/b", number: 99 }]]);
+  p._slowChecked = Date.now() - 300001;
+  await p._checkPulls(true);
+  assert.equal(calls.slice(1).flatMap((c) => c.pulls).length, 25);
 });
 
 test("Merge: Update instead on a pull request behind its base branch, then its checks are waited for", async () => {
@@ -1552,4 +1553,129 @@ test("My repositories: the GitHub requests left, coloured when few remain", asyn
   p._hass.callWS = async () => { throw new Error("unknown command"); };
   await p._loadRate();
   assert.equal(p._rate.rest.remaining, 4900);
+});
+
+test("Running CI: shown while something runs, the releases first, jobs of the unfolded run, a run cancelled", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const run = (id, more) => ({ id, repo: `juju35/ha-${id}`, workflow: "Validate", event: "push", branch: "main", pr: null, title: "x", status: "in_progress", release: false, version: null, started: `2026-01-01T00:00:0${id}Z`, url: "u", ...more });
+  let runs = [run(1), run(2, { status: "queued" }), run(3, { status: "queued", release: true, workflow: "Release", version: "v1.2.3" }), run(4, { pr: 7, event: "dynamic" })];
+  let cancel = { ok: true };
+  p._hass.callWS = async (msg) => {
+    calls.push(msg);
+    if (msg.type.endsWith("/runs")) return { runs, error: null };
+    if (msg.type.endsWith("/cancel_run")) return cancel;
+    return { jobs: [{ name: "Tests", status: "in_progress", step: "pytest", done: 4, total: 9 }, { name: "Lint", status: "completed", conclusion: "cancelled", seconds: 72 }] };
+  };
+  p._gh = { authenticated: true };
+  assert.ok(!p._tabs().includes("runs"));
+  await p._loadRuns();
+  assert.equal(calls[0].follow, false, "another tab is open: only whether something runs");
+  assert.ok(p._tabs().includes("runs"));
+  assert.equal(p._tabCount("runs"), 4);
+  assert.deepEqual([...p._runRows().map((r) => r.id)], [3, 1, 4, 2]);
+  p._runFilter = "wait";
+  assert.deepEqual([...p._runRows().map((r) => r.id)], [3, 2]);
+  p._runFilter = "";
+  assert.match(p._runHtml(runs[2]), /row rel[\s\S]*v1\.2\.3[\s\S]*data-run-stop="3"/);
+  assert.match(p._runHtml(runs[3]), /#7<[\s\S]*>dynamic</);
+  // Unfolded: its jobs, read with each round on the tab
+  p._tab = "runs";
+  p._runOpen = 1;
+  await p._loadRuns();
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { type: "github_card/run_jobs", repo: "juju35/ha-1", run: 1 });
+  assert.match(p._runHtml(runs[0]), /job now[\s\S]*pytest · étape 5\/9[\s\S]*job bad[\s\S]*1 min 12 s/);
+  // Cancelled: it leaves; a refusal says why and it stays
+  await p._cancelRun(3);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { type: "github_card/cancel_run", repo: "juju35/ha-3", run: 3 });
+  assert.equal(p._runNote.tone, "good");
+  assert.equal(p._tabCount("runs"), 3);
+  cancel = { ok: false, error: "gh: forbidden" };
+  await p._cancelRun(1);
+  assert.match(p._runNote.text, /ha-1 · Validate: gh: forbidden/);
+  assert.equal(p._tabCount("runs"), 3);
+  p._gh = null;
+  assert.doesNotMatch(p._runHtml(runs[0]), /data-run-stop/);
+  // Nothing left: the tab stays while it is open
+  runs = [];
+  await p._loadRuns();
+  assert.ok(p._tabs().includes("runs"));
+  p._tab = "owned";
+  assert.ok(!p._tabs().includes("runs"));
+});
+
+test("Running CI: a long list is paginated, a filter goes back to its first page", () => {
+  const p = panel();
+  const host = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  p.shadowRoot.getElementById = (id) => (id === "runs" ? host : null);
+  const runs = Array.from({ length: 45 }, (_, i) => ({ id: i + 1, repo: `a/r${i + 1}`, workflow: "CI", title: "x", status: "queued", started: `2026-01-01T00:00:${String(i).padStart(2, "0")}Z` }));
+  p._runs = { runs, error: null };
+  const rows = () => (host.innerHTML.match(/<a class="link"/g) || []).length;
+  p._renderRuns();
+  assert.equal(rows(), 20);
+  p._pageClick({ target: { closest: () => ({ disabled: false, dataset: { page: "runs", to: "40" }, classList: { contains: () => false } }) } });
+  assert.equal(rows(), 5);
+  // Fewer runs at the next round: the last page left
+  p._runs = { runs: runs.slice(0, 10), error: null };
+  p._renderRuns();
+  assert.equal(rows(), 10);
+});
+
+test("A failed refresh keeps the lists shown, with why; a refused save says why", async () => {
+  const p = panel();
+  const pull = { repo: "juju35/a", number: 1, title: "Kept", url: "https://github.com/juju35/a/pull/1", author: "x" };
+  p._ownedTodo = { issues: [pull], pulls: [pull], totals: { juju35: { issues: 1, pulls: 1 } }, fetched_at: 1 };
+  p._mine = { pulls: [pull], fetched_at: 1 };
+  p._hass.callWS = async () => ({ issues: [], pulls: [], error: "graphql: resources" });
+  await p._loadOwnedTodo(true);
+  await p._loadMine(true);
+  assert.equal(p._mine.pulls.length, 1);
+  assert.match(p._ownedHandleHtml(), /graphql: resources[\s\S]*Kept/);
+  assert.equal(p._tabCount("myissues"), 1);
+  p._hass.callWS = async (msg) => {
+    if (msg.type.endsWith("update_settings")) throw { message: "refused" };
+    return {};
+  };
+  p._draft = { filter: "x" };
+  await p._save();
+  assert.equal(p._saveError, "refused");
+  assert.equal(p._draft.filter, "x");
+});
+
+test("Copy: the button gets its own label back", async () => {
+  const p = panel();
+  const button = { isConnected: true, innerHTML: "" };
+  await p._copyText("x", button, "ai_copied", "ai_copy");
+  timers.at(-1).fn();
+  assert.match(button.innerHTML, /Copier le prompt/);
+});
+
+test("Running CI: its tab opened during a read from another one is read closely right after", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const answers = [];
+  p._hass.callWS = (msg) => (calls.push(msg), new Promise((r) => answers.push(r)));
+  const first = p._loadRuns();
+  p._tab = "runs";
+  p._loadRuns();
+  assert.equal(calls.length, 1);
+  answers[0]({ runs: [], error: null });
+  await new Promise(setImmediate);
+  assert.deepEqual([...calls.map((c) => c.follow)], [false, true]);
+  answers[1]({ runs: [], error: null });
+  await first;
+  // From tab to tab, the next read keeps its time
+  p._tab = "owned";
+  p._runsAt = Date.now() - 290000;
+  p._watchRuns();
+  assert.ok(timers.at(-1).ms <= 10000, String(timers.at(-1).ms));
+});
+
+test("A redraw in the background keeps the caret of the field being typed in", () => {
+  let caret = null;
+  const input = { type: "text", localName: "input", classList: [], attributes: [{ name: "data-form", value: "name" }], selectionStart: 2, selectionEnd: 4 };
+  const again = { focus() {}, setSelectionRange: (...at) => (caret = at) };
+  const host = { nodeType: 1, scrollTop: 0, getRootNode: () => ({ activeElement: input }), contains: () => true, querySelector: () => again };
+  lib.githubPanelKeepView(host, () => {});
+  assert.deepEqual(caret, [2, 4]);
 });

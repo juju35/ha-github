@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "da"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repositories", "Aktivitet", "Indstillinger", "GitHub-integration", "Indlæser…",
+  "GitHub", "Repositories", "Indstillinger", "GitHub-integration", "Indlæser…",
   "GitHub-integrationen er endnu ikke sat op. Tilføj den med din GitHub-konto: dette panel følger dine repositories gennem den.",
   "Tilføj GitHub-integrationen",
   "GitHub-integrationen er ikke indlæst ({state}): de fulgte repositories vises, at følge nye kræver at den er indlæst.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Mine pull requests", "Du har ingen åbne pull requests.", "Tjek bestået", "Tjek mislykkedes", "Tjek i gang",
   // Downloads: row counter + page total
-  "Downloads", "Downloads i alt: {n}",
+  "Downloads",
   "Skjul den øverste bjælke", "Titellinjen forsvinder, fanerne bliver; menuknappen bliver, hvor Home Assistant viser den.",
   "Fulgt", "At følge", "Ikke-gemte ændringer", "Opdateret", "Notifikationer", "Opdatering", "Panel", "Navnemønstre", "Andet",
   "Skal håndteres", "Intet at håndtere i de fulgte repositories", "+ {n} mere",
@@ -62,4 +62,7 @@ export default [
   "Tilknyttede pull requests", "Åben", "Merget", "Lukket", "Tilknyttede issues",
   "Sikkerhedsaudit", "Assistenten læser al koden i dette repository og giver dig de fundne sårbarheder med alvor og rettelse. Den ændrer intet uden din accept og offentliggør ingen af dem.", "Auditér alle", "Assistenten auditerer sikkerheden i alle dine repositories ({n}), undtagen arkiverede og forks, i portioner. Den giver dig sårbarhederne, ændrer intet uden din accept og offentliggør ingen af dem.",
   "Resterende GitHub-forespørgsler", "Nulstilles kl. {time}",
+  "Kørende CI", "Kører", "I kø", "Udgivelser", "{n} kører · {m} i kø", "Intet kører", "Opdateres hvert 30. sekund, mens fanen er åben", "manuel", "planlagt", "pull request", "push", "trin {n}/{total}", "Annuller", "Annuller kørslen", "Lad den køre", "Annullere {workflow} i {repo}?", "Annullere udgivelsen af {repo}? Det, der allerede er udgivet, bliver.", "allerede slut", "annulleret",
+  "side {n}/{total}",
+  "nye commits siden visningen: opdater og kontrollér dem",
 ];

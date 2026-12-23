@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "de"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repositorys", "Aktivität", "Einstellungen", "GitHub-Integration", "Wird geladen…",
+  "GitHub", "Repositorys", "Einstellungen", "GitHub-Integration", "Wird geladen…",
   "Die GitHub-Integration ist noch nicht eingerichtet. Füge sie mit deinem GitHub-Konto hinzu: Dieses Panel verfolgt deine Repositorys über sie.",
   "GitHub-Integration hinzufügen",
   "Die GitHub-Integration ist nicht geladen ({state}): Die verfolgten Repositorys werden angezeigt, zum Verfolgen neuer muss sie geladen sein.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Meine Pull Requests", "Du hast keinen offenen Pull Request.", "Prüfungen bestanden", "Prüfungen fehlgeschlagen", "Prüfungen laufen",
   // Downloads: row counter + page total
-  "Downloads", "Downloads insgesamt: {n}",
+  "Downloads",
   "Obere Leiste ausblenden", "Die Titelleiste verschwindet, die Tabs bleiben; der Menüknopf bleibt, wo Home Assistant ihn zeigt.",
   "Verfolgt", "Zu verfolgen", "Nicht gespeicherte Änderungen", "Aktuell", "Benachrichtigungen", "Aktualisierung", "Panel", "Namensmuster", "Andere",
   "Zu erledigen", "Nichts zu erledigen in den verfolgten Repositorys", "+ {n} weitere",
@@ -62,4 +62,7 @@ export default [
   "Verknüpfte Pull Requests", "Offen", "Gemergt", "Geschlossen", "Verknüpfte Issues",
   "Sicherheitsaudit", "Der Assistent liest den gesamten Code dieses Repositorys und nennt dir die gefundenen Schwachstellen mit Schweregrad und Lösung. Ohne deine Zustimmung ändert er nichts, und er veröffentlicht keine davon.", "Alle auditieren", "Der Assistent prüft die Sicherheit aller deiner Repositorys ({n}), ohne archivierte und Forks, in Gruppen. Er nennt dir die Schwachstellen, ändert nichts ohne deine Zustimmung und veröffentlicht keine davon.",
   "Verbleibende GitHub-Anfragen", "Zurückgesetzt um {time}",
+  "Laufende CI", "Läuft", "Wartend", "Releases", "{n} laufend · {m} wartend", "Nichts läuft", "Alle 30 s aktualisiert, solange der Tab offen ist", "manuell", "geplant", "Pull Request", "Push", "Schritt {n}/{total}", "Abbrechen", "Lauf abbrechen", "Weiterlaufen lassen", "{workflow} in {repo} abbrechen?", "Release von {repo} abbrechen? Bereits Veröffentlichtes bleibt.", "bereits beendet", "abgebrochen",
+  "Seite {n}/{total}",
+  "neue Commits seit der Anzeige: aktualisieren und prüfen",
 ];

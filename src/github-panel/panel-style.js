@@ -104,19 +104,10 @@ export const GITHUB_PANEL_STYLE = `${ghSceneStyle()}
     .fold:focus-visible { outline:2px solid var(--gh-accent); outline-offset:2px; }
     .fold > .i { color:var(--secondary-text-color); transition:transform .15s; }
     .row.open .fold > .i { transform:rotate(90deg); }
-    .totals { display:flex; align-items:center; gap:12px; margin-top:2px; }
-    .totals:empty { display:none; }
-    .totals > span { display:inline-flex; align-items:center; gap:3px; }
-    .totals .i { width:14px; height:14px; color:#e3a008; }
     .info { display:inline-flex; align-items:center; gap:10px; font-size:12px; color:var(--secondary-text-color); flex:none; }
     .info > span { display:inline-flex; align-items:center; gap:3px; }
     .info .i { width:14px; height:14px; }
     .info .star .i { color:#e3a008; } .info .ok .i { color:var(--tone-good); } .info .tag .i { color:var(--gh-accent); } .info .dl .i { color:#3b82f6; }
-    /* Total downloads of the followed repositories, at the foot of the Repositories tab */
-    .dl-total { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--secondary-text-color); }
-    .dl-total:empty { display:none; }
-    .dl-total:not(:empty) { border-top:1px solid var(--divider-color, rgba(127,127,127,.15)); padding-top:10px; margin-top:2px; }
-    .dl-total .i { width:16px; height:16px; color:#3b82f6; }
     .detail { padding:4px 0 12px 26px; }
     /* The unfolded repository and the account, drawn by the panel as the GitHub Card draws them: counter tiles,
        latest activity rows (each opens its more-info), links to GitHub as round icon buttons (never filled) */
@@ -141,9 +132,6 @@ export const GITHUB_PANEL_STYLE = `${ghSceneStyle()}
     .dt-row .k { color:var(--secondary-text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .dt-row .v { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .dt-row .v small { color:var(--secondary-text-color); font-size:11px; margin-left:4px; }
-    .dt-sec { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:500; color:var(--secondary-text-color); margin:4px 0 2px; }
-    .dt-sec > .i { width:16px; height:16px; }
-    .dt-sec .label { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     @container gh-dt (max-width: 300px) { .dt-row { grid-template-columns:18px minmax(0, 1fr) auto; } .dt-row .k { display:none; } }
     @media (max-width: 600px) { .info .tag, .info .ok:nth-child(3) { display:none; } .detail { padding-left:0; } }
     /* Confirmation in place of the row, like the card popups (at the top of what they act on) */
@@ -261,6 +249,22 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     @container (max-width:420px) { .gh-scene { display:none; } .bhead { right:0; } }
     /* Tiles and rows */
     .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; }
+    /* Running CI: a run's state, its jobs, the releases told apart */
+    .ic.run .i { animation:gh-turn 1.1s linear infinite; } @keyframes gh-turn { to { transform:rotate(360deg); } }
+    .ic.run { color:color-mix(in srgb, var(--tone-warn) 70%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-warn) 16%, transparent); }
+    .ic.wait { color:var(--secondary-text-color); background:color-mix(in srgb, var(--secondary-text-color) 14%, transparent); }
+    .row.rel { border-color:color-mix(in srgb, #3b82f6 45%, transparent); background:color-mix(in srgb, #3b82f6 7%, var(--gh-sec)); }
+    .rmeta { display:flex; align-items:center; gap:6px; flex:none; } .rmeta .rev { display:inline-flex; align-items:center; gap:4px; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .rmeta .rev .i { width:12px; height:12px; flex:none; } .rmeta .dur { font-size:12.5px; font-variant-numeric:tabular-nums; min-width:64px; text-align:right; color:var(--secondary-text-color); }
+    .rev.info2 { color:color-mix(in srgb, #3b82f6 60%, var(--primary-text-color)); background:color-mix(in srgb, #3b82f6 15%, transparent); }
+    .jobs { display:flex; flex-direction:column; gap:2px; } .job { display:flex; align-items:center; gap:8px; font-size:13px; padding:5px 0; min-width:0; }
+    .job .i { width:16px; height:16px; flex:none; color:var(--secondary-text-color); } .job.done .i { color:var(--tone-good); } .job.bad .i { color:var(--tone-bad); } .job.now .i { color:var(--tone-warn); animation:gh-turn 1.1s linear infinite; }
+    .job .jn { font-weight:500; } .job .js { color:var(--secondary-text-color); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; } .job .jt { color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+    .rmeta .rev:has(.i)::before { display:none; }
+    #runs .act.stop { min-width:0; } #runs .act.stop .i { color:var(--tone-bad); }
+    @media (prefers-reduced-motion: reduce) { .ic.run .i, .job.now .i { animation:none; } }
+    #runs { container-type:inline-size; }
+    @container (max-width:600px) { #runs .row:not(.confirm) { flex-wrap:wrap; } #runs .row .who { flex:1 1 calc(100% - 90px); } #runs .rmeta { order:2; flex:1 1 0; padding-left:36px; min-width:0; } #runs .rmeta .dur { margin-left:auto; } #runs .rmeta .ev, #runs .row.rel .rev.muted { display:none; } #runs .rmeta .dur { white-space:nowrap; } #runs .act.stop { padding:8px; } #runs .act.stop, #runs .row .link { order:3; } #runs .act.stop span { display:none; } }
     .rate { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; font-size:12.5px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; } .rate:empty { display:none; }
     /* My repositories: the counters in pairs, four in a row, two on a phone */
     #owned .kpis { grid-template-columns:repeat(4, minmax(0, 1fr)); }

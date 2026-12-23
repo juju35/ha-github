@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "en" (the source every other language follows), one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repositories", "Activity", "Settings", "GitHub integration", "Loading…",
+  "GitHub", "Repositories", "Settings", "GitHub integration", "Loading…",
   "The GitHub integration is not set up yet. Add it with your GitHub account: this panel follows your repositories through it.",
   "Add the GitHub integration",
   "The GitHub integration is not loaded ({state}): the followed repositories are listed, following new ones needs it loaded.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "My pull requests", "You have no open pull request.", "Checks passing", "Checks failing", "Checks running",
   // Downloads: row counter + page total
-  "Downloads", "Total downloads: {n}",
+  "Downloads",
   "Hide the top bar", "The title bar goes, the tabs stay; the menu button stays wherever Home Assistant shows it.",
   "Followed", "To follow", "Unsaved changes", "Up to date", "Notifications", "Refresh", "Panel", "Name patterns", "Other",
   "To handle", "Nothing to handle on your followed repositories", "+ {n} more",
@@ -62,4 +62,7 @@ export default [
   "Linked pull requests", "Open", "Merged", "Closed", "Linked issues",
   "Security audit", "The assistant reads all the code of this repository and gives you the vulnerabilities it finds, with their severity and a fix. It changes nothing without your agreement and publishes none of them.", "Audit all", "The assistant audits the security of all your repositories ({n}), archived ones and forks left out, in batches. It gives you the vulnerabilities found, changes nothing without your agreement and publishes none of them.",
   "GitHub requests left", "Starts again at {time}",
+  "Running CI", "Running", "Queued", "Releases", "{n} running · {m} queued", "Nothing is running", "Read again every 30 s while this tab is open", "manual", "scheduled", "pull request", "push", "step {n}/{total}", "Cancel", "Cancel the run", "Keep it", "Cancel {workflow} on {repo}?", "Cancel the release of {repo}? What is already published stays.", "already over", "cancelled",
+  "page {n}/{total}",
+  "new commits since it was listed: refresh and check them",
 ];

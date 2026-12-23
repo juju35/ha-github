@@ -13,11 +13,14 @@ class GitHubPanelMine {
     if (!this._hass) return;
     this._mineBusy = true;
     this._renderMine();
+    const former = this._mine;
     try {
       this._mine = await this._hass.callWS({ type: "github_card/mine", refresh });
     } catch (err) {
       this._mine = { pulls: [], error: this._errorText(err) };
     }
+    // Not read this time: the former list stays, with why
+    if (this._mine.error && former?.fetched_at) this._mine = { ...former, error: this._mine.error };
     this._mineBusy = false;
     this._renderMine();
   }

@@ -1,5 +1,5 @@
 import { GITHUB_PANEL_MAX_BRANCH_AGE, GITHUB_PANEL_MAX_REFRESH, GITHUB_PANEL_MIN_REFRESH } from "./core.js";
-import { githubPanelEsc, githubPanelHideMode, githubPanelIcon } from "./helpers.js";
+import { githubPanelEsc, githubPanelHideMode, githubPanelIcon, githubPanelKeepView } from "./helpers.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
@@ -53,7 +53,10 @@ class GitHubPanelSettings {
   _renderSettings() {
     this._syncScene();
     const host = this.shadowRoot.getElementById?.("settings");
-    if (!host) return;
+    if (host) githubPanelKeepView(host, () => this._drawSettings(host));
+  }
+
+  _drawSettings(host) {
     const esc = githubPanelEsc;
     if (!this._settings) {
       host.innerHTML = `<div class="card top">${this._banner("cog", this._t("settings"), null, this._t("loading"), "#7a8594")}</div>`;
@@ -113,12 +116,13 @@ class GitHubPanelSettings {
       </div>
       <div class="card savebar"><button class="act" data-action="save"${changed ? "" : " disabled"}>${esc(this._t("save"))}</button>
         ${changed ? `<button class="act quiet" data-action="revert">${esc(this._t("cancel"))}</button>` : ""}
-        <span class="note ${this._saved ? "good" : changed ? "warn" : ""}" role="status">${esc(this._saved ? this._t("saved") : changed ? this._t("unsaved") : "")}</span></div>`;
+        <span class="note ${this._saveError ? "bad" : this._saved ? "good" : changed ? "warn" : ""}" role="status">${esc(this._saveError ? this._t("error", { error: this._saveError }) : this._saved ? this._t("saved") : changed ? this._t("unsaved") : "")}</span></div>`;
     for (const input of host.querySelectorAll("input[data-key]")) {
       input.addEventListener(input.type === "checkbox" ? "change" : "input", () => {
         this._draft[input.dataset.key] =
           input.type === "checkbox" ? input.checked : input.type === "number" ? Number(input.value) : input.value;
         this._saved = false;
+        this._saveError = "";
         // Typing only refreshes the header, the button and the message, so the field keeps its focus
         const now = this._changed();
         this._syncScene();
@@ -195,6 +199,7 @@ class GitHubPanelSettings {
     host.querySelector("[data-action=save]")?.addEventListener("click", () => this._save());
     host.querySelector("[data-action=revert]")?.addEventListener("click", () => {
       this._draft = {};
+      this._saveError = "";
       this._refreshOther = false;
       this._ownedOther = false;
       this._renderSettings();
@@ -217,16 +222,18 @@ class GitHubPanelSettings {
       const n = Math.round(Number(draft.branch_age_days));
       draft.branch_age_days = Number.isFinite(n) ? Math.min(GITHUB_PANEL_MAX_BRANCH_AGE, Math.max(0, n)) : this._settings.branch_age_days;
     }
+    this._saveError = "";
     try {
       const res = await this._hass.callWS({ type: "github_card/update_settings", ...draft });
-      if (res.ok) {
+      if (!res.ok) this._saveError = this._errorText(res.error);
+      else {
         this._settings = res.settings;
         this._draft = {};
         this._saved = true;
         this._syncBare();
       }
     } catch (err) {
-      console.error("GitHub panel: could not save the settings", err);
+      this._saveError = this._errorText(err);
     }
     this._renderSettings();
     this._renderCreate();

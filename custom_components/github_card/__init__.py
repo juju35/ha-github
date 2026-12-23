@@ -17,6 +17,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .account import forget_account
 from .const import BADGE_URL, CARD_URL, DEFAULTS, DOMAIN, LEGACY_CARD_PATH, PANEL_PATH, PANEL_URL, VERSION
+from .kept import async_remove
 from .legacy_dashboard import async_check_legacy_dashboard
 from .notify import NewItemNotifier
 from .panel import async_register_panel
@@ -105,7 +106,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Drop the card's dashboard resource."""
+    """Drop what the integration stored and the card's dashboard resource."""
+    await async_remove(hass)
     if (resources := _storage_resources(hass)) is None:
         return
     hass.data[CARD_LOADED] = False

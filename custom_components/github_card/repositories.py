@@ -29,7 +29,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .account import access_token
+from .account import TOKEN_SEEN, access_token
 from .archived import async_archived
 from .const import (
     CONF_FILTER,
@@ -178,6 +178,8 @@ async def async_offered_cached(hass: HomeAssistant, entry: ConfigEntry) -> list[
     cached = cache.get(OFFERED_CACHE)
     if cached and cached[0] == key and time.monotonic() - cached[1] < OFFERED_CACHE_SECONDS:
         return cached[2]
+    access_token(hass, entry)  # the account the answer will be of
+    account = cache.get(TOKEN_SEEN)
     pending = cache.get(OFFERED_PENDING)
     if pending is None or pending[0] != key:
         task = hass.async_create_task(async_offered(hass, entry), "github_card offered repositories")
@@ -187,7 +189,8 @@ async def async_offered_cached(hass: HomeAssistant, entry: ConfigEntry) -> list[
     finally:
         if cache.get(OFFERED_PENDING) is pending and pending[1].done():
             del cache[OFFERED_PENDING]
-    if offered is not None:
+    access_token(hass, entry)
+    if offered is not None and cache.get(TOKEN_SEEN) == account:
         cache[OFFERED_CACHE] = (key, time.monotonic(), offered)
     return offered
 

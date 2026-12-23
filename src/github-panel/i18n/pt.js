@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "pt"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repositórios", "Atividade", "Definições", "Integração GitHub", "A carregar…",
+  "GitHub", "Repositórios", "Definições", "Integração GitHub", "A carregar…",
   "A integração GitHub ainda não está configurada. Adicione-a com a sua conta GitHub: este painel segue os seus repositórios através dela.",
   "Adicionar a integração GitHub",
   "A integração GitHub não está carregada ({state}): os repositórios seguidos são listados, seguir novos exige que esteja carregada.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Os meus pull requests", "Não tem nenhum pull request em aberto.", "Verificações aprovadas", "Verificações falhadas", "Verificações em curso",
   // Downloads: row counter + page total
-  "Transferências", "Total de transferências: {n}",
+  "Transferências",
   "Ocultar a barra superior", "A barra de título desaparece, os separadores ficam; o botão de menu fica onde o Home Assistant o mostra.",
   "Seguidos", "Por seguir", "Alterações não guardadas", "Atualizado", "Notificações", "Atualização", "Painel", "Padrões de nome", "Outro",
   "Por tratar", "Nada por tratar nos repositórios seguidos", "+ {n} mais",
@@ -62,4 +62,7 @@ export default [
   "Pull requests associados", "Aberto", "Integrado", "Fechado", "Issues associadas",
   "Auditoria de segurança", "O assistente lê todo o código do repositório e indica-te as vulnerabilidades encontradas, com a gravidade e uma correção. Não altera nada sem o teu acordo e não publica nenhuma.", "Auditar tudo", "O assistente audita a segurança de todos os teus repositórios ({n}), exceto arquivados e forks, por lotes. Indica-te as vulnerabilidades, não altera nada sem o teu acordo e não publica nenhuma.",
   "Pedidos ao GitHub restantes", "Reinicia às {time}",
+  "CI em curso", "Em curso", "Em espera", "Releases", "{n} em curso · {m} em espera", "Nada em curso", "Atualizado a cada 30 s enquanto o separador está aberto", "manual", "agendado", "pull request", "push", "passo {n}/{total}", "Cancelar", "Cancelar a execução", "Deixar continuar", "Cancelar {workflow} em {repo}?", "Cancelar a release de {repo}? O que já foi publicado mantém-se.", "já terminada", "cancelada",
+  "página {n}/{total}",
+  "novos commits desde a apresentação: atualize e verifique-os",
 ];

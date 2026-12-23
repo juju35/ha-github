@@ -30,6 +30,8 @@ _LOGGER = logging.getLogger(__name__)
 # The first fetch after Home Assistant starts, and a fetch after the followed repositories change, are deferred
 # by a few seconds rather than run at once, so startup is not blocked and bursts of follows coalesce.
 FIRST_FETCH_DELAY = 8
+# To handle is read by both background fetches: the second one takes what the first has just read
+TODO_SECONDS = 50
 
 
 class IntervalPoller:
@@ -122,10 +124,10 @@ class ItemsPoller(IntervalPoller):
         return max(MIN_REFRESH_MINUTES, min(MAX_REFRESH_MINUTES, minutes))
 
     async def _fetch(self) -> None:
-        await async_items(self._hass, refresh=True)
+        await async_items(self._hass, refresh=True, probe=True)
         # To handle in My repositories too (one search): the sidebar badge counts it, whatever the My repositories
         # background fetch
-        await async_owned_todo(self._hass, refresh=True)
+        await async_owned_todo(self._hass, refresh=True, max_age=TODO_SECONDS)
         async_dispatcher_send(self._hass, SIGNAL_ITEMS_UPDATED)
 
 
@@ -150,7 +152,7 @@ class OwnedPoller(IntervalPoller):
         # To handle follows the same rhythm (the panel reads it from the cache after the signal); not after a
         # failed list, which would fail the same way
         if not result.error:
-            await async_owned_todo(self._hass, refresh=True)
+            await async_owned_todo(self._hass, refresh=True, max_age=TODO_SECONDS)
         async_dispatcher_send(self._hass, SIGNAL_OWNED_UPDATED)
         if result.error:
             return  # the previous marks stay: nothing is notified twice nor missed after a failed fetch
@@ -173,4 +175,4 @@ class OwnedPoller(IntervalPoller):
                     async_notify(self._hass, CI, repo["name"], text.strip(), repo["ci"].get("url"))
             for repo in fixed:  # cleared even with the switch off (it may have been turned off since)
                 async_dismiss(self._hass, CI, repo["name"])
-        self._marks = marks(result.repositories)
+        self._marks = marks(result.repositories, self._marks)

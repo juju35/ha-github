@@ -2,7 +2,9 @@
 
 The GitHub integration only exposes counts and the latest issue / pull request of a repository. The full lists
 come from the GitHub GraphQL API, with the access token of the GitHub integration (no token of our own): one
-query for 20 repositories at a time, kept for a few minutes.
+query for 20 repositories at a time, kept for a few minutes. The background fetch first asks how many are open and when
+the last one changed (``build_probe``, a hundred repositories at a time), and reads again only the repositories where
+that moved, all of them once an hour.
 """
 
 from __future__ import annotations
@@ -31,6 +33,9 @@ _LOGGER = logging.getLogger(__name__)
 GRAPHQL_URL = "https://api.github.com/graphql"
 CACHE_SECONDS = 300
 CHUNK = 20
+PROBE_CHUNK = 100
+FULL_SECONDS = 3600  # the background fetch reads every repository again after this long
+READ_CACHE = "items_read"  # what each repository answered, and what the probe said of it
 PER_REPO = 50
 _NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
@@ -116,6 +121,37 @@ def build_query(repos: list[str], merge: bool = False) -> str:
             f"pullRequests({_ORDER}) {{ totalCount nodes {{ {_PULL_FIELDS} isDraft reviewDecision{pull_fields} }} }} }}"
         )
     return "query { viewer { login } " + " ".join(parts) + " }"
+
+
+def build_probe(repos: list[str]) -> str:
+    """How many issues and pull requests each repository has open, and when the last one changed."""
+    last = "states: OPEN, first: 1, orderBy: {field: UPDATED_AT, direction: DESC}"
+    parts = []
+    for i, repo in enumerate(repos):
+        owner, name = repo.split("/", 1)
+        fields = "{ totalCount nodes { number updatedAt } }"
+        parts.append(
+            f"r{i}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) "
+            f"{{ issues({last}) {fields} pullRequests({last}) {fields} }}"
+        )
+    return "query { " + " ".join(parts) + " }"
+
+
+def _missing(body: dict[str, Any]) -> set[str]:
+    """The aliases of a query GitHub says do not exist (deleted, or no longer readable)."""
+    return {str(e["path"][0]) for e in body.get("errors") or [] if e and e.get("type") == "NOT_FOUND" and e.get("path")}
+
+
+def _signature(node: Any) -> tuple[Any, ...] | None:
+    """What tells that nothing changed in a repository, from its probe or from its full answer."""
+    if not isinstance(node, dict):
+        return None
+    out: list[Any] = []
+    for key in ("issues", "pullRequests"):
+        found = node.get(key) or {}
+        first = next(iter(found.get("nodes") or []), None) or {}
+        out += [found.get("totalCount"), first.get("number"), first.get("updatedAt")]
+    return tuple(out)
 
 
 def linked_items(node: dict[str, Any]) -> list[dict[str, Any]]:
@@ -232,8 +268,37 @@ class Items:
         }
 
 
-async def async_items(hass: HomeAssistant, refresh: bool = False) -> Items:
-    """Open issues and pull requests of the followed repositories, from the cache unless stale or `refresh`."""
+@dataclass
+class Read:
+    """The followed repositories' answers, to ask again only for those that changed."""
+
+    viewer: str | None
+    at: float  # when all of them were read
+    nodes: dict[str, dict[str, Any] | None] = field(default_factory=dict)  # by the name asked
+
+
+async def _changed(
+    session: aiohttp.ClientSession, token: str, repos: list[str], read: Read | None, now: float
+) -> list[str]:
+    """The repositories to read: all of them the first time, after an hour or when the probe fails, else those the
+    probe says changed and the new ones."""
+    if not read or not read.nodes or now - read.at >= FULL_SECONDS:
+        return repos
+    changed = [r for r in repos if r not in read.nodes]
+    known = [r for r in repos if r in read.nodes]
+    chunks = [known[s : s + PROBE_CHUNK] for s in range(0, len(known), PROBE_CHUNK)]
+    bodies = await asyncio.gather(*(_graphql(session, token, build_probe(chunk)) for chunk in chunks))
+    for chunk, body in zip(chunks, bodies, strict=True):
+        data = body.get("data") if isinstance(body, dict) else None
+        if not data:
+            return repos
+        changed += [r for i, r in enumerate(chunk) if _signature(data.get(f"r{i}")) != _signature(read.nodes[r])]
+    return changed
+
+
+async def async_items(hass: HomeAssistant, refresh: bool = False, probe: bool = False) -> Items:
+    """Open issues and pull requests of the followed repositories, from the cache unless stale or `refresh`; with
+    ``probe``, only the repositories that changed are read again."""
     entry = github_entry(hass)
     if entry is None:
         return Items(error="github_not_configured")
@@ -250,27 +315,37 @@ async def async_items(hass: HomeAssistant, refresh: bool = False) -> Items:
     if not token:
         return Items(error="no_token")
     session = async_get_clientsession(hass)
-    issues, pulls, totals = [], [], {}
-    seen: set[str] = set()
+    former: Read | None = cache.get(READ_CACHE)
 
     async def _query(names: list[str]) -> dict[str, Any] | str:
         return await _graphql(session, token, build_query(names))
 
     # The queries of 20 repositories each run side by side (they waited for one another), parsed in order
     try:
-        bodies = await asyncio.gather(*(_query(repos[s : s + CHUNK]) for s in range(0, len(repos), CHUNK)))
-        for body in bodies:
+        asked = await _changed(session, token, repos, former, now) if probe else repos
+        chunks = [asked[s : s + CHUNK] for s in range(0, len(asked), CHUNK)]
+        whole = asked is repos or not former
+        read = Read(None, now) if whole else Read(former.viewer, former.at, dict(former.nodes))
+        bodies = await asyncio.gather(*(_query(chunk) for chunk in chunks))
+        for chunk, body in zip(chunks, bodies, strict=True):
             if isinstance(body, str):
                 return Items(error=body)
             data = body.get("data") or {}
-            viewer = (data.get("viewer") or {}).get("login")
-            i, p, t = parse(data, seen, viewer)
-            issues += i
-            pulls += p
-            totals.update(t)
+            # Refused by GitHub (HTTP 200, with errors): said, rather than taken for repositories with nothing open
+            if not data:
+                return Items(error=_graphql_error(body))
+            read.viewer = (data.get("viewer") or {}).get("login") or read.viewer
+            for i, name in enumerate(chunk):
+                node = data.get(f"r{i}")
+                if node is None and f"r{i}" not in _missing(body) and former:
+                    node = former.nodes.get(name)  # not read this time: its former items stay
+                read.nodes[name] = node
+        read.nodes = {name: read.nodes.get(name) for name in repos}
+        issues, pulls, totals = parse(read.nodes, None, read.viewer)
     except (aiohttp.ClientError, TimeoutError, ValueError, KeyError) as err:
         return Items(error=type(err).__name__)
-    items = Items(sorted(issues, key=_newest, reverse=True), sorted(pulls, key=_newest, reverse=True), totals, now)
+    cache[READ_CACHE] = read
+    items = Items(issues, pulls, totals, now)
     cache["items"] = (repos, items)
     return items
 
@@ -523,8 +598,17 @@ def _graphql_error(body: dict[str, Any], default: str = "error") -> str:
     return f"graphql: {(errors[0] or {}).get('message') or 'error'}" if errors else default
 
 
-async def async_owned_todo(hass: HomeAssistant, refresh: bool = False) -> Items:
-    """To handle in My repositories, from the cache unless stale or `refresh`."""
+async def async_owned_todo(hass: HomeAssistant, refresh: bool = False, max_age: float = 0) -> Items:
+    """To handle in My repositories, from the cache unless stale or `refresh` — one read less than ``max_age`` seconds
+    ago is kept even so: both background fetches ask for it, one after the other."""
+    async with hass.data.setdefault(DOMAIN, {}).setdefault("owned_todo_lock", asyncio.Lock()):
+        cached = current_todo(hass)
+        if cached and cached.fetched_at and time.time() - cached.fetched_at < max_age and _token(hass)[0]:
+            refresh = False
+        return await _owned_todo(hass, refresh)
+
+
+async def _owned_todo(hass: HomeAssistant, refresh: bool) -> Items:
     token, failed = _token(hass)
     if failed:
         return failed
@@ -538,7 +622,8 @@ async def async_owned_todo(hass: HomeAssistant, refresh: bool = False) -> Items:
     if isinstance(body, Items):
         return body
     data = body.get("data") or {}
-    if not data.get("issues") and not data.get("pulls"):
+    # One of the two missing is an error too: not taken for nothing open
+    if not data.get("issues") or not data.get("pulls"):
         return Items(error=_graphql_error(body))
     await _more_nodes(hass, token, data, "issues", lambda after: build_todo_query(owner, after), TODO_ISSUES_PAGES)
     await _more_nodes(
@@ -568,6 +653,8 @@ async def _more_nodes(
         body = await _answer(hass, token, query(page["endCursor"]))
         more = None if isinstance(body, Items) else (body.get("data") or {}).get(key)
         if not more:
+            why = body.error if isinstance(body, Items) else _graphql_error(body)
+            _LOGGER.warning("GitHub gave only the first %d results of the search %s: %s", len(nodes), key, why)
             break
         nodes += more.get("nodes") or []
         page = more.get("pageInfo") or {}

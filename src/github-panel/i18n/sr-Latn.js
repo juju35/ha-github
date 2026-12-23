@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "sr-Latn"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repozitorijumi", "Aktivnost", "Podešavanja", "Integracija GitHub", "Učitavanje…",
+  "GitHub", "Repozitorijumi", "Podešavanja", "Integracija GitHub", "Učitavanje…",
   "Integracija GitHub još nije podešena. Dodajte je sa svojim GitHub nalogom: ovaj panel prati vaše repozitorijume preko nje.",
   "Dodaj integraciju GitHub",
   "Integracija GitHub nije učitana ({state}): praćeni repozitorijumi su navedeni, za praćenje novih mora biti učitana.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Moji pull zahtevi", "Nemate otvorenih pull zahteva.", "Provere uspešne", "Provere neuspešne", "Provere u toku",
   // Downloads: row counter + page total
-  "Preuzimanja", "Ukupno preuzimanja: {n}",
+  "Preuzimanja",
   "Sakrij gornju traku", "Traka naslova nestaje, kartice ostaju; dugme menija ostaje gde ga Home Assistant prikazuje.",
   "Praćeni", "Za praćenje", "Nesačuvane izmene", "Ažurno", "Obaveštenja", "Osvežavanje", "Panel", "Obrasci imena", "Drugo",
   "Za obradu", "Ništa za obradu u praćenim repozitorijumima", "+ još {n}",
@@ -62,4 +62,7 @@ export default [
   "Povezani pull request-ovi", "Otvoren", "Spojen", "Zatvoren", "Povezani issue-i",
   "Bezbednosna provera", "Asistent čita ceo kod repozitorijuma i navodi pronađene ranjivosti, sa ozbiljnošću i ispravkom. Ništa ne menja bez tvoje saglasnosti i nijednu ne objavljuje.", "Proveri sve", "Asistent proverava bezbednost svih tvojih repozitorijuma ({n}), osim arhiviranih i forkova, u grupama. Navodi ranjivosti, ništa ne menja bez tvoje saglasnosti i nijednu ne objavljuje.",
   "Preostali GitHub zahtevi", "Ponovo od {time}",
+  "CI u toku", "U toku", "Na čekanju", "Izdanja", "{n} u toku · {m} na čekanju", "Ništa nije u toku", "Osvežava se na 30 s dok je kartica otvorena", "ručno", "zakazano", "pull request", "push", "korak {n}/{total}", "Otkaži", "Otkaži izvršavanje", "Neka radi", "Otkazati {workflow} u {repo}?", "Otkazati izdanje {repo}? Već objavljeno ostaje.", "već završeno", "otkazano",
+  "strana {n}/{total}",
+  "novi komiti od prikaza: osvežite i proverite ih",
 ];

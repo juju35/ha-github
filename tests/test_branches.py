@@ -1,11 +1,12 @@
 """Branches of the token user's repositories: the GraphQL pages, the cache, and deleting branches."""
 
+import re
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
 from custom_components.github_card import branches as br
 from custom_components.github_card.const import DOMAIN
@@ -411,3 +412,85 @@ async def test_branches_are_told_apart(hass, github, aioclient_mock: AiohttpClie
     # A query that failed leaves its branches unknown, the others are told apart
     assert [b["state"] for b in result.branches] == ["merged", "contained", None]
     assert result.error is None
+
+
+async def test_states_asked_again_only_after_a_move(hass, monkeypatch):
+    asked = []
+
+    async def states(_hass, _token, found):
+        asked.append([b["branch"] for b in found])
+        for b in found:
+            b.update({"state": None if b["branch"] == "odd" else "unmerged", "merged_pr": None, "ahead": 1})
+
+    monkeypatch.setattr(br, "_states", states)
+
+    async def fetch(head="h1", tip="t1", fork=False):
+        refs = [{"name": n, "target": {"oid": tip if n == "a" else "t9"}} for n in ("a", "b", "odd")]
+        repo = {"name": "me/x", "default": "main", "head": head, "fork": fork, "refs": refs}
+        rows = [{"repo": "me/x", "branch": n} for n in ("a", "b", "odd")]
+        await br._known_states(hass, "t", rows, br._marks([repo]))
+        assert [r["state"] for r in rows] == ["unmerged", "unmerged", None]
+        return asked.pop()
+
+    assert await fetch() == ["a", "b", "odd"]
+    # Told apart once; the one GitHub did not tell is asked again
+    assert await fetch() == ["odd"]
+    assert await fetch(tip="t2") == ["a", "odd"]
+    assert await fetch(tip="t2", head="h2") == ["a", "b", "odd"]
+    assert await fetch(tip="t2", head="h2", fork=True) == ["a", "b", "odd"]
+
+
+async def test_every_branch_beyond_the_first_twenty_is_read(hass, aioclient_mock: AiohttpClientMocker):
+    MockConfigEntry(domain="github", data={"access_token": "x"}).add_to_hass(hass)
+    sizes = {"big": 245, "mid": 21, "edge": 20, "small": 3}
+    asked = []
+
+    def refs(name, start, first):
+        end = min(sizes[name], start + first)
+        nodes = [{"name": f"b{i}", "target": {"oid": f"{name}{i}"}} for i in range(start, end)]
+        return {"pageInfo": {"hasNextPage": end < sizes[name], "endCursor": str(end)}, "nodes": nodes}
+
+    async def answer(method, url, data):
+        query = data["query"]
+        asked.append(query)
+        if "viewer" in query:
+            first = int(re.search(r'refs/heads/", first: (\d+)', query)[1])
+            default = {"name": "main", "target": {"oid": "h"}}
+            repos = [
+                {"nameWithOwner": f"me/{n}", "defaultBranchRef": default, "refs": refs(n, 0, first)} for n in sizes
+            ]
+            return AiohttpClientMockResponse(method, url, json=_page(repos))
+        found = re.findall(r'(r\d+): repository\(owner: "me", name: "(\w+)"\).*?after: "(\d+)"', query)
+        return AiohttpClientMockResponse(
+            method, url, json={"data": {alias: {"refs": refs(n, int(after), 100)} for alias, n, after in found}}
+        )
+
+    aioclient_mock.post(br.GRAPHQL_URL, side_effect=answer)
+    result = await br.async_branches(hass)
+    read = {n: {b["branch"] for b in result.branches if b["repo"] == f"me/{n}"} for n in sizes}
+    assert {n: len(b) for n, b in read.items()} == sizes and len(result.branches) == sum(sizes.values())
+    # The list, then three rounds for the biggest one; the other queries tell the merged branches apart
+    assert not result.partial and sum("compare(" not in q for q in asked) == 4
+
+
+async def test_a_branch_pushed_since_it_was_listed_is_not_deleted(hass, github, monkeypatch):
+    names = ("same", "pushed", "gone", "seen")
+    rows = [{"repo": "me/x", "branch": n, "default": "main", "sha": "a" * 40} for n in names]
+    hass.data.setdefault(DOMAIN, {})[br.CACHE] = br.Branches(rows, "me", 1, 1.0)
+    tips = {"same": ("a" * 40, None), "pushed": ("b" * 40, None), "gone": ("", "Not Found (HTTP 404)")}
+    # The panel showed an older commit than the list the integration keeps now
+    tips["seen"] = ("a" * 40, None)
+    monkeypatch.setattr(br.gh_cli, "async_status", AsyncMock(return_value={"installed": True, "authenticated": True}))
+    monkeypatch.setattr(br.gh_cli, "async_read", AsyncMock(side_effect=lambda path, *_: tips[path.split("/")[-1]]))
+    deleted = AsyncMock(return_value=None)
+    monkeypatch.setattr(br.gh_cli, "async_api", deleted)
+    targets = [{"repo": "me/x", "branch": n} for n in names]
+    targets[3]["sha"] = "c" * 40
+    results = (await br.async_delete(hass, targets))["results"]
+    assert {r["branch"]: r.get("error") for r in results} == {
+        "same": None,
+        "pushed": "moved",
+        "gone": None,
+        "seen": "moved",
+    }
+    deleted.assert_awaited_once_with("--method", "DELETE", "repos/me/x/git/refs/heads/same")

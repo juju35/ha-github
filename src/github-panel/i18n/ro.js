@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "ro"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Depozite", "Activitate", "Setări", "Integrarea GitHub", "Se încarcă…",
+  "GitHub", "Depozite", "Setări", "Integrarea GitHub", "Se încarcă…",
   "Integrarea GitHub nu este încă configurată. Adaug-o cu contul tău GitHub: acest panou urmărește depozitele tale prin ea.",
   "Adaugă integrarea GitHub",
   "Integrarea GitHub nu este încărcată ({state}): depozitele urmărite sunt listate, urmărirea altora noi necesită să fie încărcată.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Pull request-urile mele", "Nu ai niciun pull request deschis.", "Verificări reușite", "Verificări eșuate", "Verificări în curs",
   // Downloads: row counter + page total
-  "Descărcări", "Total descărcări: {n}",
+  "Descărcări",
   "Ascunde bara de sus", "Bara de titlu dispare, filele rămân; butonul de meniu rămâne acolo unde îl afișează Home Assistant.",
   "Urmărite", "De urmărit", "Modificări nesalvate", "La zi", "Notificări", "Reîmprospătare", "Panou", "Modele de nume", "Altul",
   "De rezolvat", "Nimic de rezolvat în depozitele urmărite", "+ încă {n}",
@@ -62,4 +62,7 @@ export default [
   "Pull request-uri asociate", "Deschis", "Îmbinat", "Închis", "Issue-uri asociate",
   "Audit de securitate", "Asistentul citește tot codul depozitului și îți indică vulnerabilitățile găsite, cu gravitatea lor și o corectură. Nu modifică nimic fără acordul tău și nu publică niciuna.", "Auditează tot", "Asistentul auditează securitatea tuturor depozitelor tale ({n}), fără cele arhivate și forkuri, pe loturi. Îți indică vulnerabilitățile, nu modifică nimic fără acordul tău și nu publică niciuna.",
   "Cereri GitHub rămase", "Se reia la {time}",
+  "CI în curs", "În curs", "În așteptare", "Lansări", "{n} în curs · {m} în așteptare", "Nimic în curs", "Actualizat la fiecare 30 s cât timp fila este deschisă", "manual", "programat", "pull request", "push", "pasul {n}/{total}", "Anulează", "Anulează execuția", "Lasă să continue", "Anulezi {workflow} în {repo}?", "Anulezi lansarea {repo}? Ce este deja publicat rămâne.", "deja încheiată", "anulată",
+  "pagina {n}/{total}",
+  "commituri noi de la afișare: actualizați și verificați-le",
 ];

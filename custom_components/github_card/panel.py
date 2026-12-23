@@ -31,6 +31,8 @@ Issues and Pull requests (open ones of the followed repositories) and Settings. 
 - ``github_card/branches``: the branches of the token user's own repositories (default ones left out), cached 5
   minutes, the merged ones told apart, ``refresh`` asks GitHub again;
 - ``github_card/delete_branches``: deletes the chosen ones;
+- ``github_card/runs``: the workflow runs under way or queued of my repositories; ``github_card/run_jobs`` the jobs of
+  one; ``github_card/cancel_run`` cancels one with gh;
 - ``github_card/merge_pull``: merges a pull request with gh, once its state is read again on GitHub (refused while its
   checks run or fail); ``github_card/update_branch`` rebases one behind its base branch first;
 - ``github_card/pull_states``: the state of a few pull requests now (the Merge buttons waiting for their checks);
@@ -97,6 +99,7 @@ from .merge import MAX_STATES, async_merge, async_states, async_update_branch
 from .owned import async_owned, current_owned
 from .rate import async_rate
 from .repositories import async_add_repository, async_apply, async_overview
+from .runs import async_cancel, async_jobs, async_runs
 from .settings import PROTECT, RULESETS_FROM, config_entry, hide_toolbar, settings
 
 MAX_REPOSITORIES = 500
@@ -137,6 +140,9 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         _ws_repo_items,
         _ws_branches,
         _ws_delete_branches,
+        _ws_runs,
+        _ws_run_jobs,
+        _ws_cancel_run,
         _ws_merge_pull,
         _ws_update_branch,
         _ws_pull_states,
@@ -412,6 +418,8 @@ async def _ws_branches(hass: HomeAssistant, connection: websocket_api.ActiveConn
                     {
                         vol.Required("repo"): vol.All(str, vol.Length(min=3, max=200)),
                         vol.Required("branch"): vol.All(str, vol.Length(min=1, max=250)),
+                        # Its last commit as the panel showed it: with others pushed since, it is not deleted
+                        vol.Optional("sha"): vol.Any(None, vol.All(str, vol.Match(r"^[0-9a-f]{40,64}$"))),
                     }
                 )
             ],
@@ -424,6 +432,39 @@ async def _ws_branches(hass: HomeAssistant, connection: websocket_api.ActiveConn
 async def _ws_delete_branches(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     """Delete the chosen branches: ``{"ok": True, "results": [{"repo", "branch", "ok", "error"?}]}``."""
     connection.send_result(msg["id"], await async_delete(hass, msg["branches"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/runs",
+        vol.Optional("refresh", default=False): bool,
+        vol.Optional("follow", default=True): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_runs(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    connection.send_result(msg["id"], (await async_runs(hass, msg["refresh"], msg["follow"])).as_dict())
+
+
+_RUN = {
+    vol.Required("repo"): vol.All(str, vol.Length(min=3, max=200)),
+    vol.Required("run"): vol.All(int, vol.Range(min=1)),
+}
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/run_jobs", **_RUN})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_run_jobs(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    connection.send_result(msg["id"], await async_jobs(hass, msg["repo"], msg["run"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/cancel_run", **_RUN})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_cancel_run(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    connection.send_result(msg["id"], await async_cancel(hass, msg["repo"], msg["run"]))
 
 
 _PULL = {

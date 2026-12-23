@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "hu"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Tárolók", "Tevékenység", "Beállítások", "GitHub integráció", "Betöltés…",
+  "GitHub", "Tárolók", "Beállítások", "GitHub integráció", "Betöltés…",
   "A GitHub integráció még nincs beállítva. Add hozzá a GitHub-fiókoddal: ez a panel rajta keresztül követi a tárolóidat.",
   "GitHub integráció hozzáadása",
   "A GitHub integráció nincs betöltve ({state}): a követett tárolók listázva vannak, újak követéséhez be kell töltődnie.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Saját pull requestjeim", "Nincs nyitott pull requested.", "Ellenőrzések rendben", "Ellenőrzések sikertelenek", "Ellenőrzések folyamatban",
   // Downloads: row counter + page total
-  "Letöltések", "Letöltések összesen: {n}",
+  "Letöltések",
   "Felső sáv elrejtése", "A címsor eltűnik, a lapok maradnak; a menügomb ott marad, ahol a Home Assistant mutatja.",
   "Követett", "Követendő", "Nem mentett módosítások", "Naprakész", "Értesítések", "Frissítés", "Panel", "Névminták", "Egyéb",
   "Teendő", "Nincs teendő a követett tárolókban", "+ még {n}",
@@ -62,4 +62,7 @@ export default [
   "Kapcsolt pull requestek", "Nyitott", "Beolvasztva", "Lezárva", "Kapcsolt issue-k",
   "Biztonsági audit", "Az asszisztens elolvassa a tároló teljes kódját, és megadja a talált sebezhetőségeket súlyossággal és javítással. A jóváhagyásod nélkül semmit sem módosít, és egyiket sem teszi közzé.", "Összes auditálása", "Az asszisztens kötegekben ellenőrzi az összes tárolód biztonságát ({n}), az archiváltak és forkok kivételével. Megadja a sebezhetőségeket, a jóváhagyásod nélkül semmit sem módosít, és egyiket sem teszi közzé.",
   "Hátralévő GitHub-kérések", "Újraindul: {time}",
+  "Futó CI", "Fut", "Várakozik", "Kiadások", "{n} fut · {m} várakozik", "Semmi sem fut", "30 másodpercenként frissül, amíg a lap nyitva van", "kézi", "ütemezett", "pull request", "push", "{n}/{total}. lépés", "Mégse", "Futtatás megszakítása", "Hadd fusson", "Megszakítja: {workflow} ({repo})?", "Megszakítja a(z) {repo} kiadását? A már közzétett rész megmarad.", "már befejeződött", "megszakítva",
+  "oldal: {n}/{total}",
+  "új commitok a megjelenítés óta: frissítse és ellenőrizze őket",
 ];

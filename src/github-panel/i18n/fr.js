@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "fr"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Dépôts", "Activité", "Réglages", "Intégration GitHub", "Chargement…",
+  "GitHub", "Dépôts", "Réglages", "Intégration GitHub", "Chargement…",
   "L’intégration GitHub n’est pas encore configurée. Ajoutez-la avec votre compte GitHub : ce panneau suit vos dépôts à travers elle.",
   "Ajouter l’intégration GitHub",
   "L’intégration GitHub n’est pas chargée ({state}) : les dépôts suivis sont listés, en suivre de nouveaux demande qu’elle soit chargée.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Mes pull requests", "Vous n’avez aucune pull request ouverte.", "Tests réussis", "Tests en échec", "Tests en cours",
   // Downloads: row counter + page total
-  "Téléchargements", "Total des téléchargements : {n}",
+  "Téléchargements",
   "Masquer la barre du haut", "La barre de titre disparaît, les onglets restent ; le bouton menu reste là où Home Assistant l’affiche.",
   "Suivis", "À suivre", "Modifications non enregistrées", "À jour", "Notifications", "Actualisation", "Panneau", "Modèles de noms", "Autre",
   "À traiter", "Rien à traiter sur les dépôts suivis", "+ {n} autres",
@@ -62,4 +62,7 @@ export default [
   "Pull requests liées", "Ouverte", "Mergée", "Fermée", "Issues liées",
   "Audit de sécurité", "L'assistant lit tout le code du dépôt et te donne les failles trouvées, avec leur gravité et une correction. Il ne modifie rien sans ton accord et n'en publie aucune.", "Tout auditer", "L'assistant audite la sécurité de tous tes dépôts ({n}), hors archivés et forks, par lots. Il te donne les failles trouvées, ne modifie rien sans ton accord et n'en publie aucune.",
   "Requêtes GitHub restantes", "Remise à zéro à {time}",
+  "CI en cours", "En cours", "En attente", "Releases", "{n} en cours · {m} en attente", "Aucune CI en cours", "Actualisé toutes les 30 s tant que l’onglet est ouvert", "manuel", "planifié", "pull request", "push", "étape {n}/{total}", "Annuler", "Annuler l’exécution", "Laisser tourner", "Annuler {workflow} sur {repo} ?", "Annuler la release de {repo} ? Ce qui est déjà publié le reste.", "déjà terminée", "annulée",
+  "page {n}/{total}",
+  "nouveaux commits depuis l’affichage : actualisez et vérifiez-les",
 ];

@@ -2,7 +2,7 @@
 
 The list comes from one paginated GitHub GraphQL query with the access token of the GitHub integration (the
 token user's own repositories, archived ones left out, 50 per page): every branch but the default one, with the
-date of its last commit and its open pull request, if any. A repository with more than 100 branches has the rest
+date of its last commit and its open pull request, if any. A repository with more than 20 branches has the rest
 read by follow-up queries, side by side, newest first. In a fork, only the user's own branches are kept: an open pull
 request from it, or its last commit theirs and no branch of that name in the upstream project (a branch of the
 upstream project it carries is not theirs, even when its last commit is a contribution of theirs). The panel keeps
@@ -44,9 +44,11 @@ _LOGGER = logging.getLogger(__name__)
 GRAPHQL_URL = "https://api.github.com/graphql"
 CACHE_SECONDS = 300
 CACHE = "branches"
+STATES_CACHE = "branch_states"  # the state of each branch, and the commits it was told from
 MAX_PAGES = 40  # 2,000 repositories
 SERVER_ERROR_TRIES = 2
 MAX_DELETE = 200
+REFS_FIRST = 20  # branches read with the list: GitHub counts what is asked for, not what there is
 REF_PAGES = 20  # 2,000 branches per repository
 REF_BATCH = 10  # repositories per follow-up query
 UPSTREAM_BATCH = 50  # branch names looked up in upstream projects per query
@@ -61,7 +63,7 @@ BRANCH_RE = re.compile(
 )
 
 REF = (
-    "name target { ... on Commit { committedDate author { user { login } } } } "
+    "name target { ... on Commit { oid committedDate author { user { login } } } } "
     "associatedPullRequests(states: OPEN, first: 1) { nodes { number url } }"
 )
 QUERY = (
@@ -75,8 +77,10 @@ query($endCursor: String) {
         nameWithOwner
         isFork
         parent { nameWithOwner }
-        defaultBranchRef { name }
-        refs(refPrefix: "refs/heads/", first: 100, """
+        defaultBranchRef { name target { oid } }
+        refs(refPrefix: "refs/heads/", first: """
+    + str(REFS_FIRST)
+    + """, """
     + REFS_ORDER
     + """) {
           totalCount
@@ -131,6 +135,7 @@ def read(pages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str | None]
                 {
                     "name": repo["nameWithOwner"],
                     "default": (repo.get("defaultBranchRef") or {}).get("name"),
+                    "head": ((repo.get("defaultBranchRef") or {}).get("target") or {}).get("oid"),
                     "fork": bool(repo.get("isFork")),
                     "parent": (repo.get("parent") or {}).get("nameWithOwner"),
                     "refs": [r for r in refs.get("nodes") or [] if r],
@@ -182,6 +187,7 @@ def branches_of(repos: list[dict[str, Any]], login: str | None) -> list[dict[str
                     "branch": ref["name"],
                     "date": (ref.get("target") or {}).get("committedDate"),
                     "default": repo["default"],
+                    "sha": (ref.get("target") or {}).get("oid"),
                     "pr": {"number": pr["number"], "url": pr["url"]} if pr else None,
                 }
             )
@@ -289,6 +295,42 @@ async def _states(hass: HomeAssistant, token: str, branches: list[dict[str, Any]
     await asyncio.gather(*(_batch(branches[i : i + STATE_BATCH]) for i in range(0, len(branches), STATE_BATCH)))
 
 
+def _marks(repos: list[dict[str, Any]]) -> dict[tuple[str, str], tuple[str, str]]:
+    """What the state of each branch depends on: its last commit and that of the default branch. Not in a fork, whose
+    branches are merged in the upstream project."""
+    return {
+        (repo["name"], ref["name"]): (ref["target"]["oid"], repo["head"])
+        for repo in repos
+        if repo.get("head") and not repo["fork"]
+        for ref in repo["refs"]
+        if (ref.get("target") or {}).get("oid")
+    }
+
+
+async def _known_states(
+    hass: HomeAssistant,
+    token: str,
+    branches: list[dict[str, Any]],
+    marks: dict[tuple[str, str], tuple[str, str]],
+) -> None:
+    """The state of each branch, asked again only when the branch or the default one has moved since."""
+    known = hass.data.setdefault(DOMAIN, {}).get(STATES_CACHE) or {}
+    asked = []
+    for branch in branches:
+        key = (branch["repo"], branch["branch"])
+        mark, state = known.get(key, (None, None))
+        if mark and mark == marks.get(key):
+            branch.update(state)
+        else:
+            asked.append(branch)
+    await _states(hass, token, asked)
+    hass.data[DOMAIN][STATES_CACHE] = {
+        key: (marks[key], {k: b.get(k) for k in ("state", "merged_pr", "ahead")})
+        for b in branches
+        if (key := (b["repo"], b["branch"])) in marks and b.get("state")
+    }
+
+
 async def _post(session: aiohttp.ClientSession, token: str, query: str) -> dict[str, Any] | None:
     """The ``data`` of a follow-up query (asked again once on a 5xx), or None when it failed or came malformed."""
     for attempt in range(SERVER_ERROR_TRIES):
@@ -315,7 +357,7 @@ def _refs_page(data: dict[str, Any] | None, alias: str) -> dict[str, Any] | None
 
 
 async def _more_refs(hass: HomeAssistant, token: str, repos: list[dict[str, Any]]) -> bool:
-    """Read the remaining branches of the repositories with more than 100 (``cursor`` set) into their ``refs``: the
+    """Read the remaining branches of the repositories with more than 20 (``cursor`` set) into their ``refs``: the
     follow-up queries of a round run side by side. False when some could not be read — a fork beyond the cap aside,
     whose unread branches are the oldest ones, of the upstream project."""
     session = async_get_clientsession(hass)
@@ -466,18 +508,29 @@ async def async_branches(hass: HomeAssistant, refresh: bool = False) -> Branches
             _LOGGER.warning("GitHub Card: GitHub read the branches only in part: %s", "; ".join(warnings[:3]))
         result.partial = bool(warnings) or not complete
         result.branches = branches_of(result.raw, result.login)
+        marks = _marks(result.raw)
         result.raw = []
         if token:
-            await _states(hass, token, result.branches)
+            await _known_states(hass, token, result.branches, marks)
 
     return await async_cached_viewer(
         hass, CACHE, QUERY, refresh, build, lambda error: Branches(error=error), prepare=prepare, warnings=warnings
     )
 
 
-async def _delete_one(repo: str, branch: str) -> str | None:
-    """Delete one branch with gh: None, or gh's error (a branch already gone counts as deleted)."""
-    error = await gh_cli.async_api("--method", "DELETE", f"repos/{repo}/git/refs/heads/{quote(branch, safe='/')}")
+async def _delete_one(repo: str, branch: str, sha: str | None) -> str | None:
+    """Delete one branch with gh: None, or gh's error (a branch already gone counts as deleted). ``moved``: commits were
+    pushed since it was listed (at ``sha``), which nobody saw."""
+    ref = quote(branch, safe="/")
+    if sha:
+        tip, error = await gh_cli.async_read(f"repos/{repo}/git/ref/heads/{ref}", "--jq", ".object.sha")
+        if error and "HTTP 404" in error:
+            return None
+        if error:
+            return error
+        if tip != sha:
+            return "moved"
+    error = await gh_cli.async_api("--method", "DELETE", f"repos/{repo}/git/refs/heads/{ref}")
     if error and "reference does not exist" in error.lower():
         return None
     return error
@@ -492,7 +545,11 @@ async def async_delete(hass: HomeAssistant, targets: list[dict[str, str]]) -> di
         return {"ok": False, "error": "gh_not_authenticated"}
     cached: Branches | None = hass.data.get(DOMAIN, {}).get(CACHE)
     # Only a branch of the last list is deleted: never a default branch, nor one the panel did not show
-    listed = {(b["repo"], b["branch"]) for b in (cached.branches if cached else []) if b["branch"] != b["default"]}
+    listed = {
+        (b["repo"], b["branch"]): b.get("sha")
+        for b in (cached.branches if cached else [])
+        if b["branch"] != b["default"]
+    }
     defaults = {b["default"] for b in (cached.branches if cached else []) if b["default"]}
     semaphore = asyncio.Semaphore(DELETE_PARALLEL)
 
@@ -504,7 +561,7 @@ async def async_delete(hass: HomeAssistant, targets: list[dict[str, str]]) -> di
             error = "default_branch" if branch in defaults or branch in ("main", "master") else "not_listed"
             return {"repo": repo, "branch": branch, "ok": False, "error": error}
         async with semaphore:
-            err = await _delete_one(repo, branch)
+            err = await _delete_one(repo, branch, target.get("sha") or listed[repo, branch])
         if err:
             _LOGGER.warning("Could not delete the branch %s of %s: %s", branch, repo, err)
         return {"repo": repo, "branch": branch, "ok": err is None, **({"error": err} if err else {})}

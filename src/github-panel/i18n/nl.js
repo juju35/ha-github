@@ -1,6 +1,6 @@
 // GITHUB_PANEL_TRANSLATIONS — "nl"; one string per key, in the order of the keys.
 export default [
-  "GitHub", "Repositories", "Activiteit", "Instellingen", "GitHub-integratie", "Laden…",
+  "GitHub", "Repositories", "Instellingen", "GitHub-integratie", "Laden…",
   "De GitHub-integratie is nog niet ingesteld. Voeg haar toe met je GitHub-account: dit paneel volgt je repositories via haar.",
   "GitHub-integratie toevoegen",
   "De GitHub-integratie is niet geladen ({state}): de gevolgde repositories worden getoond, nieuwe volgen kan pas als ze geladen is.",
@@ -24,7 +24,7 @@ export default [
   // My pull requests
   "Mijn pull requests", "Je hebt geen open pull request.", "Controles geslaagd", "Controles mislukt", "Controles bezig",
   // Downloads: row counter + page total
-  "Downloads", "Totaal aantal downloads: {n}",
+  "Downloads",
   "Bovenste balk verbergen", "De titelbalk verdwijnt, de tabbladen blijven; de menuknop blijft waar Home Assistant hem toont.",
   "Gevolgd", "Te volgen", "Niet-opgeslagen wijzigingen", "Bijgewerkt", "Meldingen", "Vernieuwen", "Paneel", "Naampatronen", "Anders",
   "Af te handelen", "Niets af te handelen in de gevolgde repositories", "+ {n} meer",
@@ -62,4 +62,7 @@ export default [
   "Gekoppelde pull requests", "Open", "Gemerged", "Gesloten", "Gekoppelde issues",
   "Beveiligingsaudit", "De assistent leest alle code van deze repository en geeft je de gevonden kwetsbaarheden, met ernst en oplossing. Hij wijzigt niets zonder je akkoord en publiceert er geen.", "Alles auditen", "De assistent controleert de beveiliging van al je repositories ({n}), behalve gearchiveerde en forks, in groepen. Hij geeft je de kwetsbaarheden, wijzigt niets zonder je akkoord en publiceert er geen.",
   "Resterende GitHub-verzoeken", "Begint opnieuw om {time}",
+  "Lopende CI", "Bezig", "In wachtrij", "Releases", "{n} bezig · {m} in wachtrij", "Er loopt niets", "Elke 30 s vernieuwd zolang dit tabblad open is", "handmatig", "gepland", "pull request", "push", "stap {n}/{total}", "Annuleren", "Uitvoering annuleren", "Laten lopen", "{workflow} op {repo} annuleren?", "De release van {repo} annuleren? Wat al gepubliceerd is, blijft.", "al afgelopen", "geannuleerd",
+  "pagina {n}/{total}",
+  "nieuwe commits sinds de weergave: vernieuw en controleer ze",
 ];

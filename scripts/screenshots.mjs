@@ -203,6 +203,24 @@ const panelMock = {
     error: null,
   },
   // Branches of my repositories (the default ones left out), oldest first
+  "github_card/runs": {
+    runs: [
+      { id: 1, repo: "juju35/ha-weather-card", workflow: "Release", event: "workflow_dispatch", branch: "main", pr: null, title: "feat: wind gusts (2.10.0)", status: "queued", release: true, version: "v2.10.0", ago: 95 },
+      { id: 2, repo: "juju35/ha-parcel", workflow: "Validate", event: "push", branch: "main", pr: null, title: "feat: carrier logos in the mini card (1.5.0)", status: "in_progress", release: false, version: null, ago: 192 },
+      { id: 3, repo: "juju35/ha-iptv", workflow: "Tests", event: "pull_request", branch: "i18n/es", pr: 61, title: "Spanish translation", status: "in_progress", release: false, version: null, ago: 48 },
+      { id: 4, repo: "juju35/ha-calendar-card", workflow: "Lint", event: "schedule", branch: "main", pr: null, title: "docs: readme layout", status: "queued", release: false, version: null, ago: 15 },
+    ].map(({ ago, ...run }) => ({ ...run, started: new Date(NOW - ago * 1000).toISOString(), url: `https://github.com/${run.repo}/actions/runs/${run.id}` })),
+    fetched_at: NOW / 1000,
+    error: null,
+  },
+  "github_card/run_jobs": {
+    jobs: [
+      { name: "Lint", status: "completed", conclusion: "success", step: "", done: 6, total: 6, started: null, seconds: 38 },
+      { name: "Tests", status: "in_progress", conclusion: null, step: "Run the tests", done: 4, total: 9, started: new Date(NOW - 141000).toISOString(), seconds: null },
+      { name: "Screenshots", status: "queued", conclusion: null, step: "", done: 0, total: 0, started: null, seconds: null },
+    ],
+    error: null,
+  },
   "github_card/branches": {
     branches: [
       { repo: "juju35/ha-parcel", branch: "feat/carrier-logos", date: "2026-03-02T10:00:00Z", default: "main", pr: null, state: "merged", merged_pr: { number: 88, url: "https://github.com/juju35/ha-parcel/pull/88" }, ahead: 4 },
@@ -239,7 +257,7 @@ async function openCard(s) {
   await page.addScriptTag({ content: cardJs });
   if (s.panel) await page.addScriptTag({ content: panelJs });
   await page.evaluate(
-    ({ type, config, states, entities, devices, open, zoom, merge, panel, mock, expand, select, form, branches, merging, ownedOpen, sidebar, phone, dark }) => {
+    ({ type, config, states, entities, devices, open, zoom, merge, panel, mock, expand, select, form, branches, runOpen, merging, ownedOpen, sidebar, phone, dark }) => {
       if (sidebar) {
         // A faithful mock of Home Assistant's sidebar entry with the count badge (open issues + pull requests),
         // amber here because there are open issues, like the native notifications count. No real sidebar is mounted.
@@ -280,6 +298,8 @@ async function openCard(s) {
         if (form) el._form = { ...el._form, ...form };
         // Branches ticked to delete them together
         if (branches) el._branchSel = new Set(branches);
+        // The run unfolded in Running CI
+        if (runOpen) el._runOpen = runOpen;
         // The pull request whose merge is being confirmed
         if (merging) el._merge = { key: merging };
         // The repository unfolded in My repositories
@@ -319,7 +339,7 @@ async function openCard(s) {
         el._update();
       }
     },
-    { type: s.type, config: s.config, states, entities: s.accountOnly ? accountOnly : entities, devices, open: s.open, zoom: s.zoom, merge: s.merge, panel: s.panel, phone: s.phone, mock: panelMock, expand: s.expand, select: s.select, form: s.form, branches: s.branches, merging: s.merging, ownedOpen: s.ownedOpen, sidebar: s.sidebar, dark: s.theme === "dark" }
+    { type: s.type, config: s.config, states, entities: s.accountOnly ? accountOnly : entities, devices, open: s.open, zoom: s.zoom, merge: s.merge, panel: s.panel, phone: s.phone, mock: panelMock, expand: s.expand, select: s.select, form: s.form, branches: s.branches, runOpen: s.runOpen, merging: s.merging, ownedOpen: s.ownedOpen, sidebar: s.sidebar, dark: s.theme === "dark" }
   );
   await page.waitForTimeout(800);
   return page;
@@ -364,6 +384,7 @@ const GIFS = [
   { name: "anim-panel-repos", panel: "repos", width: 960 },
   { name: "anim-panel-issues", panel: "issues", width: 960 },
   { name: "anim-panel-pulls", panel: "pulls", width: 960 },
+  { name: "anim-panel-runs", panel: "runs", width: 960 },
   { name: "anim-panel-branches", panel: "branches", width: 960 },
   { name: "anim-panel-create", panel: "create", width: 960 },
   { name: "anim-panel-settings", panel: "settings", width: 960 },
