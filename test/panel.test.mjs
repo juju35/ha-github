@@ -1478,3 +1478,15 @@ test("Pull requests: the issues linked to one, with or without its Merge button"
   assert.match(html, link);
   assert.equal(html.match(/class="lprs"/g).length, 1);
 });
+
+test("Ask AI: issues and pull requests ask for an agreement on design changes and invite to star", () => {
+  const p = panel();
+  p._ownedTodo = { issues: [{ repo: "juju35/a", number: 1 }], pulls: [{ repo: "juju35/a", number: 2 }] };
+  p._branches = { branches: [{ repo: "juju35/a", branch: "x", date: "2020-01-01T00:00:00Z" }] };
+  for (const key of ["issues", "pulls"]) {
+    assert.match(p._aiPrompt(p._aiRequest(key)), /agreement before any change to the interface or the architecture/);
+    assert.match(p._aiPrompt(p._aiRequest(key)), /Audit the security of every change/);
+    assert.match(p._aiPrompt(p._aiRequest(key)), /star the projects they use or like/);
+  }
+  assert.doesNotMatch(p._aiPrompt(p._aiRequest("branches")), /star the projects/);
+});

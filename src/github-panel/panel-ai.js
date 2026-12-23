@@ -15,6 +15,10 @@ const GITHUB_PANEL_AI = {
 };
 // A link holds so much: the items listed in a prompt, then a GitHub search for the others
 const GITHUB_PANEL_AI_ITEMS = 60;
+// Issues and pull requests: what waits for my agreement, the security audit, and how the assistant writes to their authors
+const GITHUB_PANEL_AI_RULES = `Ask for my agreement before any change to the interface or the architecture, or one that would break the consistency of the repository or with my other projects (look, names, options, structure): show me what changes and why, with a render or a mock-up for the interface, and wait for my answer before you open a pull request with it. Carry on with the others meanwhile.
+Audit the security of every change, those of the pull requests reviewed and your own before you open one: injections (HTML, commands, templates, queries), access rights and permissions, secrets and personal data exposed, unsafe requests and links, new or changed dependencies, workflows and their tokens. Read the code of a contributor before you run it. Give me each finding with its severity, the file and the line, and the fix. A vulnerability already in the published code is for me only: never describe it in a public issue, comment, commit or pull request before my agreement.
+In each comment you post on an issue or a pull request, write in the language of its author, thank them, and invite them, in one friendly sentence, to star the projects they use or like on GitHub. Once per issue or pull request, never again where it was already said.`;
 // The repositories a Claude Code session starts with; the prompt names the others
 const GITHUB_PANEL_AI_REPOS = 10;
 
@@ -67,7 +71,9 @@ class GitHubPanelAi {
 1. Read each issue and its comments. Sort them: bug, feature, question, duplicate, already fixed on the default branch.
 2. Give me a table: issue, kind, likely cause, proposed fix, effort.
 3. For each one you can fix with confidence and that has no pull request open yet, open one pull request that links the issue ("Fixes #n"), with tests. Do not merge it.
-4. For the others, say what is missing. Do not comment on or close an issue without my agreement.`,
+4. For the others, say what is missing and draft the reply. Do not post a comment or close an issue without my agreement.
+
+${GITHUB_PANEL_AI_RULES}`,
         body: `Open issues:\n${lines(items, { kind: "issues", url: `https://github.com/issues?q=is:open+is:issue+user:${login}` })}`,
       };
     }
@@ -79,8 +85,10 @@ class GitHubPanelAi {
 
 1. Read the whole diff, the discussion and the CI result of each one. Look for bugs, security problems, missing tests and gaps with the conventions of the repository.
 2. No correction needed: tell me it can be merged. Do not merge it.
-3. Corrections needed: open a new pull request that takes over its commits (their authors kept) and adds the corrections, explain them in its description and link the original. Once the new one is open, close the original with a short, kind comment that links it, in the language of its author.
-4. End with a table: pull request, verdict, corrections, new pull request.`,
+3. Corrections needed: open a new pull request that takes over its commits (their authors kept) and adds the corrections, explain them in its description and link the original. Once the new one is open, close the original with a short, kind comment that links it.
+4. End with a table: pull request, verdict, corrections, new pull request.
+
+${GITHUB_PANEL_AI_RULES}`,
         body: `Open pull requests:\n${lines(items, { kind: "pull", url: `https://github.com/pulls?q=is:open+is:pr+user:${login}` })}`,
       };
     }
