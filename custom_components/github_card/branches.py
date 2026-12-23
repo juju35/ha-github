@@ -115,6 +115,7 @@ class Branches:
             "repositories": self.repositories,
             "fetched_at": self.fetched_at,
             "partial": self.partial,
+            "error": self.error,
         }
 
 

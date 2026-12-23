@@ -65,4 +65,5 @@ export default [
   "Kørende CI", "Kører", "I kø", "Udgivelser", "{n} kører · {m} i kø", "Intet kører", "Opdateres hvert 30. sekund, mens fanen er åben", "manuel", "planlagt", "pull request", "push", "trin {n}/{total}", "Annuller", "Annuller kørslen", "Lad den køre", "Annullere {workflow} i {repo}?", "Annullere udgivelsen af {repo}? Det, der allerede er udgivet, bliver.", "allerede slut", "annulleret",
   "side {n}/{total}",
   "nye commits siden visningen: opdater og kontrollér dem",
+  "Intet at rydde op", "Ingen gren ældre end én dag, bortset fra standardgrenene.",
 ];

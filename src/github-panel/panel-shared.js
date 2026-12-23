@@ -151,6 +151,22 @@ class GitHubPanelShared {
     return `<div class="thead"><span class="badge-ic"${tone ? ` style="--tone:${tone}"` : ""}>${githubPanelIcon(icon)}</span>
         <div class="btitles"><div class="brow"><span class="bname">${esc(title)}</span>${pillHtml}</div>${sub ? `<div class="bsub">${esc(sub)}</div>` : ""}</div></div>`;
   }
+
+  /** The head of a tab made of one card: its banner, the buttons of its list (`tools`), then Refresh, a round icon
+   * (`action`, spinning while `busy`; none without an action). */
+  _viewHead(banner, tools, action, busy) {
+    const label = githubPanelEsc(this._t("refresh"));
+    const refresh = action
+      ? `<button class="act quiet rf${busy ? " spin" : ""}" data-action="${action}" title="${label}" aria-label="${label}"${busy ? " disabled" : ""}>${githubPanelIcon("refresh")}</button>`
+      : "";
+    return `<div class="vhead">${banner}${tools ? `<div class="vtools">${tools}</div>` : ""}${refresh}</div>`;
+  }
+
+  /** An empty list: a green check, then why there is nothing. */
+  _emptyHtml(title, text = "") {
+    const esc = githubPanelEsc;
+    return `<div class="vempty"><span class="ic ok">${githubPanelIcon("check")}</span><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ""}</div>`;
+  }
 }
 
 githubPanelMixin(GitHubPanel, GitHubPanelShared);

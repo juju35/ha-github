@@ -65,4 +65,5 @@ export default [
   "CI em curso", "Em curso", "Em espera", "Releases", "{n} em curso · {m} em espera", "Nada em curso", "Atualizado a cada 30 s enquanto o separador está aberto", "manual", "agendado", "pull request", "push", "passo {n}/{total}", "Cancelar", "Cancelar a execução", "Deixar continuar", "Cancelar {workflow} em {repo}?", "Cancelar a release de {repo}? O que já foi publicado mantém-se.", "já terminada", "cancelada",
   "página {n}/{total}",
   "novos commits desde a apresentação: atualize e verifique-os",
+  "Nada para limpar", "Nenhum branch com mais de um dia, além dos predefinidos.",
 ];

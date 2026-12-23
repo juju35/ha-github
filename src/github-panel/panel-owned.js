@@ -273,7 +273,8 @@ class GitHubPanelOwned {
 
   _drawOwned(host) {
     const esc = githubPanelEsc;
-    const top = (pill, sub, body) => `<div class="card top">${this._banner("account", this._t("owned"), pill, sub)}<div class="cbody">${body}</div></div>`;
+    const top = (pill, sub, body, tools = "", action = "") =>
+      `<div class="card top">${this._viewHead(this._banner("account", this._t("owned"), pill, sub), tools, action, this._ownedBusy)}<div class="cbody">${body}</div></div>`;
     if (!this._owned || (this._ownedBusy && !this._owned.repositories)) {
       host.innerHTML = top(null, this._t("loading"), "");
       return;
@@ -306,7 +307,8 @@ class GitHubPanelOwned {
       ${top({ tone: this._owned.error || failing ? "bad" : "", text: [this._t("b_repos", { n: all.length }), failing ? this._t("o_ci_failing", { n: failing }) : ""].filter(Boolean).join(" · ") }, sub,
         `<div class="kpis">${this._ownedTilesHtml(sum)}</div><div class="rate">${this._rateHtml()}</div>
         <div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-owned-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._ownedQuery)}"></label>
-          ${ciChip}${waitChip}${waiting ? this._aiButton("releases", this._t("ai_releases")) : ""}${this._aiAuditable().length ? this._aiButton("audits", this._t("ai_audit_all")) : ""}<span class="grow"></span><button class="act quiet" data-action="owned-refresh"${this._ownedBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${waiting ? this._aiSheetHtml("releases") : ""}${this._aiSheetHtml("audits")}${notes}`)}
+          ${ciChip}${waitChip}</div>${waiting ? this._aiSheetHtml("releases") : ""}${this._aiSheetHtml("audits")}${notes}`,
+        `${waiting ? this._aiButton("releases", this._t("ai_releases")) : ""}${this._aiAuditable().length ? this._aiButton("audits", this._t("ai_audit_all")) : ""}`, "owned-refresh")}
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("owned"))} · <span class="owned-count">${rows.length}</span></h2>
           <div class="seg" role="group" aria-label="${esc(this._t("sort_label"))}">${sorts}</div></div>

@@ -65,4 +65,5 @@ export default [
   "CI in corso", "In corso", "In coda", "Release", "{n} in corso · {m} in coda", "Niente in corso", "Aggiornato ogni 30 s finché la scheda è aperta", "manuale", "pianificato", "pull request", "push", "passo {n}/{total}", "Annulla", "Annulla l’esecuzione", "Lascia continuare", "Annullare {workflow} su {repo}?", "Annullare la release di {repo}? Ciò che è già pubblicato resta.", "già terminata", "annullata",
   "pagina {n}/{total}",
   "nuovi commit da quando è stato mostrato: aggiorna e controllali",
+  "Niente da ripulire", "Nessun branch più vecchio di un giorno, a parte quelli predefiniti.",
 ];

@@ -65,4 +65,5 @@ export default [
   "Lopende CI", "Bezig", "In wachtrij", "Releases", "{n} bezig · {m} in wachtrij", "Er loopt niets", "Elke 30 s vernieuwd zolang dit tabblad open is", "handmatig", "gepland", "pull request", "push", "stap {n}/{total}", "Annuleren", "Uitvoering annuleren", "Laten lopen", "{workflow} op {repo} annuleren?", "De release van {repo} annuleren? Wat al gepubliceerd is, blijft.", "al afgelopen", "geannuleerd",
   "pagina {n}/{total}",
   "nieuwe commits sinds de weergave: vernieuw en controleer ze",
+  "Niets op te ruimen", "Geen branch ouder dan één dag, behalve de standaardbranches.",
 ];

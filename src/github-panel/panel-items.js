@@ -197,14 +197,15 @@ class GitHubPanelItems {
     const followed = this._overview?.followed || [];
     const icon = kind === "pulls" ? "pr" : "issue";
     const tone = kind === "pulls" ? "" : "var(--tone-good)";
-    const top = (pill, sub, body) => `<div class="card top">${this._banner(icon, this._t(kind), pill, sub, tone)}<div class="cbody">${body}</div></div>`;
+    const view = (pill, sub, body, tools = "", action = "") =>
+      `<div class="card list view">${this._viewHead(this._banner(icon, this._t(kind), pill, sub, tone), tools, action, this._itemsBusy)}${body}</div>`;
     // Never fetched yet (pending): the background poller has not delivered the first items.
     if (!this._items || this._items.pending) {
-      host.innerHTML = top(null, this._t("loading"), "");
+      host.innerHTML = view(null, this._t("loading"), "");
       return;
     }
     if (this._overview && !followed.length) {
-      host.innerHTML = top(null, "", `<div class="note">${esc(this._t("no_followed"))}</div>`);
+      host.innerHTML = view(null, "", `<div class="note">${esc(this._t("no_followed"))}</div>`);
       return;
     }
     const all = this._items[kind] || [];
@@ -236,15 +237,16 @@ class GitHubPanelItems {
     // At most 50 of each repository are loaded: the rest of the one filtered on is on GitHub
     const left = this._itemRepo ? total - items.length : 0;
     const onGitHub = left > 0 ? `<a class="more-gh" href="https://github.com/${esc(this._itemRepo)}/${kind}" target="_blank" rel="noopener noreferrer">${esc(this._t("o_more", { n: this._compact(left) }))}</a>` : "";
-    const notes = [];
-    if (this._items.error) notes.push(`<div class="note bad" role="status">${esc(this._t("items_error", { error: this._items.error }))}</div>`);
-    host.innerHTML = `
-      ${top({ tone: this._items.error ? "bad" : grand ? (kind === "pulls" ? "" : "good") : "muted", text: this._t("open_n", { n: this._compact(grand) }) }, this._fetchedLine(this._items),
-        `<div class="chips">${chips}<span class="grow"></span>${items.length ? `<button class="act quiet" data-action="copy-links">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>` : ""}<button class="act quiet" data-action="refresh"${this._itemsBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes.join("")}`)}
-      <div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("open_n", { n: this._compact(total) }))}</h2></div>
-        <div class="rows">${items.length ? rows.map((i) => this._itemHtml(i, kind)).join("") : `<div class="note">${esc(this._t(kind === "pulls" ? "no_pulls" : "no_issues"))}</div>`}</div>${pager}${onGitHub}
-      </div>`;
+    const { error } = this._items;
+    const note = error ? `<div class="note bad" role="status">${esc(this._t("items_error", { error }))}</div>` : "";
+    // Never read: how many there are is unknown
+    const unread = error && !this._items.fetched_at;
+    const pill = unread ? null : { tone: error ? "bad" : grand ? (kind === "pulls" ? "" : "good") : "muted", text: this._t("open_n", { n: this._compact(grand) }) };
+    const copy = items.length ? `<button class="act quiet" data-action="copy-links">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>` : "";
+    const list = items.length
+      ? `<div class="rows">${rows.map((i) => this._itemHtml(i, kind)).join("")}</div>${pager}${onGitHub}`
+      : `${unread ? "" : this._emptyHtml(this._t(kind === "pulls" ? "no_pulls" : "no_issues"))}${onGitHub}`;
+    host.innerHTML = view(pill, this._fetchedLine(this._items), `${note}${chips ? `<div class="chips">${chips}</div>` : ""}${list}`, copy, "refresh");
     // The search of "+ N more": the repositories with open items, and those at 0 once their name is typed
     host.querySelector(".more input")?.addEventListener("input", (ev) => {
       const q = ev.target.value.trim().toLowerCase();

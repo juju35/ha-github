@@ -160,8 +160,9 @@ class GitHubPanelRuns {
       .join("");
     const pill = !this._runs || (this._runs.error && !all.length) ? null : { tone: all.length ? "warn" : "good", text: all.length ? this._t("r_summary", { n: running, m: all.length - running }) : this._t("r_none") };
     const { rows, pager } = this._page("runs", this._runRows());
-    host.innerHTML = `<div class="card top">${this._banner("play", this._t("runs"), pill, this._t("r_sub"))}<div class="cbody"><div class="chips"><div class="chips bfilter" role="group">${filters}</div><span class="grow"></span><button class="act quiet" data-action="refresh"${this._runsBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes}</div></div>
-      <div class="card list"><div class="rows">${rows.length ? rows.map((r) => this._runHtml(r)).join("") : `<div class="note">${esc(this._t(this._runs ? "r_none" : "loading"))}</div>`}</div>${pager}</div>`;
+    const list = rows.length ? `<div class="rows">${rows.map((r) => this._runHtml(r)).join("")}</div>${pager}` : !this._runs ? `<div class="note">${esc(this._t("loading"))}</div>` : pill ? this._emptyHtml(this._t("r_none")) : "";
+    host.innerHTML = `<div class="card list view">${this._viewHead(this._banner("play", this._t("runs"), pill, this._t("r_sub")), "", "refresh", this._runsBusy)}${notes}
+      ${all.length ? `<div class="chips bfilter" role="group">${filters}</div>` : ""}${list}</div>`;
     const redraw = () => githubPanelKeepView(host, () => this._renderRuns());
     const on = (sel, act) => {
       for (const b of host.querySelectorAll(sel)) b.addEventListener("click", () => { act(b.dataset); redraw(); });

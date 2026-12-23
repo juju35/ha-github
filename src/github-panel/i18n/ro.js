@@ -65,4 +65,5 @@ export default [
   "CI în curs", "În curs", "În așteptare", "Lansări", "{n} în curs · {m} în așteptare", "Nimic în curs", "Actualizat la fiecare 30 s cât timp fila este deschisă", "manual", "programat", "pull request", "push", "pasul {n}/{total}", "Anulează", "Anulează execuția", "Lasă să continue", "Anulezi {workflow} în {repo}?", "Anulezi lansarea {repo}? Ce este deja publicat rămâne.", "deja încheiată", "anulată",
   "pagina {n}/{total}",
   "commituri noi de la afișare: actualizați și verificați-le",
+  "Nimic de curățat", "Nicio ramură mai veche de o zi, în afara celor implicite.",
 ];
