@@ -60,6 +60,14 @@ def github(hass):
     return gh
 
 
+@pytest.fixture(autouse=True)
+def read_account(monkeypatch):
+    """The account's counters are not asked, but in the test of their own (which gets the function)."""
+    function = owned._read_account
+    monkeypatch.setattr(owned, "_read_account", AsyncMock())
+    return function
+
+
 def test_repository_counters_and_latest_activity():
     repo = owned.repository(
         _node(
@@ -927,3 +935,18 @@ async def test_the_list_does_not_wait_for_the_unreleased_commits(hass, github, m
     answer.set()
     await hass.async_block_till_done(wait_background_tasks=True)
     assert result.repositories[0]["unreleased"]["ahead"] == 1 and updates == [1]
+
+
+async def test_account_counters(hass, github, read_account, aioclient_mock: AiohttpClientMocker):
+    url = "https://api.github.com/users/juju35"
+    aioclient_mock.get(url, json={"login": "juju35", "followers": 128, "public_repos": 190, "public_gists": 3})
+    result = owned.Owned([], "juju35", 1)
+    await read_account(hass, result)
+    assert result.as_dict()["account"] == {"followers": 128, "public_repos": 190, "public_gists": 3}
+    # GitHub does not answer: the former ones
+    hass.data[owned.DOMAIN][owned.CACHE] = result
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(url, status=503)
+    after = owned.Owned([], "juju35", 2)
+    await read_account(hass, after)
+    assert after.account == result.account

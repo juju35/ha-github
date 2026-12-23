@@ -84,9 +84,6 @@ ROW_KEYS = (
     "latest_discussion",
 )
 
-# Counters of the GitHub account (disabled by default in the GitHub integration)
-ACCOUNT_KEYS = ("followers", "following", "public_repos", "public_gists")
-
 
 def sensors(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, dict[str, str]]:
     """Entity ids of the row sensors of each followed repository: full name → translation key → entity id.
@@ -100,20 +97,6 @@ def sensors(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, dict[str, str]
         if repo and "/" in repo and e.translation_key in ROW_KEYS and not e.disabled_by:
             out.setdefault(repo, {})[e.translation_key] = e.entity_id
     return out
-
-
-def account_sensors(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
-    """Entity ids of the enabled account counters: translation key → entity id (the device that is not owner/repo)."""
-    devices = {
-        d.id
-        for d in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
-        if d.name and "/" not in d.name
-    }
-    return {
-        e.translation_key: e.entity_id
-        for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
-        if e.device_id in devices and e.translation_key in ACCOUNT_KEYS and not e.disabled_by
-    }
 
 
 def login(hass: HomeAssistant, entry: ConfigEntry) -> str | None:
@@ -234,7 +217,6 @@ class Overview:
     # Row sensors of the followed repositories: full name → translation key → entity id
     sensors: dict[str, dict[str, str]] = field(default_factory=dict)
     # Account counters: translation key → entity id
-    account: dict[str, str] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -245,7 +227,6 @@ class Overview:
             "offered": self.offered,
             "offered_error": self.offered_error,
             "sensors": self.sensors,
-            "account": self.account,
         }
 
 
@@ -279,7 +260,6 @@ async def async_overview(hass: HomeAssistant, options: dict[str, Any]) -> Overvi
         offered=sorted(names, key=str.casefold),
         offered_error=offered is None,
         sensors=sensors(hass, entry),
-        account=account_sensors(hass, entry),
     )
 
 

@@ -100,6 +100,7 @@ PARALLEL_COUNTS = 2  # repositories counted at once (GitHub limits bursts)
 COUNT_TRIES = 3  # a page turned down is asked again twice
 COUNT_RETRY_SECONDS = 5  # pause before asking again, longer each time
 
+ACCOUNT_KEYS = ("followers", "public_repos", "public_gists")
 UNRELEASED_PAGE = 30  # commits read at once since the latest release of a repository, up to four pages
 UNRELEASED_PAGES = 4
 UNRELEASED_PARALLEL = 4
@@ -112,6 +113,7 @@ class Owned:
     login: str | None = None
     fetched_at: float | None = None
     error: str | None = None
+    account: dict[str, int] | None = None  # the account's followers, public repositories and public gists
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -119,6 +121,7 @@ class Owned:
             "login": self.login,
             "fetched_at": self.fetched_at,
             "error": self.error,
+            "account": self.account,
         }
 
 
@@ -396,6 +399,26 @@ async def _count_all_releases(hass: HomeAssistant, repos: list[dict[str, Any]]) 
         await _keep_highest(hass, repos)
 
 
+async def _read_account(hass: HomeAssistant, result: Owned) -> None:
+    """The account's counters (``ACCOUNT_KEYS``); the former ones when GitHub does not answer."""
+    former = current_owned(hass)
+    result.account = former.account if former and former.login == result.login else None
+    token, error = _token(hass)
+    if error or not token or not result.login:
+        return
+    try:
+        async with async_get_clientsession(hass).get(
+            f"https://api.github.com/users/{quote(result.login, safe='')}",
+            headers=_headers(token),
+            timeout=aiohttp.ClientTimeout(total=15),
+        ) as resp:
+            resp.raise_for_status()
+            user = await resp.json()
+        result.account = {key: int(user.get(key) or 0) for key in ACCOUNT_KEYS}
+    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+        _LOGGER.warning("The counters of the GitHub account not read this time: %s", type(err).__name__)
+
+
 def _released(repo: dict[str, Any]) -> bool:
     """Whether the commits since its latest release are worth reading: it has one, older than the latest commit, and is
     neither archived nor a fork (whose commits come from the upstream project)."""
@@ -508,7 +531,7 @@ async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:
     pending: list[dict[str, Any]] = []
 
     async def prepare(result: Owned) -> None:
-        await _count_all_releases(hass, result.repositories)
+        await asyncio.gather(_count_all_releases(hass, result.repositories), _read_account(hass, result))
         pending.extend(_known_unreleased(hass, result.repositories))
 
     # Subscribers read current_owned directly, so publish only after all counts finish.

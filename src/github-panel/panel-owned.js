@@ -1,5 +1,5 @@
 import { GITHUB_PANEL_OWNED_SORTS } from "./core.js";
-import { GITHUB_PANEL_LATEST, GITHUB_PANEL_REPO_STATS, githubPanelEsc, githubPanelIcon, githubPanelKeepView, githubPanelSetHtml } from "./helpers.js";
+import { GITHUB_PANEL_ACCOUNT_STATS, GITHUB_PANEL_LATEST, GITHUB_PANEL_REPO_STATS, githubPanelEsc, githubPanelIcon, githubPanelKeepView, githubPanelSetHtml } from "./helpers.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
@@ -96,6 +96,16 @@ class GitHubPanelOwned {
     // Rows, totals and details all use the cumulative Marketplace count.
     if (key === "latest_release_downloads") return r.stats?.downloads_total ?? null;
     return r.stats?.[key] ?? null;
+  }
+
+  /** My account's followers, public repositories and public gists, after the totals (nothing when GitHub did not say). */
+  _accountTilesHtml() {
+    const account = this._owned?.account;
+    if (!account) return "";
+    const esc = githubPanelEsc;
+    return GITHUB_PANEL_ACCOUNT_STATS.map(([key, label, icon, tone]) =>
+      `<div class="tile"><span class="ic ${tone}">${githubPanelIcon(icon)}</span><div class="kv"><b>${esc(this._compact(account[key] ?? 0))}</b><span>${esc(this._t(label))}</span></div></div>`,
+    ).join("");
   }
 
   _ownedDetailHtml(r) {
@@ -257,7 +267,7 @@ class GitHubPanelOwned {
     ).join("");
     host.innerHTML = `
       ${top({ tone: this._owned.error || failing ? "bad" : "", text: [this._t("b_repos", { n: all.length }), failing ? this._t("o_ci_failing", { n: failing }) : ""].filter(Boolean).join(" · ") }, sub,
-        `<div class="kpis">${this._kpiTilesHtml(sum, true)}</div>
+        `<div class="kpis">${this._kpiTilesHtml(sum, true)}${this._accountTilesHtml()}</div>
         <div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-owned-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._ownedQuery)}"></label>
           ${ciChip}${waitChip}${waiting ? this._aiButton("releases", this._t("ai_releases")) : ""}${this._aiAuditable().length ? this._aiButton("audits", this._t("ai_audit_all")) : ""}<span class="grow"></span><button class="act quiet" data-action="owned-refresh"${this._ownedBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${waiting ? this._aiSheetHtml("releases") : ""}${this._aiSheetHtml("audits")}${notes}`)}
       <div class="card list">

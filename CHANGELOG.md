@@ -1,6 +1,10 @@
 # Changelog
 
-## 3.2.1 - 2026-12-23
+## 3.3.0 - 2026-12-23
+
+### Features
+- Show your followers, public repositories and public gists in the head of My repositories, whether the sensors of the account are enabled or not; the Account part of the Repositories tab is gone.
+- Hide the Repositories tab without a followed repository of another account. **Settings → Add a repository** opens it to follow one.
 
 ### Fixes
 - Show the repositories awaiting a release with many repositories: none was marked, GitHub refusing to compare so many at once. Their latest commits are read instead, and the log says when some could not be.

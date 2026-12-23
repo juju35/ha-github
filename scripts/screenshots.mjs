@@ -72,10 +72,6 @@ const panelMock = {
     followed: ["home-assistant/core", "juju35/ha-parcel", "juju35/ha-weather-card"],
     offered: ["esphome/esphome", "home-assistant/frontend", "music-assistant/server", "zigbee2mqtt/zigbee2mqtt"],
     offered_error: false,
-    // The account's counters (sensor.<login>_<key>)
-    account: Object.fromEntries(
-      ["followers", "following", "public_repos", "public_gists"].map((key) => [key, `sensor.octocat_${key}`]).filter(([, id]) => states[id]),
-    ),
     // The row sensors of the followed repositories: the mock states' entity ids (sensor.<owner>_<repo>_<key>)
     sensors: Object.fromEntries(
       ["home-assistant/core", "juju35/ha-parcel", "juju35/ha-weather-card"].map((repo) => [
@@ -132,6 +128,7 @@ const panelMock = {
   },
   // All my repositories, followed or not, with the counters and latest activity of the Repositories tab
   "github_card/owned": {
+    account: { followers: 128, public_repos: 42, public_gists: 6 },
     repositories: [
       ["ha-calendar-card", 38, 2, 0, null, "2026-11-25T10:00:00Z", {}],
       ["ha-iptv", 126, 4, 2, 880, "2026-11-26T18:00:00Z", { release: "v3.2.0", ci: "failure" }],

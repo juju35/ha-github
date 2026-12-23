@@ -108,7 +108,6 @@ export const GITHUB_PANEL_STYLE = `${ghSceneStyle()}
     .totals:empty { display:none; }
     .totals > span { display:inline-flex; align-items:center; gap:3px; }
     .totals .i { width:14px; height:14px; color:#e3a008; }
-    .account-slot.on { border-top:1px solid var(--divider-color, rgba(127,127,127,.15)); padding-top:8px; }
     .info { display:inline-flex; align-items:center; gap:10px; font-size:12px; color:var(--secondary-text-color); flex:none; }
     .info > span { display:inline-flex; align-items:center; gap:3px; }
     .info .i { width:14px; height:14px; }
@@ -262,6 +261,10 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     @container (max-width:420px) { .gh-scene { display:none; } .bhead { right:0; } }
     /* Tiles and rows */
     .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; }
+    /* My repositories: the four totals, then the three counters of the account; two columns on a phone */
+    #owned .kpis { grid-template-columns:repeat(12, minmax(0, 1fr)); } #owned .kpis > .tile { grid-column:span 3; } #owned .kpis > .tile:nth-child(n+5) { grid-column:span 4; }
+    #owned .card.top > .cbody { container-type:inline-size; }
+    @container (max-width:560px) { #owned .kpis > .tile, #owned .kpis > .tile:nth-child(n+5) { grid-column:span 6; } #owned .kpis > .tile:nth-child(7) { grid-column:1 / -1; } #owned .kpis .kv span { white-space:normal; } }
     .tile { display:flex; align-items:center; gap:10px; min-height:56px; padding:8px 10px 8px 8px; border-radius: 10px; background:var(--gh-sec); box-sizing:border-box; min-width:0; }
     .kv { display:flex; flex-direction:column; min-width:0; }
     .kv b { font-size:17px; font-weight:500; line-height:1.2; }

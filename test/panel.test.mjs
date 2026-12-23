@@ -149,13 +149,12 @@ test("followed rows: live counters from the GitHub sensors, one row unfolded at 
   assert.equal(p._expanded, null);
 });
 
-test("the panel draws the unfolded repository and the account itself: tiles, latest activity, safe links", () => {
+test("the panel draws the unfolded repository itself: tiles, latest activity, safe links", () => {
   const p = panel();
   p._overview.login = "juju35";
   p._overview.sensors = {
     "juju35/ha-parcel": { stargazers_count: "sensor.s", forks_count: "sensor.f", latest_release: "sensor.r", latest_commit: "sensor.c", latest_issue: "sensor.x" },
   };
-  p._overview.account = { followers: "sensor.fo", public_gists: "sensor.g" };
   p._hass.states = {
     "sensor.s": { state: "1840" },
     "sensor.f": { state: "unavailable" },
@@ -175,15 +174,8 @@ test("the panel draws the unfolded repository and the account itself: tiles, lat
   // A sensor without a state: a dash and no link
   assert.match(html, /data-entity="sensor\.x"[\s\S]*?<span class="v">—<\/span><\/div>/);
   assert.equal(p._detailHtml("juju35/ha-iptv"), "");
-  // The account: hidden while none of its sensors has a state, then its counters under "Account · login"
-  assert.equal(p._accountHtml(), "");
-  p._hass.states["sensor.fo"] = { state: "1240" };
-  const account = p._accountHtml();
-  assert.match(account, /Compte · juju35/);
-  assert.match(account, /data-entity="sensor\.fo"/);
-  assert.match(account, /href="https:\/\/github\.com\/juju35"/);
   // No GitHub Card anywhere in the panel
-  assert.doesNotMatch(html + account, /github-card/);
+  assert.doesNotMatch(html, /github-card/);
 });
 
 test("sorts of the Repositories tab: followed first by default, name, and the followed ones by a live counter", () => {
@@ -937,7 +929,7 @@ test("Long lists: marking a closed issue of the second page marks that one", () 
 
 test("Performance: counters redrawn only when a shown GitHub sensor changes; formatters made once", () => {
   const p = panel();
-  p._overview = { ...p._overview, sensors: { "juju35/ha-parcel": { stargazers_count: "sensor.s" } }, account: { followers: "sensor.f" } };
+  p._overview = { ...p._overview, sensors: { "juju35/ha-parcel": { stargazers_count: "sensor.s" } } };
   const s = { state: "1" };
   p._hass = { ...p._hass, states: { "sensor.s": s, "sensor.f": { state: "2" }, "light.x": { state: "on" } } };
   let updates = 0;
@@ -1004,7 +996,7 @@ test("Repositories: To handle and the empty list are about other accounts only",
 
 test("Performance: an entity registry change redraws the counters", () => {
   const p = panel();
-  p._overview = { ...p._overview, sensors: {}, account: {} };
+  p._overview = { ...p._overview, sensors: {} };
   p._hass = { ...p._hass, states: {}, entities: {} };
   assert.equal(p._watchedChanged({ ...p._hass, entities: {} }), true);
   assert.equal(p._watchedChanged({ ...p._hass }), false);
@@ -1520,4 +1512,31 @@ test("Ask AI: the audit of all my repositories, without the archived ones and th
   assert.ok(p._aiPrompt(request).length < 9000);
   const url = new URL(/data-ai="go" href="([^"]+)"/.exec(p._aiSheetHtml("audits"))[1].replaceAll("&amp;", "&"));
   assert.equal(url.searchParams.get("repositories").split(",").length, 10);
+});
+
+test("My repositories: the account's followers, public repositories and gists in the head", () => {
+  const p = panel();
+  p._owned = { repositories: [], account: null };
+  assert.equal(p._accountTilesHtml(), "");
+  p._owned.account = { followers: 128, public_repos: 190, public_gists: 0 };
+  const html = p._accountTilesHtml();
+  assert.match(html, /<b>128<\/b><span>Abonnés<[\s\S]*<b>190<\/b><span>Dépôts publics<[\s\S]*<b>0<\/b><span>Gists publics</);
+});
+
+test("Repositories: its tab shows with a followed repository of another account, or opened from Settings", () => {
+  const p = panel();
+  p._overviewOk = true;
+  p._overview = { configured: true, login: "juju35", followed: ["juju35/ha-parcel"], offered: [] };
+  assert.ok(!p._tabs().includes("repos") && !p._tabShown("repos"));
+  p._openFollow();
+  assert.equal(p._tab, "repos");
+  assert.ok(p._tabs().includes("repos"));
+  // Left: hidden again
+  p._goTab("settings");
+  assert.ok(!p._tabs().includes("repos"));
+  p._overview.followed.push("home-assistant/core");
+  assert.ok(p._tabs().includes("repos"));
+  // GitHub not set up: the tab says how
+  p._overview = { configured: false, followed: [], offered: [] };
+  assert.ok(p._tabs().includes("repos"));
 });
