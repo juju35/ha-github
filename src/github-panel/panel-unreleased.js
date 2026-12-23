@@ -3,7 +3,7 @@ import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
 // Until the settings are read (DEFAULT_RELEASE_IGNORE of const.py)
-const GITHUB_PANEL_RELEASE_IGNORE = "ci, docs, test, style, chore(deps), chore(deps-dev)";
+const GITHUB_PANEL_RELEASE_IGNORE = "ci, docs, test, style, chore";
 // The commits listed under an unfolded repository
 const GITHUB_PANEL_UNRELEASED_ROWS = 10;
 

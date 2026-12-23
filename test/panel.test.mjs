@@ -1491,10 +1491,10 @@ test("Branches: the merged ones told apart, filtered, and a warning before delet
 test("My repositories: those awaiting a release come first, without the commits that need none", () => {
   const p = panel();
   const repo = (name, titles, extra) => ({ name: `juju35/${name}`, branch: "main", stats: {}, latest: {}, unreleased: titles ? { tag: "v1.0.0", ahead: titles.length, commits: titles.map((title, i) => ({ title, sha: `${i}`.repeat(40) })) } : null, ...extra });
-  p._settings = { release_ignore: "ci, docs, test, style, chore(deps), chore(deps-dev)" };
+  p._settings = { release_ignore: "ci, docs, test, style, chore" };
   const count = (...titles) => p._waitingCommits(repo("x", titles)).length;
-  for (const title of ["feat: a", "fix(card): a", "chore: a", "perf: a", "refactor: a", "Add a thing", "ci!: a", "chore(deps)!: a", "FEAT: a"]) assert.equal(count(title), 1, title);
-  for (const title of ["ci: a", "docs: a", "docs(readme): a", "test: a", "style: a", "chore(deps): a", "chore(deps-dev): a", "Merge pull request #1 from x"]) assert.equal(count(title), 0, title);
+  for (const title of ["feat: a", "fix(card): a", "perf: a", "refactor: a", "Add a thing", "ci!: a", "chore(deps)!: a", "FEAT: a"]) assert.equal(count(title), 1, title);
+  for (const title of ["ci: a", "docs: a", "docs(readme): a", "test: a", "style: a", "chore: a", "chore(card): a", "chore(deps): a", "chore(deps-dev): a", "Merge pull request #1 from x"]) assert.equal(count(title), 0, title);
   p._owned = { repositories: [repo("a", null), repo("b", ["docs: a"]), repo("c", ["fix: a", "feat: b", "fix: c", "ci: d"]), repo("d", null, { ci: { state: "failure", url: "u" } }), repo("e", ["fix: a"], { archived: true })] };
   assert.deepEqual([...p._ownedRows().map((r) => r.name.split("/")[1])], ["d", "c", "a", "b", "e"]);
   const html = p._ownedRowHtml(p._owned.repositories[2]);

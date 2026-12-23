@@ -14,11 +14,13 @@ from custom_components.github_card.const import (
     AI_PROMPTS,
     CARD_URL,
     DOMAIN,
+    FORMER_RELEASE_IGNORE,
     PANEL_PATH,
     PANEL_URL,
     REPO_DEFAULTS,
     VERSION,
 )
+from custom_components.github_card.settings import settings
 
 OWN = ["juju35/ha-parcel", "juju35/ha-weather-card", "juju35/aaos-parcel"]
 STARRED = ["home-assistant/core"]
@@ -84,7 +86,7 @@ async def test_config_flow_single_entry(hass):
         "owned_notify_releases": False,
         "owned_notify_ci": False,
         "owned_hide_archived": False,
-        "release_ignore": "ci, docs, test, style, chore(deps), chore(deps-dev)",
+        "release_ignore": "ci, docs, test, style, chore",
         "ai_assistant": "none",
         **dict.fromkeys(AI_PROMPTS, ""),
         "hide_toolbar": "off",
@@ -388,3 +390,11 @@ async def test_update_settings_drops_keys_of_older_versions(hass, hass_ws_client
     assert "include_starred" not in msg["result"]["settings"]
     await _ws(hass, hass_ws_client, {"type": f"{DOMAIN}/update_settings"})
     assert "include_starred" not in entry.options and entry.options["filter"] == "a/*"
+
+
+def test_the_former_default_of_the_release_ignore_follows_the_new_one():
+    def ignore(value):
+        return settings(MockConfigEntry(domain=DOMAIN, options={"release_ignore": value}))["release_ignore"]
+
+    assert ignore(FORMER_RELEASE_IGNORE) == "ci, docs, test, style, chore"
+    assert ignore("docs") == "docs" and ignore("") == ""
