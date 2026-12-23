@@ -63,4 +63,5 @@ export default [
   "Sikkerhedsaudit", "Assistenten læser al koden i dette repository og giver dig de fundne sårbarheder med alvor og rettelse. Den ændrer intet uden din accept og offentliggør ingen af dem.", "Auditér alle", "Assistenten auditerer sikkerheden i alle dine repositories ({n}), undtagen arkiverede og forks, i portioner. Den giver dig sårbarhederne, ændrer intet uden din accept og offentliggør ingen af dem.",
   "Resterende GitHub-forespørgsler", "Nulstilles kl. {time}",
   "Kørende CI", "Kører", "I kø", "Udgivelser", "{n} kører · {m} i kø", "Intet kører", "Opdateres hvert 30. sekund, mens fanen er åben", "manuel", "planlagt", "pull request", "push", "trin {n}/{total}", "Annuller", "Annuller kørslen", "Lad den køre", "Annullere {workflow} i {repo}?", "Annullere udgivelsen af {repo}? Det, der allerede er udgivet, bliver.", "allerede slut", "annulleret",
+  "side {n}/{total}",
 ];

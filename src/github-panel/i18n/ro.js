@@ -63,4 +63,5 @@ export default [
   "Audit de securitate", "Asistentul citește tot codul depozitului și îți indică vulnerabilitățile găsite, cu gravitatea lor și o corectură. Nu modifică nimic fără acordul tău și nu publică niciuna.", "Auditează tot", "Asistentul auditează securitatea tuturor depozitelor tale ({n}), fără cele arhivate și forkuri, pe loturi. Îți indică vulnerabilitățile, nu modifică nimic fără acordul tău și nu publică niciuna.",
   "Cereri GitHub rămase", "Se reia la {time}",
   "CI în curs", "În curs", "În așteptare", "Lansări", "{n} în curs · {m} în așteptare", "Nimic în curs", "Actualizat la fiecare 30 s cât timp fila este deschisă", "manual", "programat", "pull request", "push", "pasul {n}/{total}", "Anulează", "Anulează execuția", "Lasă să continue", "Anulezi {workflow} în {repo}?", "Anulezi lansarea {repo}? Ce este deja publicat rămâne.", "deja încheiată", "anulată",
+  "pagina {n}/{total}",
 ];

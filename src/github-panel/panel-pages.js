@@ -35,7 +35,9 @@ class GitHubPanelPages {
     const rows = all ? items : items.slice(from, from + size);
     const esc = githubPanelEsc;
     const nf = (n) => this._nf(false).format(n);
-    const range = esc(this._t("pg_range", { from: nf(from + 1), to: nf(from + rows.length), total: nf(items.length) }));
+    const span = this._t("pg_range", { from: nf(from + 1), to: nf(from + rows.length), total: nf(items.length) });
+    const page = all ? "" : ` · ${this._t("pg_page", { n: nf(from / size + 1), total: nf(Math.ceil(items.length / size)) })}`;
+    const range = esc(`${span}${page}`);
     const button = (dir, to, label) =>
       `<button class="act quiet pg ${dir}" data-page="${esc(key)}" data-to="${to}" title="${esc(this._t(label))}" aria-label="${esc(this._t(label))}"${to < 0 || to >= items.length ? " disabled" : ""}>${githubPanelIcon("chevron")}</button>`;
     const sizes = GITHUB_PANEL_PAGE_SIZES.map(

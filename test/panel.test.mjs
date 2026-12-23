@@ -1258,6 +1258,7 @@ test("Long lists: another number per page stays around the items shown; all of t
   const choose = (n) => p._pageSizeChange({ target: { closest: () => ({ value: String(n) }) } });
   p._pages.set("mine", 60);
   assert.deepEqual([page().from, page().rows.length], [60, 20]);
+  assert.match(page().pager, /61–80 sur 134 · page 4\/7</);
   choose(50);
   assert.deepEqual([page().from, page().rows.length], [50, 50]);
   assert.match(page().pager, /<option value="50" selected>50 par page/);
@@ -1265,7 +1266,7 @@ test("Long lists: another number per page stays around the items shown; all of t
   assert.equal(page().from, 0);
   choose(0);
   assert.equal(page().rows.length, 134);
-  assert.match(page().pager, /1–134 sur 134/);
+  assert.match(page().pager, /1–134 sur 134</, "all shown: no page number");
   assert.doesNotMatch(page().pager, /data-page/);
   assert.match(page().pager, /<option value="0" selected>Tout afficher/);
   choose(20);

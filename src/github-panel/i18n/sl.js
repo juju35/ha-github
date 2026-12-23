@@ -63,4 +63,5 @@ export default [
   "Varnostni pregled", "Pomočnik prebere vso kodo repozitorija in navede najdene ranljivosti z resnostjo in popravkom. Brez tvojega soglasja ničesar ne spremeni in nobene ne objavi.", "Preglej vse", "Pomočnik v sklopih pregleda varnost vseh tvojih repozitorijev ({n}), razen arhiviranih in forkov. Navede ranljivosti, brez tvojega soglasja ničesar ne spremeni in nobene ne objavi.",
   "Preostale zahteve GitHub", "Ponastavi se ob {time}",
   "CI v teku", "V teku", "Čaka", "Izdaje", "{n} v teku · {m} čaka", "Nič ni v teku", "Osveži se vsakih 30 s, dokler je zavihek odprt", "ročno", "načrtovano", "pull request", "push", "korak {n}/{total}", "Prekliči", "Prekliči izvajanje", "Pusti teči", "Preklicati {workflow} v {repo}?", "Preklicati izdajo {repo}? Že objavljeno ostane.", "že končano", "preklicano",
+  "stran {n}/{total}",
 ];

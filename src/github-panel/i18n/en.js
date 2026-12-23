@@ -63,4 +63,5 @@ export default [
   "Security audit", "The assistant reads all the code of this repository and gives you the vulnerabilities it finds, with their severity and a fix. It changes nothing without your agreement and publishes none of them.", "Audit all", "The assistant audits the security of all your repositories ({n}), archived ones and forks left out, in batches. It gives you the vulnerabilities found, changes nothing without your agreement and publishes none of them.",
   "GitHub requests left", "Starts again at {time}",
   "Running CI", "Running", "Queued", "Releases", "{n} running · {m} queued", "Nothing is running", "Read again every 30 s while this tab is open", "manual", "scheduled", "pull request", "push", "step {n}/{total}", "Cancel", "Cancel the run", "Keep it", "Cancel {workflow} on {repo}?", "Cancel the release of {repo}? What is already published stays.", "already over", "cancelled",
+  "page {n}/{total}",
 ];

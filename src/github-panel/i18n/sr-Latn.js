@@ -63,4 +63,5 @@ export default [
   "Bezbednosna provera", "Asistent čita ceo kod repozitorijuma i navodi pronađene ranjivosti, sa ozbiljnošću i ispravkom. Ništa ne menja bez tvoje saglasnosti i nijednu ne objavljuje.", "Proveri sve", "Asistent proverava bezbednost svih tvojih repozitorijuma ({n}), osim arhiviranih i forkova, u grupama. Navodi ranjivosti, ništa ne menja bez tvoje saglasnosti i nijednu ne objavljuje.",
   "Preostali GitHub zahtevi", "Ponovo od {time}",
   "CI u toku", "U toku", "Na čekanju", "Izdanja", "{n} u toku · {m} na čekanju", "Ništa nije u toku", "Osvežava se na 30 s dok je kartica otvorena", "ručno", "zakazano", "pull request", "push", "korak {n}/{total}", "Otkaži", "Otkaži izvršavanje", "Neka radi", "Otkazati {workflow} u {repo}?", "Otkazati izdanje {repo}? Već objavljeno ostaje.", "već završeno", "otkazano",
+  "strana {n}/{total}",
 ];

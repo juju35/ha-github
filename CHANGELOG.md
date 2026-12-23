@@ -4,6 +4,7 @@
 
 ### Features
 - Add the Running CI tab: the GitHub Actions runs under way or queued of your repositories and of their open pull requests, the releases first, with their jobs and the step under way unfolded, and a **Cancel** button (GitHub CLI). It shows while something runs.
+- Show the page and the number of pages under the long lists.
 
 ### Performance
 - Refresh My repositories with a few requests instead of one or more per repository: the downloads of the former releases are kept on the Home Assistant host, counted again after a new release or once a day. The list no longer waits for them.

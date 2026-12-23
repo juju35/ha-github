@@ -63,4 +63,5 @@ export default [
   "Auditoría de seguridad", "El asistente lee todo el código del repositorio y te indica las vulnerabilidades encontradas, con su gravedad y una corrección. No cambia nada sin tu acuerdo y no publica ninguna.", "Auditar todo", "El asistente audita la seguridad de todos tus repositorios ({n}), salvo archivados y forks, por lotes. Te indica las vulnerabilidades, no cambia nada sin tu acuerdo y no publica ninguna.",
   "Solicitudes de GitHub restantes", "Se reinicia a las {time}",
   "CI en curso", "En curso", "En cola", "Releases", "{n} en curso · {m} en cola", "Nada en curso", "Se actualiza cada 30 s mientras la pestaña está abierta", "manual", "programado", "pull request", "push", "paso {n}/{total}", "Cancelar", "Cancelar la ejecución", "Dejarla seguir", "¿Cancelar {workflow} en {repo}?", "¿Cancelar la release de {repo}? Lo ya publicado se queda.", "ya terminada", "cancelada",
+  "página {n}/{total}",
 ];

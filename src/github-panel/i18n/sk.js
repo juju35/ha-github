@@ -63,4 +63,5 @@ export default [
   "Bezpečnostný audit", "Asistent prečíta celý kód repozitára a uvedie nájdené zraniteľnosti so závažnosťou a opravou. Bez tvojho súhlasu nič nezmení a žiadnu nezverejní.", "Audit všetkých", "Asistent po dávkach preverí bezpečnosť všetkých tvojich repozitárov ({n}) okrem archivovaných a forkov. Uvedie zraniteľnosti, bez tvojho súhlasu nič nezmení a žiadnu nezverejní.",
   "Zostávajúce požiadavky GitHub", "Obnoví sa o {time}",
   "Prebiehajúce CI", "Prebieha", "Čaká", "Vydania", "{n} prebieha · {m} čaká", "Nič neprebieha", "Obnovuje sa každých 30 s, kým je karta otvorená", "ručne", "naplánované", "pull request", "push", "krok {n}/{total}", "Zrušiť", "Zrušiť beh", "Nechať bežať", "Zrušiť {workflow} v {repo}?", "Zrušiť vydanie {repo}? Čo je už zverejnené, zostane.", "už skončené", "zrušené",
+  "strana {n}/{total}",
 ];

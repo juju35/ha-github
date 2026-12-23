@@ -63,4 +63,5 @@ export default [
   "Beveiligingsaudit", "De assistent leest alle code van deze repository en geeft je de gevonden kwetsbaarheden, met ernst en oplossing. Hij wijzigt niets zonder je akkoord en publiceert er geen.", "Alles auditen", "De assistent controleert de beveiliging van al je repositories ({n}), behalve gearchiveerde en forks, in groepen. Hij geeft je de kwetsbaarheden, wijzigt niets zonder je akkoord en publiceert er geen.",
   "Resterende GitHub-verzoeken", "Begint opnieuw om {time}",
   "Lopende CI", "Bezig", "In wachtrij", "Releases", "{n} bezig · {m} in wachtrij", "Er loopt niets", "Elke 30 s vernieuwd zolang dit tabblad open is", "handmatig", "gepland", "pull request", "push", "stap {n}/{total}", "Annuleren", "Uitvoering annuleren", "Laten lopen", "{workflow} op {repo} annuleren?", "De release van {repo} annuleren? Wat al gepubliceerd is, blijft.", "al afgelopen", "geannuleerd",
+  "pagina {n}/{total}",
 ];

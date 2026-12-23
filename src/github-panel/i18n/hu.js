@@ -63,4 +63,5 @@ export default [
   "Biztonsági audit", "Az asszisztens elolvassa a tároló teljes kódját, és megadja a talált sebezhetőségeket súlyossággal és javítással. A jóváhagyásod nélkül semmit sem módosít, és egyiket sem teszi közzé.", "Összes auditálása", "Az asszisztens kötegekben ellenőrzi az összes tárolód biztonságát ({n}), az archiváltak és forkok kivételével. Megadja a sebezhetőségeket, a jóváhagyásod nélkül semmit sem módosít, és egyiket sem teszi közzé.",
   "Hátralévő GitHub-kérések", "Újraindul: {time}",
   "Futó CI", "Fut", "Várakozik", "Kiadások", "{n} fut · {m} várakozik", "Semmi sem fut", "30 másodpercenként frissül, amíg a lap nyitva van", "kézi", "ütemezett", "pull request", "push", "{n}/{total}. lépés", "Mégse", "Futtatás megszakítása", "Hadd fusson", "Megszakítja: {workflow} ({repo})?", "Megszakítja a(z) {repo} kiadását? A már közzétett rész megmarad.", "már befejeződött", "megszakítva",
+  "oldal: {n}/{total}",
 ];

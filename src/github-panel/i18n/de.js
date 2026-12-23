@@ -63,4 +63,5 @@ export default [
   "Sicherheitsaudit", "Der Assistent liest den gesamten Code dieses Repositorys und nennt dir die gefundenen Schwachstellen mit Schweregrad und Lösung. Ohne deine Zustimmung ändert er nichts, und er veröffentlicht keine davon.", "Alle auditieren", "Der Assistent prüft die Sicherheit aller deiner Repositorys ({n}), ohne archivierte und Forks, in Gruppen. Er nennt dir die Schwachstellen, ändert nichts ohne deine Zustimmung und veröffentlicht keine davon.",
   "Verbleibende GitHub-Anfragen", "Zurückgesetzt um {time}",
   "Laufende CI", "Läuft", "Wartend", "Releases", "{n} laufend · {m} wartend", "Nichts läuft", "Alle 30 s aktualisiert, solange der Tab offen ist", "manuell", "geplant", "Pull Request", "Push", "Schritt {n}/{total}", "Abbrechen", "Lauf abbrechen", "Weiterlaufen lassen", "{workflow} in {repo} abbrechen?", "Release von {repo} abbrechen? Bereits Veröffentlichtes bleibt.", "bereits beendet", "abgebrochen",
+  "Seite {n}/{total}",
 ];
