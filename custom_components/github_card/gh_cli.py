@@ -141,6 +141,12 @@ async def async_api(*args: str) -> str | None:
     return None if code == 0 else _error(out, err)
 
 
+async def async_read(*args: str) -> tuple[str, str | None]:
+    """``gh api`` with these arguments: its answer and None, or gh's error."""
+    code, out, err = await _run("api", *args)
+    return (out, None) if code == 0 else ("", _error(out, err))
+
+
 async def async_graphql(query: str, **variables: str | int) -> tuple[dict[str, Any], str | None]:
     """One GraphQL query with gh's own account: its ``data`` and None, or an empty answer and gh's error."""
     fields: list[str] = []

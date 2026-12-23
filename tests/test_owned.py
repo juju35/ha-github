@@ -985,3 +985,52 @@ async def test_account_counters(hass, github, read_account, aioclient_mock: Aioh
     after = owned.Owned([], "juju35", 2)
     await read_account(hass, after)
     assert after.account == result.account
+
+
+def test_a_ci_caught_running_keeps_its_former_result():
+    """Failing, running, passing: the notification of the failure is cleared; it is not sent twice either."""
+    marks = owned.marks([_ci_repo("a", "failure")])
+    marks = owned.marks([_ci_repo("a", "pending")], marks)
+    assert [r["name"] for r in owned.ci_news(marks, [_ci_repo("a", "success")])[1]] == ["juju35/a"]
+    assert owned.ci_news(marks, [_ci_repo("a", "failure")]) == ([], [])
+    # Passing, running, failing: new
+    marks = owned.marks([_ci_repo("a", "pending")], owned.marks([_ci_repo("a", "success")]))
+    assert len(owned.ci_news(marks, [_ci_repo("a", "failure")])[0]) == 1
+    assert owned.marks([_ci_repo("a", "pending")])["juju35/a"][owned.CI] == "pending"
+
+
+async def test_a_partial_list_forgets_nothing(hass, github, aioclient_mock, monkeypatch, caplog):
+    kept = await owned.async_kept(hass)
+    kept["downloads"]["juju35/unread"] = {"tag": "v1", "past": 5, "file": "", "at": owned.time.time()}
+    monkeypatch.setattr(
+        owned, "_count_releases", AsyncMock(return_value={"tag": "v1", "past": 1, "file": "", "at": owned.time.time()})
+    )
+    page = _page([_node("ha-a", latestRelease=_latest()), None])
+    aioclient_mock.post(GRAPHQL_URL, json=page | {"errors": [{"message": "resources"}]})
+    await _totals(hass)
+    assert "only in part: resources" in caplog.text and set(kept["downloads"]) == {"juju35/unread", "juju35/ha-a"}
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(GRAPHQL_URL, json=_page([_node("ha-a", latestRelease=_latest("v2"))]))
+    await _totals(hass)
+    assert set(kept["downloads"]) == {"juju35/ha-a"}
+
+
+async def test_todo_missing_a_search_is_an_error(hass, github, monkeypatch):
+    monkeypatch.setattr(items, "async_account_login", AsyncMock(return_value="juju35"))
+    body = {"data": {"issues": {"issueCount": 0, "nodes": []}, "pulls": None}, "errors": [{"message": "resources"}]}
+    monkeypatch.setattr(items, "_graphql", AsyncMock(return_value=body))
+    assert (await items.async_owned_todo(hass, refresh=True)).error == "graphql: resources"
+    assert items.current_todo(hass) is None
+
+
+async def test_the_stored_data_goes_with_the_integration(hass, hass_storage):
+    from custom_components.github_card import kept
+
+    keys = ["github_card.owned", "github_card.downloads", "github_card.closed_read"]
+    for key in keys:
+        hass_storage[key] = {"version": 1, "key": key, "data": {}}
+    await kept.async_kept(hass)
+    kept.async_save(hass, None)
+    await kept.async_remove(hass)
+    await hass.async_block_till_done()
+    assert not set(keys) & set(hass_storage)

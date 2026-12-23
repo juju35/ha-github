@@ -36,6 +36,10 @@ _LOGGER = logging.getLogger(__name__)
 CACHE = "runs"
 DISCOVER_SECONDS = 115  # the panel asks every 30 s: every fourth time
 FOLLOW_SECONDS = 20  # two browsers share an answer
+RETRY_SECONDS = 60  # after a search GitHub refused, unless Refresh is pressed
+FAILED = "runs_failed"  # when the last search was refused, and why
+CANCELLED = "runs_cancelled"  # the runs cancelled here, by id, and when: GitHub still lists them for a moment
+CANCELLED_SECONDS = 120
 MAX_FOLLOWED = 60  # repositories and pull requests per follow-up query
 _VERSION = re.compile(r"\((\d+\.\d+\.\d+[\w.-]*)\)")
 _RELEASE = re.compile(r"\brelease\b", re.IGNORECASE)
@@ -170,9 +174,14 @@ async def async_runs(hass: HomeAssistant, refresh: bool = False, follow: bool = 
     async with data.setdefault("runs_lock", asyncio.Lock()):
         cached: Runs | None = data.get(CACHE)
         now = time.time()
+        failed_at, why = data.get(FAILED) or (0, None)
+        if not refresh and 0 <= now - failed_at < RETRY_SECONDS:
+            return Runs(cached.runs if cached else [], cached.fetched_at if cached else None, why)
         if refresh or not cached or now - cached.found_at >= DISCOVER_SECONDS:
             result = await _discover(hass, token)
+            data.pop(FAILED, None)
             if result.error:
+                data[FAILED] = (now, result.error)
                 # The former ones stay, with why
                 return Runs(cached.runs if cached else [], cached.fetched_at if cached else None, result.error)
         elif not follow or not cached.ids or now - (cached.fetched_at or 0) < FOLLOW_SECONDS:
@@ -188,6 +197,8 @@ async def async_runs(hass: HomeAssistant, refresh: bool = False, follow: bool = 
             result = Runs(runs, now, None, cached.found_at, cached.ids)
         if _token(hass)[0] != token:
             return Runs(error="account_changed")
+        gone = data.get(CANCELLED, {})
+        result.runs = [r for r in result.runs if now - gone.get(r["id"], 0) >= CANCELLED_SECONDS]
         data[CACHE] = result
         return result
 
@@ -256,6 +267,8 @@ async def async_cancel(hass: HomeAssistant, repo: str, run: int) -> dict[str, An
         _LOGGER.warning("Could not cancel the run %s of %s: %s", run, repo, error)
         # GitHub answers 409 once the run is completed
         return {"ok": False, "error": "over" if "409" in error else error}
-    cached: Runs = hass.data[DOMAIN][CACHE]
-    cached.runs = [r for r in cached.runs if r["id"] != run]
+    data, now = hass.data[DOMAIN], time.time()
+    data[CANCELLED] = {k: at for k, at in data.get(CANCELLED, {}).items() if now - at < CANCELLED_SECONDS} | {run: now}
+    if cached := data.get(CACHE):
+        cached.runs = [r for r in cached.runs if r["id"] != run]
     return {"ok": True}

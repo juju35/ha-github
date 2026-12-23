@@ -187,6 +187,7 @@ def branches_of(repos: list[dict[str, Any]], login: str | None) -> list[dict[str
                     "branch": ref["name"],
                     "date": (ref.get("target") or {}).get("committedDate"),
                     "default": repo["default"],
+                    "sha": (ref.get("target") or {}).get("oid"),
                     "pr": {"number": pr["number"], "url": pr["url"]} if pr else None,
                 }
             )
@@ -517,9 +518,19 @@ async def async_branches(hass: HomeAssistant, refresh: bool = False) -> Branches
     )
 
 
-async def _delete_one(repo: str, branch: str) -> str | None:
-    """Delete one branch with gh: None, or gh's error (a branch already gone counts as deleted)."""
-    error = await gh_cli.async_api("--method", "DELETE", f"repos/{repo}/git/refs/heads/{quote(branch, safe='/')}")
+async def _delete_one(repo: str, branch: str, sha: str | None) -> str | None:
+    """Delete one branch with gh: None, or gh's error (a branch already gone counts as deleted). ``moved``: commits were
+    pushed since it was listed (at ``sha``), which nobody saw."""
+    ref = quote(branch, safe="/")
+    if sha:
+        tip, error = await gh_cli.async_read(f"repos/{repo}/git/ref/heads/{ref}", "--jq", ".object.sha")
+        if error and "HTTP 404" in error:
+            return None
+        if error:
+            return error
+        if tip != sha:
+            return "moved"
+    error = await gh_cli.async_api("--method", "DELETE", f"repos/{repo}/git/refs/heads/{ref}")
     if error and "reference does not exist" in error.lower():
         return None
     return error
@@ -534,7 +545,11 @@ async def async_delete(hass: HomeAssistant, targets: list[dict[str, str]]) -> di
         return {"ok": False, "error": "gh_not_authenticated"}
     cached: Branches | None = hass.data.get(DOMAIN, {}).get(CACHE)
     # Only a branch of the last list is deleted: never a default branch, nor one the panel did not show
-    listed = {(b["repo"], b["branch"]) for b in (cached.branches if cached else []) if b["branch"] != b["default"]}
+    listed = {
+        (b["repo"], b["branch"]): b.get("sha")
+        for b in (cached.branches if cached else [])
+        if b["branch"] != b["default"]
+    }
     defaults = {b["default"] for b in (cached.branches if cached else []) if b["default"]}
     semaphore = asyncio.Semaphore(DELETE_PARALLEL)
 
@@ -546,7 +561,7 @@ async def async_delete(hass: HomeAssistant, targets: list[dict[str, str]]) -> di
             error = "default_branch" if branch in defaults or branch in ("main", "master") else "not_listed"
             return {"repo": repo, "branch": branch, "ok": False, "error": error}
         async with semaphore:
-            err = await _delete_one(repo, branch)
+            err = await _delete_one(repo, branch, target.get("sha") or listed[repo, branch])
         if err:
             _LOGGER.warning("Could not delete the branch %s of %s: %s", branch, repo, err)
         return {"repo": repo, "branch": branch, "ok": err is None, **({"error": err} if err else {})}

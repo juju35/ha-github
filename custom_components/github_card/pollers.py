@@ -175,4 +175,4 @@ class OwnedPoller(IntervalPoller):
                     async_notify(self._hass, CI, repo["name"], text.strip(), repo["ci"].get("url"))
             for repo in fixed:  # cleared even with the switch off (it may have been turned off since)
                 async_dismiss(self._hass, CI, repo["name"])
-        self._marks = marks(result.repositories)
+        self._marks = marks(result.repositories, self._marks)

@@ -137,6 +137,11 @@ def build_probe(repos: list[str]) -> str:
     return "query { " + " ".join(parts) + " }"
 
 
+def _missing(body: dict[str, Any]) -> set[str]:
+    """The aliases of a query GitHub says do not exist (deleted, or no longer readable)."""
+    return {str(e["path"][0]) for e in body.get("errors") or [] if e and e.get("type") == "NOT_FOUND" and e.get("path")}
+
+
 def _signature(node: Any) -> tuple[Any, ...] | None:
     """What tells that nothing changed in a repository, from its probe or from its full answer."""
     if not isinstance(node, dict):
@@ -326,8 +331,15 @@ async def async_items(hass: HomeAssistant, refresh: bool = False, probe: bool = 
             if isinstance(body, str):
                 return Items(error=body)
             data = body.get("data") or {}
+            # Refused by GitHub (HTTP 200, with errors): said, rather than taken for repositories with nothing open
+            if not data:
+                return Items(error=_graphql_error(body))
             read.viewer = (data.get("viewer") or {}).get("login") or read.viewer
-            read.nodes.update({name: data.get(f"r{i}") for i, name in enumerate(chunk)})
+            for i, name in enumerate(chunk):
+                node = data.get(f"r{i}")
+                if node is None and f"r{i}" not in _missing(body) and former:
+                    node = former.nodes.get(name)  # not read this time: its former items stay
+                read.nodes[name] = node
         read.nodes = {name: read.nodes.get(name) for name in repos}
         issues, pulls, totals = parse(read.nodes, None, read.viewer)
     except (aiohttp.ClientError, TimeoutError, ValueError, KeyError) as err:
@@ -610,7 +622,8 @@ async def _owned_todo(hass: HomeAssistant, refresh: bool) -> Items:
     if isinstance(body, Items):
         return body
     data = body.get("data") or {}
-    if not data.get("issues") and not data.get("pulls"):
+    # One of the two missing is an error too: not taken for nothing open
+    if not data.get("issues") or not data.get("pulls"):
         return Items(error=_graphql_error(body))
     await _more_nodes(hass, token, data, "issues", lambda after: build_todo_query(owner, after), TODO_ISSUES_PAGES)
     await _more_nodes(

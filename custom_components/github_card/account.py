@@ -28,6 +28,7 @@ ACCOUNT_CACHES = (
     "branches",
     "branch_states",
     "runs",
+    "runs_failed",
     "offered",
     "archived",
     "viewer_login",

@@ -161,4 +161,5 @@ export const GITHUB_PANEL_KEYS = [
   "api_left", "api_reset",
   "runs", "r_running", "r_queued", "r_releases", "r_summary", "r_none", "r_sub", "r_manual", "r_schedule", "r_pr", "r_push", "r_step", "r_cancel", "r_cancel_run", "r_keep", "r_ask", "r_ask_release", "r_over", "r_cancelled",
   "pg_page",
+  "b_moved",
 ];

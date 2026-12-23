@@ -30,10 +30,20 @@ async def async_kept(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
 
 
 @callback
-def async_save(hass: HomeAssistant, names: set[str]) -> None:
-    """Save in a few seconds, without the repositories that are no longer listed."""
+def async_save(hass: HomeAssistant, names: set[str] | None) -> None:
+    """Save in a few seconds, without the repositories that are no longer listed (``names``; None: keep them all)."""
     store, kept = hass.data[DOMAIN][CACHE]
     for section in SECTIONS:
-        for name in kept[section].keys() - names:
+        for name in kept[section].keys() - names if names is not None else ():
             del kept[section][name]
     store.async_delay_save(lambda: kept, SAVE_SECONDS)
+
+
+async def async_remove(hass: HomeAssistant) -> None:
+    """Delete what the integration stored (its entry is removed)."""
+    data = hass.data.get(DOMAIN, {})
+    stores = {STORAGE_KEY: CACHE, f"{DOMAIN}.downloads": "downloads_store", f"{DOMAIN}.closed_read": "closed_read"}
+    for key, cache in stores.items():
+        # The loaded store, so that a save waiting for its delay does not write the file again
+        store = data.pop(cache)[0] if cache in data else Store(hass, 1, key)
+        await store.async_remove()

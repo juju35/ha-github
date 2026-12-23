@@ -223,7 +223,7 @@ Each branch is told apart by a second query (20 branches each):
 
 Filter on **Already merged** (the first two) or **Not merged**. A note says when GitHub did not answer for some of them. The confirmation of a deletion says how many of the ticked branches are not merged.
 
-Tick branches (or **Select all shown**, the search applied — it leaves out the branches with an open pull request, which deleting would close) and **Delete**: after a confirmation, each one is deleted with the **GitHub CLI** signed in on the host (`gh api --method DELETE repos/{owner}/{repo}/git/refs/heads/{branch}`), since the GitHub integration's token may not delete branches: the boxes and **Delete** show on the same condition as the **New repository** tab (`gh` installed and signed in); otherwise the tab only lists the branches. Only a branch of the last list is deleted — never a repository's default branch — and the branches that could not be deleted are listed with GitHub's message.
+Tick branches (or **Select all shown**, the search applied — it leaves out the branches with an open pull request, which deleting would close) and **Delete**: after a confirmation, each one is deleted — unless commits were pushed to it since it was listed — with the **GitHub CLI** signed in on the host (`gh api --method DELETE repos/{owner}/{repo}/git/refs/heads/{branch}`), since the GitHub integration's token may not delete branches: the boxes and **Delete** show on the same condition as the **New repository** tab (`gh` installed and signed in); otherwise the tab only lists the branches. Only a branch of the last list is deleted — never a repository's default branch — and the branches that could not be deleted are listed with GitHub's message.
 
 ### New repository
 

@@ -227,7 +227,7 @@ ${request.body}`;
     const what = button.dataset.ai;
     if (what === "go") return; // the link opens by itself
     if (what === "copy") {
-      this._copyText(button.closest(".aisheet").querySelector("pre").textContent, button, "ai_copied");
+      this._copyText(button.closest(".aisheet").querySelector("pre").textContent, button, "ai_copied", "ai_copy");
       return;
     }
     this._aiPromptOpen = false;

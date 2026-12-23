@@ -64,4 +64,5 @@ export default [
   "Hátralévő GitHub-kérések", "Újraindul: {time}",
   "Futó CI", "Fut", "Várakozik", "Kiadások", "{n} fut · {m} várakozik", "Semmi sem fut", "30 másodpercenként frissül, amíg a lap nyitva van", "kézi", "ütemezett", "pull request", "push", "{n}/{total}. lépés", "Mégse", "Futtatás megszakítása", "Hadd fusson", "Megszakítja: {workflow} ({repo})?", "Megszakítja a(z) {repo} kiadását? A már közzétett rész megmarad.", "már befejeződött", "megszakítva",
   "oldal: {n}/{total}",
+  "új commitok a megjelenítés óta: frissítse és ellenőrizze őket",
 ];

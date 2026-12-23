@@ -64,4 +64,5 @@ export default [
   "GitHub requests left", "Starts again at {time}",
   "Running CI", "Running", "Queued", "Releases", "{n} running · {m} queued", "Nothing is running", "Read again every 30 s while this tab is open", "manual", "scheduled", "pull request", "push", "step {n}/{total}", "Cancel", "Cancel the run", "Keep it", "Cancel {workflow} on {repo}?", "Cancel the release of {repo}? What is already published stays.", "already over", "cancelled",
   "page {n}/{total}",
+  "new commits since it was listed: refresh and check them",
 ];

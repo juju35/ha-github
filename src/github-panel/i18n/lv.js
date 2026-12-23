@@ -64,4 +64,5 @@ export default [
   "Atlikušie GitHub pieprasījumi", "Atjaunojas plkst. {time}",
   "Notiekošie CI", "Darbojas", "Gaida", "Laidieni", "{n} darbojas · {m} gaida", "Nekas nedarbojas", "Atjauno ik pēc 30 s, kamēr cilne ir atvērta", "manuāli", "ieplānots", "pull request", "push", "solis {n}/{total}", "Atcelt", "Atcelt izpildi", "Ļaut turpināt", "Atcelt {workflow} repozitorijā {repo}?", "Atcelt {repo} laidienu? Jau publicētais paliks.", "jau pabeigts", "atcelts",
   "lapa {n}/{total}",
+  "jauni commiti kopš parādīšanas: atjaunojiet un pārbaudiet tos",
 ];

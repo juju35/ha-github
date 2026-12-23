@@ -210,15 +210,8 @@ test("sorts of the Repositories tab: followed first by default, name, and the fo
   assert.deepEqual(order(), ["juju35/ha-parcel", "juju35/aaos-parcel"]);
 });
 
-test("Repositories head: totals of the followed repositories (stars, open issues and pull requests); no Activity tab", () => {
+test("The former Activity address opens the first tab", () => {
   const p = panel();
-  p._overview.sensors = { "juju35/ha-parcel": { stargazers_count: "sensor.s", issues_count: "sensor.i", pulls_count: "sensor.p" } };
-  p._hass.states = { "sensor.s": { state: "1840" }, "sensor.i": { state: "3" }, "sensor.p": { state: "1" } };
-  const html = p._totalsHtml();
-  assert.match(html, /1,8\s?k/);
-  assert.match(html, /Ouvertes : 4/);
-  p._overview.sensors = {};
-  assert.equal(p._totalsHtml(), "");
   // The former Activity address opens the first tab (My repositories)
   p.route = { path: "/activity" };
   assert.equal(p._tab, "owned");
@@ -1626,4 +1619,33 @@ test("Running CI: a long list is paginated, a filter goes back to its first page
   p._runs = { runs: runs.slice(0, 10), error: null };
   p._renderRuns();
   assert.equal(rows(), 10);
+});
+
+test("A failed refresh keeps the lists shown, with why; a refused save says why", async () => {
+  const p = panel();
+  const pull = { repo: "juju35/a", number: 1, title: "Kept", url: "https://github.com/juju35/a/pull/1", author: "x" };
+  p._ownedTodo = { issues: [pull], pulls: [pull], totals: { juju35: { issues: 1, pulls: 1 } }, fetched_at: 1 };
+  p._mine = { pulls: [pull], fetched_at: 1 };
+  p._hass.callWS = async () => ({ issues: [], pulls: [], error: "graphql: resources" });
+  await p._loadOwnedTodo(true);
+  await p._loadMine(true);
+  assert.equal(p._mine.pulls.length, 1);
+  assert.match(p._ownedHandleHtml(), /graphql: resources[\s\S]*Kept/);
+  assert.equal(p._tabCount("myissues"), 1);
+  p._hass.callWS = async (msg) => {
+    if (msg.type.endsWith("update_settings")) throw { message: "refused" };
+    return {};
+  };
+  p._draft = { filter: "x" };
+  await p._save();
+  assert.equal(p._saveError, "refused");
+  assert.equal(p._draft.filter, "x");
+});
+
+test("Copy: the button gets its own label back", async () => {
+  const p = panel();
+  const button = { isConnected: true, innerHTML: "" };
+  await p._copyText("x", button, "ai_copied", "ai_copy");
+  timers.at(-1).fn();
+  assert.match(button.innerHTML, /Copier le prompt/);
 });

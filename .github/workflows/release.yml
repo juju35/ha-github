@@ -15,7 +15,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The workflow can be started on any branch: only main is published
   lint:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/lint.yml
     permissions:
       contents: read

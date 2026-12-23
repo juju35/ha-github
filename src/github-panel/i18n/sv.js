@@ -64,4 +64,5 @@ export default [
   "Återstående GitHub-anrop", "Återställs kl. {time}",
   "Pågående CI", "Pågår", "I kö", "Utgåvor", "{n} pågår · {m} i kö", "Inget pågår", "Uppdateras var 30:e sekund medan fliken är öppen", "manuell", "schemalagd", "pull request", "push", "steg {n}/{total}", "Avbryt", "Avbryt körningen", "Låt den fortsätta", "Avbryta {workflow} i {repo}?", "Avbryta utgåvan av {repo}? Det som redan publicerats finns kvar.", "redan klar", "avbruten",
   "sida {n}/{total}",
+  "nya commits sedan visningen: uppdatera och kontrollera dem",
 ];

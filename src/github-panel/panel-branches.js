@@ -130,7 +130,7 @@ class GitHubPanelBranches {
       if (ok) notes.push(`<div class="note good" role="status">${esc(this._t("b_deleted", { n: ok }))}</div>`);
       if (failed.length) {
         const why = (e) =>
-          e === "default_branch" ? this._t("b_default_branch") : e === "invalid" || e === "not_listed" ? this._t("b_invalid") : /^gh_(missing|not_authenticated)$/.test(e) ? this._t(`c_err_${e}`) : e;
+          e === "moved" ? this._t("b_moved") : e === "default_branch" ? this._t("b_default_branch") : e === "invalid" || e === "not_listed" ? this._t("b_invalid") : /^gh_(missing|not_authenticated)$/.test(e) ? this._t(`c_err_${e}`) : e;
         notes.push(`<div class="note bad" role="status">${esc(this._t("b_failed", { n: failed.length }))}</div>`);
         notes.push(...failed.map((x) => `<div class="note bad">${esc(`${x.repo}/${x.branch} — ${why(x.error)}`)}</div>`));
       }
@@ -208,7 +208,7 @@ class GitHubPanelBranches {
     try {
       this._branchResult = await this._hass.callWS({
         type: "github_card/delete_branches",
-        branches: shown.map((b) => ({ repo: b.repo, branch: b.branch })),
+        branches: shown.map((b) => ({ repo: b.repo, branch: b.branch, ...(b.sha ? { sha: b.sha } : {}) })),
       });
       if (!this._branchResult?.ok) this._branchResult = { results: shown.map((b) => ({ repo: b.repo, branch: b.branch, ok: false, error: this._branchResult?.error || "error" })) };
     } catch (err) {

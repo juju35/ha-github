@@ -120,6 +120,7 @@ class Owned:
     fetched_at: float | None = None
     error: str | None = None
     account: dict[str, int] | None = None  # the account's counters (ACCOUNT_KEYS)
+    partial: bool = False  # GitHub read some repositories only in part: the list may lack some
     # The latest release of each repository as read, to add its downloads to the former ones (not sent to the panel)
     releases: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False)
 
@@ -432,7 +433,7 @@ async def _count_downloads(hass: HomeAssistant, result: Owned) -> None:
             len(due),
             ", ".join(f"{why} ×{n}" for why, n in Counter(failed).most_common()),
         )
-    async_save(hass, {r["name"] for r in result.repositories})
+    async_save(hass, None if result.partial else {r["name"] for r in result.repositories})
     await _add_downloads(hass, result)
 
 
@@ -571,7 +572,7 @@ async def _update_unreleased(hass: HomeAssistant, result: Owned) -> None:
     for repo in pending:
         if repo["name"] in known:
             commits[repo["name"]] = list(known[repo["name"]])
-    async_save(hass, {r["name"] for r in result.repositories})
+    async_save(hass, None if result.partial else {r["name"] for r in result.repositories})
 
 
 def _completed(result: Owned) -> list[tuple[Any, Any]]:
@@ -599,10 +600,14 @@ async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:
     poller = hass.data.get(DOMAIN, {}).get("owned_poller")
     minutes = poller.minutes if poller else 0
     fetched = False
+    warnings: list[str] = []
 
     async def prepare(result: Owned) -> None:
         nonlocal fetched
         fetched = True
+        if warnings:
+            result.partial = True
+            _LOGGER.warning("GitHub read my repositories only in part: %s", "; ".join(warnings[:3]))
         await _load_unreleased(hass)
         _known_unreleased(hass, result.repositories)
         await asyncio.gather(_add_downloads(hass, result), _read_account(hass, result))
@@ -619,6 +624,7 @@ async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:
             lambda error: Owned(error=error),
             max(CACHE_SECONDS, minutes * 60 + 60),
             prepare=prepare,
+            warnings=warnings,
         )
     if fetched and not result.error:
         hass.async_create_background_task(_complete(hass, result), "github_card downloads and commits")
@@ -669,14 +675,15 @@ def news(before: dict[str, dict[str, Any]], repos: list[dict[str, Any]]) -> list
     return found
 
 
-def marks(repos: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    return {
-        r["name"]: {
-            **{kind: _mark(kind, r["latest"].get(kind)) for kind in NOTIFY},
-            CI: (r.get("ci") or {}).get("state"),
-        }
-        for r in repos
-    }
+def marks(repos: list[dict[str, Any]], before: dict[str, dict[str, Any]] | None = None) -> dict[str, dict[str, Any]]:
+    """What the next fetch is compared with. A CI still running keeps its result of the fetch ``before``: failing, then
+    running, then passing clears the notification."""
+
+    def ci(repo: dict[str, Any]) -> str | None:
+        state = (repo.get("ci") or {}).get("state")
+        return ((before or {}).get(repo["name"]) or {}).get(CI) or state if state == "pending" else state
+
+    return {r["name"]: {**{kind: _mark(kind, r["latest"].get(kind)) for kind in NOTIFY}, CI: ci(r)} for r in repos}
 
 
 # The notification of a default branch whose CI starts failing (a key of notify.MESSAGES), and its setting

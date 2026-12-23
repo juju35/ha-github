@@ -64,4 +64,5 @@ export default [
   "Verbleibende GitHub-Anfragen", "Zurückgesetzt um {time}",
   "Laufende CI", "Läuft", "Wartend", "Releases", "{n} laufend · {m} wartend", "Nichts läuft", "Alle 30 s aktualisiert, solange der Tab offen ist", "manuell", "geplant", "Pull Request", "Push", "Schritt {n}/{total}", "Abbrechen", "Lauf abbrechen", "Weiterlaufen lassen", "{workflow} in {repo} abbrechen?", "Release von {repo} abbrechen? Bereits Veröffentlichtes bleibt.", "bereits beendet", "abgebrochen",
   "Seite {n}/{total}",
+  "neue Commits seit der Anzeige: aktualisieren und prüfen",
 ];

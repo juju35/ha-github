@@ -462,3 +462,27 @@ async def test_the_background_fetch_reads_only_what_changed(hass, monkeypatch):
     names.discard("a/one")
     broken[0] = False
     assert [k for k, _ in await fetch(probe=True)] == ["probe"]
+
+
+async def test_a_refused_query_is_not_nothing_open(hass, monkeypatch):
+    names = ["a/gone", "a/kept"]
+    MockConfigEntry(domain="github", data={"access_token": "x"}).add_to_hass(hass)
+    monkeypatch.setattr(items, "followed", lambda _entry: names)
+    issue = {"number": 1, "title": "x", "url": "u", "updatedAt": "t"}
+    empty = {"totalCount": 0, "nodes": []}
+    nodes = {
+        f"r{i}": {"nameWithOwner": n, "issues": {"totalCount": 1, "nodes": [issue]}, "pullRequests": empty}
+        for i, n in enumerate(names)
+    }
+    body = {"data": nodes}
+    monkeypatch.setattr(items, "_graphql", AsyncMock(side_effect=lambda *_: body))
+    assert len((await items.async_items(hass, refresh=True)).issues) == 2
+    # One is gone, GitHub did not read the other: its items stay
+    body = {
+        "data": {"r0": None, "r1": None, "viewer": {"login": "me"}},
+        "errors": [{"type": "NOT_FOUND", "path": ["r0"]}, {"type": "RESOURCE_LIMITS_EXCEEDED", "path": ["r1"]}],
+    }
+    assert [i["repo"] for i in (await items.async_items(hass, refresh=True)).issues] == ["a/kept"]
+    body = {"data": None, "errors": [{"message": "resources"}]}
+    assert (await items.async_items(hass, refresh=True)).error == "graphql: resources"
+    assert len(items.current_items(hass).issues) == 1

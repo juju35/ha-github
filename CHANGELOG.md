@@ -13,6 +13,15 @@
 - Load the Branches tab with lighter queries, and tell merged branches apart again only when they or the default branch moved.
 - Read To handle once when both background refreshes are on, and pull requests blocked by failed checks or conflicts every 5 minutes instead of every 30 seconds.
 
+### Fixes
+- Refuse to delete a branch that got commits after it was listed, which nobody saw.
+- Clear the notification of a failing CI when it passes again, even if a background fetch caught it running in between.
+- Say when GitHub refuses the issues and pull requests, rather than showing none; the former lists stay on the screen.
+- Say in the log when GitHub reads only a part of your repositories.
+- Say why the settings could not be saved.
+- Keep the label of **Copy the prompt** after a copy.
+- Delete what the integration stored when it is removed.
+
 ## 3.3.0 - 2026-12-23
 
 ### Features

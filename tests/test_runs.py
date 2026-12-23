@@ -170,3 +170,22 @@ async def test_more_repositories_than_a_query_takes_are_all_followed(hass, githu
     hass.data.setdefault(runs.DOMAIN, {})["runs"] = former
     asked.answers = [{"nodes": repos[:60]}, {"nodes": repos[60:120]}, {"nodes": repos[120:]}]
     assert len((await runs.async_runs(hass)).runs) == 150 and len(asked) == 3
+
+
+async def test_a_refused_search_waits_before_the_next_one(hass, github, aioclient_mock: AiohttpClientMocker):
+    aioclient_mock.post(GRAPHQL_URL, status=403)
+    assert (await runs.async_runs(hass)).error == "http_403"
+    asked = aioclient_mock.call_count
+    assert (await runs.async_runs(hass)).error == "http_403" and aioclient_mock.call_count == asked
+    await runs.async_runs(hass, refresh=True)
+    assert aioclient_mock.call_count > asked
+
+
+async def test_a_cancelled_run_does_not_come_back(hass, github, gh, asked):
+    repo = _repo("a", _commit("x", _suite(1), _suite(2)))
+    page = {"viewer": {"login": "juju35", "repositories": {"pageInfo": {"hasNextPage": False}, "nodes": [repo]}}}
+    asked.answers = [page, {"search": {"nodes": []}}, page, {"search": {"nodes": []}}]
+    assert len((await runs.async_runs(hass)).runs) == 2
+    assert (await runs.async_cancel(hass, "juju35/a", 1))["ok"]
+    # GitHub still says it runs for a moment
+    assert [r["id"] for r in (await runs.async_runs(hass, refresh=True)).runs] == [2]

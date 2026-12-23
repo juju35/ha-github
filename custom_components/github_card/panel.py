@@ -418,6 +418,8 @@ async def _ws_branches(hass: HomeAssistant, connection: websocket_api.ActiveConn
                     {
                         vol.Required("repo"): vol.All(str, vol.Length(min=3, max=200)),
                         vol.Required("branch"): vol.All(str, vol.Length(min=1, max=250)),
+                        # Its last commit as the panel showed it: with others pushed since, it is not deleted
+                        vol.Optional("sha"): vol.Any(None, vol.All(str, vol.Match(r"^[0-9a-f]{40,64}$"))),
                     }
                 )
             ],

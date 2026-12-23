@@ -471,3 +471,26 @@ async def test_every_branch_beyond_the_first_twenty_is_read(hass, aioclient_mock
     assert {n: len(b) for n, b in read.items()} == sizes and len(result.branches) == sum(sizes.values())
     # The list, then three rounds for the biggest one; the other queries tell the merged branches apart
     assert not result.partial and sum("compare(" not in q for q in asked) == 4
+
+
+async def test_a_branch_pushed_since_it_was_listed_is_not_deleted(hass, github, monkeypatch):
+    names = ("same", "pushed", "gone", "seen")
+    rows = [{"repo": "me/x", "branch": n, "default": "main", "sha": "a" * 40} for n in names]
+    hass.data.setdefault(DOMAIN, {})[br.CACHE] = br.Branches(rows, "me", 1, 1.0)
+    tips = {"same": ("a" * 40, None), "pushed": ("b" * 40, None), "gone": ("", "Not Found (HTTP 404)")}
+    # The panel showed an older commit than the list the integration keeps now
+    tips["seen"] = ("a" * 40, None)
+    monkeypatch.setattr(br.gh_cli, "async_status", AsyncMock(return_value={"installed": True, "authenticated": True}))
+    monkeypatch.setattr(br.gh_cli, "async_read", AsyncMock(side_effect=lambda path, *_: tips[path.split("/")[-1]]))
+    deleted = AsyncMock(return_value=None)
+    monkeypatch.setattr(br.gh_cli, "async_api", deleted)
+    targets = [{"repo": "me/x", "branch": n} for n in names]
+    targets[3]["sha"] = "c" * 40
+    results = (await br.async_delete(hass, targets))["results"]
+    assert {r["branch"]: r.get("error") for r in results} == {
+        "same": None,
+        "pushed": "moved",
+        "gone": None,
+        "seen": "moved",
+    }
+    deleted.assert_awaited_once_with("--method", "DELETE", "repos/me/x/git/refs/heads/same")

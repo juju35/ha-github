@@ -15,7 +15,7 @@ class GitHubPanelItems {
     // repositories, To handle's counts
     if (tab === "owned" || tab === "myissues") {
       const t = this._ownedTodo;
-      if (!t || t.busy || t.error) return null;
+      if (!t || t.busy || (t.error && !t.fetched_at)) return null;
       const key = tab === "owned" ? "pulls" : "issues";
       const open = Object.values(t.totals || {}).reduce((n, c) => n + (c[key] || 0), 0);
       // My issues: the closed issues with an unread comment after closing too
@@ -270,10 +270,11 @@ class GitHubPanelItems {
    */
   async _copyLinks(items, button) {
     const text = items.map((i) => (/^https:\/\/github\.com\//.test(i.url) ? i.url : `https://github.com/${i.repo}`)).join("\n");
-    return this._copyText(text, button, "links_copied");
+    return this._copyText(text, button, "links_copied", "copy_links");
   }
 
-  async _copyText(text, button, done) {
+  /** `done` and `again`: the button's label once copied, then two seconds later. */
+  async _copyText(text, button, done, again) {
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -297,7 +298,7 @@ class GitHubPanelItems {
     button.innerHTML = `${githubPanelIcon("check")}${label}`;
     clearTimeout(this._copyTimer);
     this._copyTimer = setTimeout(() => {
-      if (button.isConnected) button.innerHTML = `${githubPanelIcon("copy")}${githubPanelEsc(this._t("copy_links"))}`;
+      if (button.isConnected) button.innerHTML = `${githubPanelIcon("copy")}${githubPanelEsc(this._t(again))}`;
     }, 2000);
   }
 }

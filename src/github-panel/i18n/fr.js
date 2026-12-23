@@ -64,4 +64,5 @@ export default [
   "Requêtes GitHub restantes", "Remise à zéro à {time}",
   "CI en cours", "En cours", "En attente", "Releases", "{n} en cours · {m} en attente", "Aucune CI en cours", "Actualisé toutes les 30 s tant que l’onglet est ouvert", "manuel", "planifié", "pull request", "push", "étape {n}/{total}", "Annuler", "Annuler l’exécution", "Laisser tourner", "Annuler {workflow} sur {repo} ?", "Annuler la release de {repo} ? Ce qui est déjà publié le reste.", "déjà terminée", "annulée",
   "page {n}/{total}",
+  "nouveaux commits depuis l’affichage : actualisez et vérifiez-les",
 ];

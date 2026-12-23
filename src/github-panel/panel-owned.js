@@ -59,8 +59,9 @@ class GitHubPanelOwned {
   _ownedHandleHtml() {
     const t = this._ownedTodo;
     if (!t || t.busy) return "";
-    if (t.error) return `<div class="card list"><div class="note bad" role="status">${githubPanelEsc(this._t("items_error", { error: t.error }))}</div></div>`;
-    return this._handleCardHtml(this._ownedPulls(), Infinity, "copy-owned-handle", "nothing_to_handle_owned", "handle");
+    const error = t.error ? `<div class="card list"><div class="note bad" role="status">${githubPanelEsc(this._t("items_error", { error: t.error }))}</div></div>` : "";
+    if (error && !t.fetched_at) return error;
+    return error + this._handleCardHtml(this._ownedPulls(), Infinity, "copy-owned-handle", "nothing_to_handle_owned", "handle");
   }
 
   /** To handle's items without the issues (in My issues). */
@@ -78,11 +79,14 @@ class GitHubPanelOwned {
   async _loadOwnedTodo(refresh = false) {
     if (!this._hass) return;
     this._ownedTodo = { ...(this._ownedTodo || {}), busy: !this._ownedTodo?.fetched_at };
+    const former = this._ownedTodo;
     try {
       this._ownedTodo = await this._hass.callWS({ type: "github_card/owned_todo", refresh });
     } catch (err) {
       this._ownedTodo = { issues: [], pulls: [], error: this._errorText(err) };
     }
+    // Not read this time: the former lists stay, with why
+    if (this._ownedTodo.error && former?.fetched_at) this._ownedTodo = { ...former, busy: false, error: this._ownedTodo.error };
     const slot = this.shadowRoot?.getElementById?.("owned-handle");
     if (slot && githubPanelSetHtml(slot, this._ownedHandleHtml())) this._bindOwnedHandle(slot);
     this._renderMyIssues();

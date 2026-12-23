@@ -64,4 +64,5 @@ export default [
   "Solicitudes de GitHub restantes", "Se reinicia a las {time}",
   "CI en curso", "En curso", "En cola", "Releases", "{n} en curso · {m} en cola", "Nada en curso", "Se actualiza cada 30 s mientras la pestaña está abierta", "manual", "programado", "pull request", "push", "paso {n}/{total}", "Cancelar", "Cancelar la ejecución", "Dejarla seguir", "¿Cancelar {workflow} en {repo}?", "¿Cancelar la release de {repo}? Lo ya publicado se queda.", "ya terminada", "cancelada",
   "página {n}/{total}",
+  "nuevos commits desde que se mostró: actualice y revíselos",
 ];

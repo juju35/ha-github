@@ -246,36 +246,6 @@ class GitHubPanelRepos {
     return this._detailBodyHtml(this._tilesHtml(ids, GITHUB_PANEL_REPO_STATS), latest);
   }
 
-  /** Totals of the followed repositories for the head: stars, and open issues and pull requests. */
-  _totalsHtml() {
-    const sum = (key) => this._sum(key);
-    const fmt = (n) => this._compact(n);
-    const stars = sum("stargazers_count");
-    const issues = sum("issues_count");
-    const pulls = sum("pulls_count");
-    const parts = [];
-    if (stars !== null) parts.push(`<span title="${githubPanelEsc(`${this._t("stars")}: ${stars}`)}">${githubPanelIcon("star")}${fmt(stars)}</span>`);
-    if (issues !== null || pulls !== null)
-      parts.push(`<span>${githubPanelEsc(this._t("open_n", { n: fmt((issues || 0) + (pulls || 0)) }))}</span>`);
-    return parts.join("");
-  }
-
-  /** Total downloads of the followed repositories, shown at the foot of the Repositories tab. */
-  _downloadsTotalHtml() {
-    const values = this._followedOthers()
-      .map((r) => this._number(r, "latest_release_downloads"))
-      .filter((v) => v !== null);
-    if (!values.length) return "";
-    const total = values.reduce((a, b) => a + b, 0);
-    let n = String(total);
-    try {
-      n = this._nf(false).format(total);
-    } catch (_err) {
-      // unknown locale: the plain number
-    }
-    return `${githubPanelIcon("download")}<span>${githubPanelEsc(this._t("total_downloads", { n }))}</span>`;
-  }
-
   /** Counters of the rows follow the sensors without rebuilding the list (the search field keeps its focus). */
   _updateInfo() {
     // Compared with the markup last set, not innerHTML (never equal once parsed): rewritten only when a counter changed
