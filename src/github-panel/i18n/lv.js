@@ -51,4 +51,6 @@ export default [
   "Neizdevies CI", "Paziņojums, kad noklusējuma zara CI sāk neizdoties; noņemts, kad tas atkal izdodas.",
   "Galvene tālrunī", "Parasta", "Augsta",
   "Sapludināt", "Notiek sapludināšana…", "Sapludināt #{number} zarā {base}?", "Squash: viens commit zarā.", "Ar sapludināšanas commit.", "Rebase: tā commit zara galā.", "Pārbaudes neizdevās: nevar sapludināt.", "Pārbaudes norisinās: varēs sapludināt, kad tās būs nokārtotas.", "Recenzents pieprasīja izmaiņas.", "Melnraksts: vispirms GitHub atzīmējiet to kā gatavu recenzēšanai.", "Konflikti ar bāzes zaru: vispirms tos atrisiniet.", "Konflikti", "Nav sapludināts. {error}", "Tas vairs nav atvērts.", "Nosūtīti jauni commit: pārbaudiet tos un sapludiniet vēlreiz.", "Zara noteikumi nav izpildīti: trūkst recenzijas vai pārbaudes, vai zars jāatjaunina.", "GitHub vēl nosaka, vai var sapludināt: pēc brīža mēģiniet vēlreiz.", "gh konts nedrīkst sapludināt šajā repozitorijā.",
+  "Pull pieprasījums GitHub nav atrasts.", "GitHub laikus neatbildēja: atsvaidziniet, lai redzētu, vai tas ir sapludināts.",
+  "Iepriekšējā lapa", "Nākamā lapa", "{from}–{to} no {total}",
 ];

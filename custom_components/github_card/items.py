@@ -12,6 +12,7 @@ import json
 import logging
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -69,16 +70,22 @@ def may_merge(repo: dict[str, Any], viewer: str | None = None) -> bool:
     return not repo.get("isArchived") and (own or repo.get("viewerPermission") in _WRITERS)
 
 
-def _with_merge(item: dict[str, Any], node: dict[str, Any], repo: dict[str, Any], viewer: str | None) -> dict[str, Any]:
-    """The pull request ``item`` with what its Merge button needs."""
-    return item | {
+def pull_state(node: dict[str, Any], repo: dict[str, Any]) -> dict[str, Any]:
+    """What can change on an open pull request while it is listed, as GitHub just gave it."""
+    return {
+        "draft": bool(node.get("isDraft")),
+        "review": node.get("reviewDecision"),
         "checks": checks_state(node),
         "mergeable": node.get("mergeable"),
         "sha": node.get("headRefOid"),
         "base": node.get("baseRefName"),
         "method": merge_method(repo),
-        "can_merge": may_merge(repo, viewer),
     }
+
+
+def _with_merge(item: dict[str, Any], node: dict[str, Any], repo: dict[str, Any], viewer: str | None) -> dict[str, Any]:
+    """The pull request ``item`` with what its Merge button needs."""
+    return item | pull_state(node, repo) | {"can_merge": may_merge(repo, viewer)}
 
 
 def build_query(repos: list[str], merge: bool = False) -> str:
@@ -264,12 +271,22 @@ def current_items(hass: HomeAssistant) -> Items:
 # The issue search returns only pull requests (is:pr); each node carries its repository and, when available, the
 # review decision and the rolled-up state of its checks. `author:@me` is the token's own user.
 MINE_SEARCH = "is:pr is:open author:@me archived:false"
-MINE_QUERY = (
-    "query { viewer { login } "
-    f"search(query: {json.dumps(MINE_SEARCH)}, type: ISSUE, first: {PER_REPO}) {{ nodes {{ "
-    f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision {MERGE_FIELDS} "
-    f"repository {{ nameWithOwner {MERGE_REPO_FIELDS} }} }} }} }} }}"
-)
+MINE_PAGES = 10  # of PER_REPO: 500 pull requests
+
+
+def _cursor(after: str | None) -> str:
+    return f", after: {json.dumps(after)}" if after else ""
+
+
+def build_mine_query(after: str | None = None) -> str:
+    """A page of my open pull requests (the next one with ``after``, the cursor of the previous page)."""
+    return (
+        "query { viewer { login } "
+        f"search(query: {json.dumps(MINE_SEARCH)}, type: ISSUE, first: {PER_REPO}{_cursor(after)}) {{ "
+        f"pageInfo {{ hasNextPage endCursor }} nodes {{ "
+        f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision {MERGE_FIELDS} "
+        f"repository {{ nameWithOwner {MERGE_REPO_FIELDS} }} }} }} }} }}"
+    )
 
 
 def _pull_item(node: dict[str, Any], viewer: str | None) -> dict[str, Any]:
@@ -310,7 +327,7 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
     if not refresh and cached and now - cached.fetched_at < CACHE_SECONDS:
         return cached
     try:
-        body = await _graphql(async_get_clientsession(hass), token, MINE_QUERY)
+        body = await _graphql(async_get_clientsession(hass), token, build_mine_query())
     except (aiohttp.ClientError, TimeoutError, ValueError, KeyError) as err:
         return Mine(error=type(err).__name__)
     if isinstance(body, str):
@@ -321,6 +338,7 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
     errors = body.get("errors") or []
     if errors and not data.get("search"):
         return Mine(error=f"graphql: {(errors[0] or {}).get('message') or 'error'}")
+    await _more_nodes(hass, token, data, "search", build_mine_query, MINE_PAGES)
     nodes = (data.get("search") or {}).get("nodes") or []
     viewer = (data.get("viewer") or {}).get("login")
     pulls = sorted((_pull_item(n, viewer) for n in nodes if n), key=_newest, reverse=True)
@@ -338,6 +356,7 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
 # background fetch refreshes it too.
 TODO_CACHE = "owned_todo"
 TODO_FIRST = 30
+TODO_PULLS_PAGES = 10  # of TODO_FIRST: 300 pull requests
 TODO_ISSUES_PAGE = 100
 TODO_ISSUES_PAGES = 10  # a GitHub search returns at most 1,000 results
 _LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
@@ -345,9 +364,8 @@ _LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 
 def _todo_issues_search(login: str, after: str | None = None) -> str:
     query = f"user:{login} is:open archived:false is:issue sort:updated-desc"
-    cursor = f", after: {json.dumps(after)}" if after else ""
     return (
-        f"issues: search(query: {json.dumps(query)}, type: ISSUE, first: {TODO_ISSUES_PAGE}{cursor}) {{ "
+        f"issues: search(query: {json.dumps(query)}, type: ISSUE, first: {TODO_ISSUES_PAGE}{_cursor(after)}) {{ "
         f"issueCount pageInfo {{ hasNextPage endCursor }} "
         f"nodes {{ ... on Issue {{ {_FIELDS} repository {{ nameWithOwner }} }} }} }}"
     )
@@ -369,21 +387,26 @@ def _closed_search(login: str) -> str:
     )
 
 
-def build_todo_query(login: str, after: str | None = None) -> str:
+def _todo_pulls_search(login: str, after: str | None = None) -> str:
+    query = f"user:{login} is:open archived:false is:pr -author:{login} sort:updated-desc"
+    return (
+        f"pulls: search(query: {json.dumps(query)}, type: ISSUE, first: {TODO_FIRST}{_cursor(after)}) {{ "
+        f"issueCount pageInfo {{ hasNextPage endCursor }} nodes {{ "
+        f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision {MERGE_FIELDS} "
+        f"repository {{ nameWithOwner {MERGE_REPO_FIELDS} }} }} }} }}"
+    )
+
+
+def build_todo_query(login: str, after: str | None = None, kind: str = "issues") -> str:
     """The searches of the open issues and of the open pull requests not authored by ``login`` in ``login``'s
     repositories (a validated login), each with the count of all of them (the tab's and the sidebar's badges), and
     of the latest closed issues with their latest comments. With ``after`` (the cursor of the previous page): the
-    next page of the open issues only."""
+    next page of the open issues only, or of the pull requests only (``kind``)."""
     if after:
-        return f"query {{ {_todo_issues_search(login, after)} }}"
-    pulls = f"user:{login} is:open archived:false is:pr -author:{login} sort:updated-desc"
-    return (
-        f"query {{ viewer {{ login }} {_todo_issues_search(login)} "
-        f"pulls: search(query: {json.dumps(pulls)}, type: ISSUE, first: {TODO_FIRST}) {{ issueCount nodes {{ "
-        f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision {MERGE_FIELDS} "
-        f"repository {{ nameWithOwner {MERGE_REPO_FIELDS} }} }} }} }} "
-        f"{_closed_search(login)} }}"
-    )
+        search = _todo_pulls_search if kind == "pulls" else _todo_issues_search
+        return f"query {{ {search(login, after)} }}"
+    searches = f"{_todo_issues_search(login)} {_todo_pulls_search(login)} {_closed_search(login)}"
+    return f"query {{ viewer {{ login }} {searches} }}"
 
 
 def parse_closed(data: dict[str, Any]) -> list[dict]:
@@ -482,7 +505,10 @@ async def async_owned_todo(hass: HomeAssistant, refresh: bool = False) -> Items:
     data = body.get("data") or {}
     if not data.get("issues") and not data.get("pulls"):
         return Items(error=_graphql_error(body))
-    await _more_todo_issues(hass, token, owner, data)
+    await _more_nodes(hass, token, data, "issues", lambda after: build_todo_query(owner, after), TODO_ISSUES_PAGES)
+    await _more_nodes(
+        hass, token, data, "pulls", lambda after: build_todo_query(owner, after, "pulls"), TODO_PULLS_PAGES
+    )
     issues, pulls = parse_todo(data)
     # The counts of all of them, under the account's login (the lists stop at TODO_FIRST)
     counts = {
@@ -493,16 +519,19 @@ async def async_owned_todo(hass: HomeAssistant, refresh: bool = False) -> Items:
     return items
 
 
-async def _more_todo_issues(hass: HomeAssistant, token: str, owner: str, data: dict[str, Any]) -> None:
-    """Add the next pages of the issues search to ``data`` (a failed page keeps what was read so far)."""
-    search = data.get("issues") or {}
+async def _more_nodes(
+    hass: HomeAssistant, token: str, data: dict[str, Any], key: str, query: Callable[[str], str], pages: int
+) -> None:
+    """Add the next pages of the search ``key`` to ``data``, up to ``pages`` in all (a failed page keeps what was read
+    so far); ``query(cursor)`` asks for the page after a cursor."""
+    search = data.get(key) or {}
     nodes = list(search.get("nodes") or [])
     page = search.get("pageInfo") or {}
-    for _ in range(TODO_ISSUES_PAGES - 1):
+    for _ in range(pages - 1):
         if not page.get("hasNextPage") or not page.get("endCursor"):
             break
-        body = await _answer(hass, token, build_todo_query(owner, page["endCursor"]))
-        more = None if isinstance(body, Items) else (body.get("data") or {}).get("issues")
+        body = await _answer(hass, token, query(page["endCursor"]))
+        more = None if isinstance(body, Items) else (body.get("data") or {}).get(key)
         if not more:
             break
         nodes += more.get("nodes") or []
@@ -572,3 +601,27 @@ def update_pull(hass: HomeAssistant, repo: str, number: int, changes: dict[str, 
         for key, count in getattr(cached, "totals", {}).items():
             if key.casefold() in (name, name.split("/")[0]):
                 count["pulls"] = max(0, count.get("pulls", 0) - 1)
+
+
+async def async_read_pulls(hass: HomeAssistant, targets: list[tuple[str, int]]) -> dict[tuple[str, int], dict | None]:
+    """The state of these pull requests now on GitHub (None: no longer open), one small query for all of them; the ones
+    GitHub did not give are left out."""
+    token, failed = _token(hass)
+    targets = [(repo, number) for repo, number in targets if _NAME.match(repo)]
+    if failed or not targets:
+        return {}
+    parts = []
+    for i, (repo, number) in enumerate(targets):
+        owner, name = repo.split("/", 1)
+        parts.append(
+            f"p{i}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ {MERGE_REPO_FIELDS} "
+            f"pullRequest(number: {int(number)}) {{ state isDraft reviewDecision {MERGE_FIELDS} }} }}"
+        )
+    body = await _answer(hass, token, "query { " + " ".join(parts) + " }")
+    data = {} if isinstance(body, Items) else body.get("data") or {}
+    states: dict[tuple[str, int], dict | None] = {}
+    for i, target in enumerate(targets):
+        repo = data.get(f"p{i}") or {}
+        if pull := repo.get("pullRequest"):
+            states[target] = pull_state(pull, repo) if pull.get("state") == "OPEN" else None
+    return states

@@ -53,6 +53,7 @@ export class GitHubPanel extends HTMLElement {
     this.shadowRoot.addEventListener?.("click", moreInfo);
     this.shadowRoot.addEventListener?.("keydown", moreInfo);
     this.shadowRoot.addEventListener?.("click", (ev) => this._mergeClick(ev));
+    this.shadowRoot.addEventListener?.("click", (ev) => this._pageClick(ev));
     this._tab = GITHUB_PANEL_HOME;
     this._overview = null;
     this._settings = null;
@@ -81,7 +82,8 @@ export class GitHubPanel extends HTMLElement {
     this._branchQuery = "";
     this._branchConfirm = false;
     this._branchResult = null; // the last deletion's results
-    this._merge = null; // the pull request being merged: { key, busy, error } (null: none asked)
+    this._merge = null; // the pull request being merged: { key, sha, busy, error } (null: none asked)
+    this._pages = new Map(); // the page shown of each long list (0: the first)
     this._gh = null; // the GitHub CLI on the Home Assistant host: { installed, authenticated, login, error }
     this._form = GitHubPanel.emptyForm(); // New repository
     this._creating = false;
@@ -151,6 +153,7 @@ export class GitHubPanel extends HTMLElement {
     if (this._hass && !this._unsub) this._subscribe();
     if (!this._fold && this.shadowRoot?.querySelector?.(".topbar")) this._attachFold();
     this._watchConnection(true);
+    this._watchPulls();
     // Back on the panel after a failed load: try again now.
     if (this._hass && this._failed) this._reload();
   }
@@ -160,6 +163,7 @@ export class GitHubPanel extends HTMLElement {
     this._fold = null;
     this._watchConnection(false);
     clearTimeout(this._retryTimer);
+    clearTimeout(this._watchTimer);
     for (const key of ["_unsub", "_itemsUnsub", "_ownedUnsub", "_closedUnsub"]) {
       if (!this[key]) continue;
       this[key].then((off) => off()).catch(() => {});
@@ -394,6 +398,9 @@ export class GitHubPanel extends HTMLElement {
     // My pull requests are not followed repositories, so they load the first time their tab opens (then cached).
     this._renderHead();
     if (tab === "mine" && !this._mine && !this._mineBusy) this._loadMine();
+    // The Merge buttons waiting for their checks: read again now, then while the tab is shown
+    this._checkPulls();
+    this._watchPulls();
     if (tab === "branches" && !this._branches && !this._branchesBusy) this._loadBranches();
     if (tab === "owned" && !this._owned && !this._ownedBusy) this._loadOwned();
     if (tab === "myissues") {

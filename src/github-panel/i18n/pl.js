@@ -51,4 +51,6 @@ export default [
   "Nieudane CI", "Powiadomienie, gdy CI domyślnej gałęzi zaczyna zawodzić, usuwane, gdy znów przechodzi.",
   "Nagłówek na telefonie", "Normalny", "Wysoki",
   "Scal", "Scalanie…", "Scalić #{number} z {base}?", "Squash: jeden commit na gałęzi.", "Z commitem scalającym.", "Rebase: commity na końcu gałęzi.", "Testy nieudane: nie można scalić.", "Testy w toku: scalenie będzie możliwe po ich zaliczeniu.", "Recenzent poprosił o zmiany.", "Szkic: najpierw oznacz go na GitHubie jako gotowy do recenzji.", "Konflikty z gałęzią bazową: najpierw je rozwiąż.", "Konflikty", "Nie scalono. {error}", "Nie jest już otwarty.", "Wypchnięto nowe commity: sprawdź je i scal ponownie.", "Reguły gałęzi nie są spełnione: brakuje recenzji lub testu albo gałąź wymaga aktualizacji.", "GitHub wciąż sprawdza, czy można scalić: spróbuj ponownie za chwilę.", "Konto gh nie może scalać w tym repozytorium.",
+  "Nie znaleziono pull requesta na GitHubie.", "GitHub nie odpowiedział na czas: odśwież, aby sprawdzić, czy został scalony.",
+  "Poprzednia strona", "Następna strona", "{from}–{to} z {total}",
 ];

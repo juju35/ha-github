@@ -45,26 +45,25 @@ class GitHubPanelShared {
   }
 
   /** The latest open pull requests and issues of `items` (at most `limit`), newest first, with the button that copies
-   * their links (`action`). */
-  _handleCardHtml(items, limit, action, none, allIssues = false) {
+   * their links (`action`), a page at a time when `page` names the list. */
+  _handleCardHtml(items, limit, action, none, page = "") {
     const esc = githubPanelEsc;
-    const pending = this._handleItems(items, limit, allIssues);
+    const pending = this._handleItems(items, limit);
+    const { rows, pager } = page ? this._page(page, pending) : { rows: pending, pager: "" };
     const copy = pending.length
       ? `<button class="act quiet" data-action="${action}">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>`
       : "";
     return `<div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("to_handle"))}${pending.length ? ` · ${pending.length}` : ""}</h2><span class="grow"></span>${copy}</div>
-        <div class="rows">${pending.length ? pending.map(([i, kind]) => (kind === "pulls" ? this._pullHtml(i, "handle") : this._itemHtml(i, kind))).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>
+        <div class="rows">${pending.length ? rows.map(([i, kind]) => (kind === "pulls" ? this._pullHtml(i, "handle") : this._itemHtml(i, kind))).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>${pager}
       </div>`;
   }
 
-  /** `[item, kind]` of the open pull requests and issues of `items`, most recently updated first, at most `limit`
-   * (`allIssues`: every issue, and at most `limit` pull requests). */
-  _handleItems(items, limit, allIssues = false) {
+  /** `[item, kind]` of the open pull requests and issues of `items`, most recently updated first, at most `limit`. */
+  _handleItems(items, limit) {
     const newest = (a, b) => String(b[0].updated || "").localeCompare(String(a[0].updated || ""));
     const pulls = (items?.pulls || []).map((i) => [i, "pulls"]);
     const issues = (items?.issues || []).map((i) => [i, "issues"]);
-    if (allIssues) return [...pulls.sort(newest).slice(0, limit), ...issues].sort(newest);
     return [...pulls, ...issues].sort(newest).slice(0, limit);
   }
 

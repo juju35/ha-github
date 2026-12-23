@@ -51,4 +51,6 @@ export default [
   "Fejlende CI", "En notifikation, når CI på en standardgren begynder at fejle, fjernet når den består igen.",
   "Sidehoved på telefon", "Normal", "Høj",
   "Flet", "Fletter…", "Flet #{number} ind i {base}?", "Squash: ét enkelt commit på grenen.", "Med et flettecommit.", "Rebase: dens commits oven på grenen.", "Tjek mislykkedes: kan ikke flettes.", "Tjek i gang: kan flettes, når de er bestået.", "En reviewer har bedt om ændringer.", "Kladde: markér den først som klar til review på GitHub.", "Konflikter med basisgrenen: løs dem først.", "Konflikter", "Ikke flettet. {error}", "Den er ikke længere åben.", "Der er pushet nye commits: tjek dem, og flet igen.", "Grenens regler er ikke opfyldt: et review eller tjek mangler, eller grenen skal opdateres.", "GitHub er stadig ved at afgøre, om den kan flettes: prøv igen om lidt.", "gh-kontoen må ikke flette i dette repository.",
+  "Pull request ikke fundet på GitHub.", "GitHub svarede ikke i tide: opdater for at se, om den blev flettet.",
+  "Forrige side", "Næste side", "{from}–{to} af {total}",
 ];

@@ -9,7 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.github_card import merge
 from custom_components.github_card.const import DOMAIN
-from custom_components.github_card.items import Items, Mine, may_merge, merge_method
+from custom_components.github_card.items import GRAPHQL_URL, Items, Mine, may_merge, merge_method
 
 REPO = "juju35/ha-parcel"
 SHA = "a" * 40
@@ -106,6 +106,9 @@ async def test_merges_the_commit_shown_after_reading_it_again(hass, gh):
         (_live(mergeStateStatus="BLOCKED"), "blocked"),
         (_live(mergeStateStatus="BEHIND"), "blocked"),
         (_live(mergeable="UNKNOWN", mergeStateStatus="UNKNOWN"), "unknown"),
+        # GitHub has not worked out the rules of the branch: never taken for a yes
+        (_live(mergeStateStatus="UNKNOWN"), "unknown"),
+        (_live(mergeStateStatus=None), "unknown"),
         (_live(permission="READ"), "permission"),
     ],
 )
@@ -182,3 +185,45 @@ async def test_command(hass, hass_ws_client):
         await client.send_json_auto_id(message | {"sha": "main"})
         assert not (await client.receive_json())["success"]
     assert merged.await_count == 1
+
+
+async def test_dot_repositories_and_bad_names(hass, gh):
+    assert (await merge.async_merge(hass, "juju35/.github", 7, SHA))["ok"]
+    for repo in ("juju35/..", "juju35/.", "../x", "juju35/a/b", "juju35/a\n", "-x/a"):
+        assert (await merge.async_merge(hass, repo, 7, SHA))["error"] == "invalid", repo
+
+
+async def test_merged_leaves_the_followed_repositories_too(hass, gh):
+    data = hass.data.setdefault(DOMAIN, {})
+    other = "octo/x"
+    items = Items([], [_pull(), _pull(8)], {REPO: {"issues": 1, "pulls": 2}, other: {"issues": 0, "pulls": 4}}, 1.0)
+    data["items"] = ([REPO, other], items)
+    assert (await merge.async_merge(hass, REPO, 7, SHA))["ok"]
+    assert [p["number"] for p in items.pulls] == [8]
+    assert items.totals == {REPO: {"issues": 1, "pulls": 1}, other: {"issues": 0, "pulls": 4}}
+
+
+async def test_states_read_now(hass, aioclient_mock):
+    MockConfigEntry(domain="github", data={"access_token": "tok"}).add_to_hass(hass)
+    data = _fill(hass)
+    data["mine"].pulls.append(_pull(9))
+    aioclient_mock.post(
+        GRAPHQL_URL,
+        json={
+            "data": {
+                "p0": _live("FAILURE")["repository"],
+                "p1": _live(state="CLOSED")["repository"],
+                "p2": None,
+            }
+        },
+    )
+    asked = [{"repo": REPO, "number": n} for n in (7, 8, 9)]
+    result = (await merge.async_states(hass, asked))["pulls"]
+    assert [(p["number"], p["open"]) for p in result] == [(7, True), (8, False)]
+    assert result[0]["state"]["checks"] == "FAILURE" and data["mine"].pulls[0]["checks"] == "FAILURE"
+    assert [p["number"] for p in data["owned_todo"].pulls] == [7]
+    assert [p["number"] for p in data["mine"].pulls] == [7, 9]  # not read: kept as it was
+    # GitHub away: nothing said, nothing changed
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(GRAPHQL_URL, status=403)
+    assert await merge.async_states(hass, asked) == {"pulls": []}

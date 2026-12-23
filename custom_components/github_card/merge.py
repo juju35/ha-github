@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -17,7 +18,16 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from . import gh_cli
 from .const import DOMAIN, SIGNAL_ITEMS_UPDATED
-from .items import MERGE_FIELDS, MERGE_REPO_FIELDS, checks_state, may_merge, merge_method, update_pull
+from .items import (
+    MERGE_FIELDS,
+    MERGE_REPO_FIELDS,
+    async_read_pulls,
+    checks_state,
+    may_merge,
+    merge_method,
+    pull_state,
+    update_pull,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,8 +40,13 @@ QUERY = (
 UNKNOWN_TRIES = 4
 UNKNOWN_WAIT = 1.5
 
+# owner/name of a repository that exists already: unlike a new one's, its name may start with a dot (owner/.github)
+REPO_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,38}/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}")
 FAILING = ("FAILURE", "ERROR")
 RUNNING = ("PENDING", "EXPECTED")
+# UNSTABLE: a check that is not required failed or runs — refused above by the checks themselves
+READY = ("CLEAN", "HAS_HOOKS", "UNSTABLE")
+MAX_STATES = 20
 
 
 def refusal(repo: dict[str, Any], pull: dict[str, Any], sha: str) -> str | None:
@@ -48,7 +63,8 @@ def refusal(repo: dict[str, Any], pull: dict[str, Any], sha: str) -> str | None:
         (pull.get("headRefOid") != sha, "moved"),
         # A required review or check missing, or a branch to update first: never merged with an administrator's bypass
         (state in ("BLOCKED", "BEHIND"), "blocked"),
-        (pull.get("mergeable") != "MERGEABLE", "unknown"),
+        # Only what GitHub says can be merged: a state it has not worked out (or a new one) is not taken for a yes
+        (pull.get("mergeable") != "MERGEABLE" or state not in READY, "unknown"),
     )
     return next((reason for refused, reason in reasons if refused), None)
 
@@ -75,7 +91,7 @@ async def _read(repo: str, number: int) -> tuple[dict[str, Any], dict[str, Any],
 async def async_merge(hass: HomeAssistant, repo: str, number: int, sha: str) -> dict[str, Any]:
     """Merge a pull request whose last commit is ``sha``: ``{"ok": True}``, or ``{"ok": False, "error"}`` with what
     was just read (``pull``) when its state refuses it."""
-    if not gh_cli.FULL_NAME_RE.match(repo):
+    if not REPO_RE.fullmatch(repo):
         return {"ok": False, "error": "invalid"}
     status = await gh_cli.async_status(hass)
     if not status["installed"]:
@@ -89,15 +105,7 @@ async def async_merge(hass: HomeAssistant, repo: str, number: int, sha: str) -> 
         if reason == "closed":
             _forget(hass, repo, number)
             return {"ok": False, "error": reason}
-        now = {
-            "checks": checks_state(pull),
-            "mergeable": pull.get("mergeable"),
-            "sha": pull.get("headRefOid"),
-            "base": pull.get("baseRefName"),
-            "draft": bool(pull.get("isDraft")),
-            "review": pull.get("reviewDecision"),
-            "method": merge_method(found),
-        }
+        now = pull_state(pull, found)
         update_pull(hass, repo, number, now)
         return {"ok": False, "error": reason, "pull": now}
     error = await gh_cli.async_api(
@@ -124,3 +132,20 @@ def _forget(hass: HomeAssistant, repo: str, number: int) -> None:
         if row["name"].casefold() == repo.casefold() and (row.get("stats") or {}).get("pulls_count"):
             row["stats"]["pulls_count"] -= 1
     async_dispatcher_send(hass, SIGNAL_ITEMS_UPDATED)
+
+
+async def async_states(hass: HomeAssistant, pulls: list[dict[str, Any]]) -> dict[str, Any]:
+    """The state of these pull requests (``{"repo", "number"}``) now on GitHub, for the Merge buttons waiting for their
+    checks: ``{"pulls": [{"repo", "number", "open", "state"?}]}``. The cached lists take it."""
+    states = await async_read_pulls(hass, [(p["repo"], p["number"]) for p in pulls[:MAX_STATES]])
+    for (repo, number), state in states.items():
+        if state is None:
+            _forget(hass, repo, number)
+        else:
+            update_pull(hass, repo, number, state)
+    return {
+        "pulls": [
+            {"repo": repo, "number": number, "open": state is not None, **({"state": state} if state else {})}
+            for (repo, number), state in states.items()
+        ]
+    }

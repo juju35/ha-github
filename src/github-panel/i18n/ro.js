@@ -51,4 +51,6 @@ export default [
   "CI eșuat", "O notificare când CI-ul unei ramuri implicite începe să eșueze, eliminată când trece din nou.",
   "Antet pe telefon", "Normal", "Înalt",
   "Îmbină", "Se îmbină…", "Îmbini #{number} în {base}?", "Squash: un singur commit pe ramură.", "Cu un commit de îmbinare.", "Rebase: commiturile sale în vârful ramurii.", "Verificări eșuate: nu se poate îmbina.", "Verificări în curs: se va putea îmbina după ce reușesc.", "Un recenzent a cerut modificări.", "Ciornă: marcheaz-o mai întâi ca pregătită pentru recenzie pe GitHub.", "Conflicte cu ramura de bază: rezolvă-le mai întâi.", "Conflicte", "Neîmbinat. {error}", "Nu mai este deschis.", "Au fost trimise commituri noi: verifică-le, apoi îmbină din nou.", "Regulile ramurii nu sunt îndeplinite: lipsește o recenzie sau o verificare ori ramura trebuie actualizată.", "GitHub încă stabilește dacă se poate îmbina: încearcă din nou imediat.", "Contul gh nu poate îmbina în acest depozit.",
+  "Pull request negăsit pe GitHub.", "GitHub nu a răspuns la timp: reîmprospătează pentru a vedea dacă a fost îmbinat.",
+  "Pagina anterioară", "Pagina următoare", "{from}–{to} din {total}",
 ];

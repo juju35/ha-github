@@ -903,19 +903,36 @@ test("My repositories: To handle lists the latest open pull requests of others, 
   assert.equal(p._myIssues().length, 0);
 });
 
-test("My repositories: To handle shows at most 10 pull requests; My issues every open issue", () => {
+test("Long lists: 20 items a page, every one reachable, the counts and links about all of them", () => {
   const p = panel();
   const item = (number, kind) => ({ repo: "juju35/a", number, title: `${kind}${number}`, url: `u${number}`, updated: `2026-12-01T00:${String(number).padStart(2, "0")}:00Z` });
-  const issues = Array.from({ length: 25 }, (_, i) => item(i + 1, "I"));
-  const pulls = Array.from({ length: 15 }, (_, i) => item(i + 30, "P"));
-  p._ownedTodo = { issues, pulls, fetched_at: 1 };
-  const shown = p._handleItems(p._ownedTodo, 10, true);
-  assert.equal(shown.filter(([, k]) => k === "issues").length, 25);
-  assert.equal(shown.filter(([, k]) => k === "pulls").length, 10);
-  assert.match(p._ownedHandleHtml(), /À traiter · 10/);
-  assert.equal(p._myIssues().length, 25);
-  // Elsewhere (followed repositories): still at most the limit, all kinds together
+  const pulls = Array.from({ length: 45 }, (_, i) => item(i + 1, "P"));
+  p._ownedTodo = { issues: [item(50, "I")], pulls, fetched_at: 1 };
+  const shown = () => [...p._ownedHandleHtml().matchAll(/>P(\d+)</g)].map((m) => Number(m[1]));
+  assert.match(p._ownedHandleHtml(), /À traiter · 45/);
+  assert.deepEqual(shown(), Array.from({ length: 20 }, (_, i) => 45 - i));
+  assert.match(p._ownedHandleHtml(), /1–20 sur 45/);
+  p._renderOwned = () => {};
+  const click = (to, dir = "next") => p._pageClick({ target: { closest: () => ({ dataset: { page: "handle", to: String(to) }, classList: { contains: (c) => c === dir } }) } });
+  click(2);
+  assert.deepEqual(shown(), [5, 4, 3, 2, 1]);
+  assert.match(p._ownedHandleHtml(), /41–45 sur 45/);
+  assert.match(p._ownedHandleHtml(), /class="act quiet pg next"[^>]* disabled/);
+  // The list got shorter: its last page, then no pager at all
+  p._ownedTodo.pulls = pulls.slice(0, 25);
+  assert.equal(shown().length, 5);
+  p._ownedTodo.pulls = pulls.slice(0, 20);
+  assert.equal(shown().length, 20);
+  assert.doesNotMatch(p._ownedHandleHtml(), /data-page/);
+  // Followed repositories of others: still the latest ones only, all kinds together
   assert.equal(p._handleItems(p._ownedTodo, 6).length, 6);
+});
+
+test("Long lists: marking a closed issue of the second page marks that one", () => {
+  const p = panel();
+  p._ownedTodo = { issues: [], pulls: [], closed: Array.from({ length: 23 }, (_, i) => ({ repo: "a/b", number: i, title: "x", id: `I${i}`, comment: { at: "2026-12-01" } })) };
+  p._pages.set("my-closed", 1);
+  assert.deepEqual([...p._closedHtml().matchAll(/data-n="(\d+)"/g)].map((m) => m[1]), ["20", "21", "22"]);
 });
 
 test("Performance: counters redrawn only when a shown GitHub sensor changes; formatters made once", () => {
@@ -1175,7 +1192,7 @@ test("Merge: the pull request leaves the lists and counts, or takes the state ju
   let answer = { ok: false, error: "checks_failing", pull: { checks: "FAILURE" } };
   p._hass.callWS = async (msg) => (calls.push(msg), answer);
   const key = "mine\njuju35/ha-a\n7";
-  p._merge = { key };
+  p._merge = { key, sha: "a".repeat(40) };
   await p._mergePull();
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ type: "github_card/merge_pull", repo: "juju35/ha-a", number: 7, sha: "a".repeat(40) }]);
   assert.equal(p._merge.error, "checks_failing");
@@ -1185,7 +1202,7 @@ test("Merge: the pull request leaves the lists and counts, or takes the state ju
   assert.equal(calls.length, 1);
   for (const l of p._mergeLists()) for (const i of l.pulls) i.checks = "SUCCESS";
   answer = { ok: true };
-  p._merge = { key };
+  p._merge = { key, sha: "a".repeat(40) };
   await p._mergePull();
   assert.equal(p._merge, null);
   assert.equal(p._mine.pulls.length, 0);
@@ -1193,4 +1210,51 @@ test("Merge: the pull request leaves the lists and counts, or takes the state ju
   assert.equal(p._ownedTodo.totals.juju35.pulls, 1);
   assert.equal(p._repoItems.get("juju35/ha-a").totals["juju35/ha-a"].pulls, 0);
   assert.equal(p._owned.repositories[0].stats.pulls_count, 1);
+});
+
+test("Merge: the commit confirmed and the list clicked are the ones used", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const pr = (extra) => ({ repo: "juju35/ha-a", number: 7, title: "x", sha: "a".repeat(40), can_merge: true, mergeable: "MERGEABLE", checks: "SUCCESS", ...extra });
+  p._gh = { installed: true, authenticated: true };
+  p._hass.callWS = async (msg) => (calls.push(msg), { ok: false, error: "moved", pull: { sha: "b".repeat(40) } });
+  // My pull requests read it earlier, its checks running: the unfolded repository's own row is what counts
+  p._mine = { pulls: [pr({ checks: "PENDING" })] };
+  p._repoItems.set("juju35/ha-a", { pulls: [pr()], totals: {} });
+  const html = p._pullHtml(pr(), "repo");
+  assert.match(html, new RegExp(`data-sha="${"a".repeat(40)}"`));
+  p._mergeClick({ target: { closest: () => ({ dataset: { merge: "ask", key: "repo\njuju35/ha-a\n7", sha: "a".repeat(40) } }) } });
+  // The list reloaded with a new commit while the question is shown
+  p._repoItems.set("juju35/ha-a", { pulls: [pr({ sha: "b".repeat(40) })], totals: {} });
+  await p._mergePull();
+  assert.equal(calls[0].sha, "a".repeat(40));
+  assert.equal(p._merge.error, "moved");
+  assert.equal(p._merge.sha, "b".repeat(40), "merging again is about the commit now shown");
+});
+
+test("Merge: the buttons waiting for their checks are read again, and enabled once they pass", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const pr = { repo: "juju35/ha-a", number: 7, title: "x", sha: "a".repeat(40), can_merge: true, mergeable: "MERGEABLE", checks: "PENDING" };
+  p._mine = { pulls: [pr, { ...pr, number: 8 }] };
+  p._tab = "mine";
+  let waiting = [7, 8];
+  p._blockedPulls = () => waiting.map((number) => ({ repo: "juju35/ha-a", number }));
+  p._hass.callWS = async (msg) => (calls.push(msg), { pulls: [{ repo: "juju35/ha-a", number: 7, open: true, state: { checks: "SUCCESS" } }, { repo: "juju35/ha-a", number: 8, open: false }] });
+  p._merge = { key: "mine\njuju35/ha-a\n7", error: "checks_pending" };
+  await p._checkPulls();
+  assert.equal(calls[0].type, "github_card/pull_states");
+  assert.deepEqual([...p._mine.pulls.map((i) => [i.number, i.checks].join())], ["7,SUCCESS"]);
+  assert.equal(p._merge, null);
+  waiting = [];
+  await p._checkPulls();
+  p._tab = "settings";
+  waiting = [7];
+  await p._checkPulls();
+  assert.equal(calls.length, 1, "nothing waiting, or another tab: nothing asked");
+});
+
+test("the focus is found again on a control whose key has line breaks (a branch, a pull request)", () => {
+  const el = { localName: "button", classList: ["act"], attributes: [{ name: "data-key", value: 'mine\na/b"c\n7' }] };
+  assert.equal(lib.githubPanelFocusKey(el), 'button[class~="act"][data-key="mine\\a a/b\\"c\\a 7"]');
 });

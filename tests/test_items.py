@@ -1,6 +1,8 @@
 """Open issues and pull requests of the followed repositories (GitHub GraphQL API, cached)."""
 
+from copy import deepcopy
 from datetime import timedelta
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -10,9 +12,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.github_card.const import DOMAIN
 from custom_components.github_card.items import (
     GRAPHQL_URL,
-    MINE_QUERY,
     async_items,
     async_mine,
+    build_mine_query,
     build_query,
     parse,
 )
@@ -313,7 +315,7 @@ def _balanced(query: str) -> bool:
 
 def test_queries_are_balanced():
     """The answers are mocked, so a query GitHub would refuse goes unnoticed elsewhere: its braces are checked."""
-    assert _balanced(MINE_QUERY)
+    assert _balanced(build_mine_query("c1"))
     assert _balanced(build_query(["juju35/ha-parcel", "juju35/ha-github"]))
 
 
@@ -351,3 +353,19 @@ async def test_subscribe_totals_pushes_the_counts_only(hass, aioclient_mock, git
     event = (await client.receive_json())["event"]
     assert set(event) == {"issues", "pulls", "ci_failing", "pending", "error"}
     assert event["pending"] is False and event["issues"] >= 1 and isinstance(event["pulls"], int)
+
+
+async def test_mine_reads_every_page(hass, github):
+    """More than a page of my open pull requests: the next ones follow; a failed page keeps what was read."""
+    first, second = _mine_answer(), _mine_answer()
+    first["data"]["search"]["pageInfo"] = {"hasNextPage": True, "endCursor": "c1"}
+    for node in second["data"]["search"]["nodes"]:
+        node["number"] += 1000
+    with patch(
+        "custom_components.github_card.items._graphql", AsyncMock(side_effect=deepcopy([first, second]))
+    ) as graphql:
+        assert len((await async_mine(hass)).pulls) == 4
+    assert 'after: "c1"' in graphql.await_args_list[1].args[2]
+    with patch("custom_components.github_card.items._graphql", AsyncMock(side_effect=deepcopy([first, "http_403"]))):
+        mine = await async_mine(hass, refresh=True)
+    assert mine.error is None and len(mine.pulls) == 2

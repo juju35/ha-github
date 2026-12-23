@@ -53,8 +53,6 @@ export const GITHUB_PANEL_MAX_REFRESH = 1440;
 // Orders of the Repositories tab (see GitHubPanel._rows)
 export const GITHUB_PANEL_SORTS = ["followed", "name", "stars", "issues", "pulls"];
 // Orders of the My repositories tab (see GitHubPanel._ownedRows)
-// To handle in My repositories: at most this many of the latest open pull requests (every open issue is shown)
-export const GITHUB_PANEL_OWNED_TODO = 10;
 export const GITHUB_PANEL_OWNED_SORTS = ["name", "pushed", "stars", "issues", "pulls"];
 
 // Translations: one list per language, in the order of KEYS (the tests check the parity).
@@ -139,4 +137,7 @@ export const GITHUB_PANEL_KEYS = [
   "phone_header", "phone_normal", "phone_tall",
   // Merging a pull request from its row: the button, its confirmation, what blocks it and why it was refused
   "m_merge", "m_merging", "m_confirm", "m_method_squash", "m_method_merge", "m_method_rebase", "m_checks_failing", "m_checks_pending", "m_changes", "m_draft", "m_conflicts", "m_conflicts_pill", "m_failed", "m_closed", "m_moved", "m_blocked", "m_unknown", "m_permission",
+  "m_not_found", "m_timeout",
+  // The pager under a long list
+  "pg_prev", "pg_next", "pg_range",
 ];

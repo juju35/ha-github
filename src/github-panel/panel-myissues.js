@@ -1,4 +1,4 @@
-import { githubPanelEsc, githubPanelIcon } from "./helpers.js";
+import { githubPanelEsc, githubPanelIcon, githubPanelKeepView } from "./helpers.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
@@ -26,15 +26,18 @@ class GitHubPanelMyIssues {
     const unread = this._closedCommented();
     const read = this._closedCommented(true);
     if (!unread.length && !read.length) return "";
-    const rows = (list, isRead) =>
-      list.map((i, n) => {
+    const rows = (list, isRead) => {
+      const page = this._page(isRead ? "my-closed-read" : "my-closed", list);
+      return page.rows.map((i, k) => {
+        const n = page.from + k; // its position in the whole list
         const comment = i.comment || {};
         const shown = { ...i, author: "", updated: null,
           url: comment.url || i.url, note: this._t("commented_after_close", { author: comment.author || "?", when: this._ago(comment.at) }) };
         const label = this._t(isRead ? "mark_unread" : "mark_read");
         return `<div class="crow${isRead ? " dim" : ""}">${this._itemHtml(shown, "closed")}
           <button class="rd" data-closed="${isRead ? "read" : "unread"}" data-n="${n}" title="${esc(label)}" aria-label="${esc(label)}">${githubPanelIcon(isRead ? "eye" : "eyeoff")}</button></div>`;
-      }).join("");
+      }).join("") + page.pager;
+    };
     const toggle = read.length
       ? `<button class="act quiet" data-action="closed-show-read">${githubPanelIcon(this._showRead ? "eyeoff" : "eye")}${esc(this._t(this._showRead ? "hide_read" : "show_read", { n: read.length }))}</button>`
       : "";
@@ -72,6 +75,10 @@ class GitHubPanelMyIssues {
     this._syncScene();
     const host = this.shadowRoot?.getElementById?.("myissues");
     if (!host) return;
+    githubPanelKeepView(host, () => this._drawMyIssues(host));
+  }
+
+  _drawMyIssues(host) {
     const esc = githubPanelEsc;
     const t = this._ownedTodo;
     const top = (pill, sub, body) => `<div class="card top">${this._banner("issue", this._t("myissues"), pill, sub)}<div class="cbody">${body}</div></div>`;
@@ -80,6 +87,7 @@ class GitHubPanelMyIssues {
       return;
     }
     const issues = this._myIssues();
+    const { rows, pager } = this._page("my-issues", issues);
     const notes = t.error ? `<div class="note bad" role="status">${esc(this._t("items_error", { error: t.error }))}</div>` : "";
     const copy = issues.length
       ? `<button class="act quiet" data-action="copy-myissues">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>`
@@ -89,7 +97,7 @@ class GitHubPanelMyIssues {
         `<div class="chips"><span class="grow"></span><button class="act quiet" data-action="myissues-refresh">${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes}`)}
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("open_n", { n: issues.length }))}</h2><span class="grow"></span>${copy}</div>
-        <div class="rows">${issues.length ? issues.map((i) => this._itemHtml(i, "issues")).join("") : `<div class="note">${esc(this._t("no_myissues"))}</div>`}</div>
+        <div class="rows">${issues.length ? rows.map((i) => this._itemHtml(i, "issues")).join("") : `<div class="note">${esc(this._t("no_myissues"))}</div>`}</div>${pager}
       </div>
       ${this._closedHtml()}`;
     host.querySelector("[data-action=myissues-refresh]")?.addEventListener("click", () => this._loadOwnedTodo(true));

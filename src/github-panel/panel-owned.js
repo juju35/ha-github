@@ -1,4 +1,4 @@
-import { GITHUB_PANEL_OWNED_SORTS, GITHUB_PANEL_OWNED_TODO } from "./core.js";
+import { GITHUB_PANEL_OWNED_SORTS } from "./core.js";
 import { GITHUB_PANEL_LATEST, GITHUB_PANEL_REPO_STATS, githubPanelEsc, githubPanelIcon, githubPanelKeepView, githubPanelSetHtml } from "./helpers.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
@@ -34,7 +34,7 @@ class GitHubPanelOwned {
     const t = this._ownedTodo;
     if (!t || t.busy) return "";
     if (t.error) return `<div class="card list"><div class="note bad" role="status">${githubPanelEsc(this._t("items_error", { error: t.error }))}</div></div>`;
-    return this._handleCardHtml(this._ownedPulls(), GITHUB_PANEL_OWNED_TODO, "copy-owned-handle", "nothing_to_handle_owned");
+    return this._handleCardHtml(this._ownedPulls(), Infinity, "copy-owned-handle", "nothing_to_handle_owned", "handle");
   }
 
   /** To handle's items without the issues (in My issues). */
@@ -44,7 +44,7 @@ class GitHubPanelOwned {
 
   _bindOwnedHandle(host) {
     host.querySelector("[data-action=copy-owned-handle]")?.addEventListener("click", (ev) =>
-      this._copyLinks(this._handleItems(this._ownedPulls(), GITHUB_PANEL_OWNED_TODO).map(([i]) => i), ev.currentTarget),
+      this._copyLinks(this._handleItems(this._ownedPulls(), Infinity).map(([i]) => i), ev.currentTarget),
     );
   }
 
@@ -109,9 +109,10 @@ class GitHubPanelOwned {
     if (data.error) return `<div class="ritems"><div class="note bad" role="status">${esc(this._t("items_error", { error: data.error }))}</div></div>`;
     const total = data.totals?.[Object.keys(data.totals || {})[0]] || {};
     const section = (kind, list, n, none) => {
+      const { rows, pager } = this._page(`repo-${kind}\n${repo}`, list);
       const more = n > list.length ? `<a class="more-gh" href="https://github.com/${esc(repo)}/${kind === "pulls" ? "pulls" : "issues"}" target="_blank" rel="noopener noreferrer">${esc(this._t("o_more", { n: n - list.length }))}</a>` : "";
       return `<div class="rsec"><h3 class="rhead">${githubPanelIcon(kind === "pulls" ? "pr" : "issue")}${esc(this._t(kind))} · ${esc(n)}</h3>
-        <div class="rows">${list.length ? list.map((i) => (kind === "pulls" ? this._pullHtml(i, "repo", false, true) : this._itemHtml(i, kind, false, true))).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>${more}</div>`;
+        <div class="rows">${list.length ? rows.map((i) => (kind === "pulls" ? this._pullHtml(i, "repo", false, true) : this._itemHtml(i, kind, false, true))).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>${pager}${more}</div>`;
     };
     const pulls = data.pulls || [];
     const issues = data.issues || [];

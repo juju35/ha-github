@@ -3,7 +3,9 @@ import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
 // The answers of github_card/merge_pull with a text of their own (any other one is gh's message)
-const GITHUB_PANEL_MERGE_ERRORS = ["closed", "permission", "draft", "conflicts", "checks_failing", "checks_pending", "moved", "blocked", "unknown"];
+const GITHUB_PANEL_MERGE_ERRORS = ["closed", "permission", "draft", "conflicts", "checks_failing", "checks_pending", "moved", "blocked", "unknown", "not_found", "timeout"];
+// How often the Merge buttons waiting for their checks are read again while their tab is shown
+const GITHUB_PANEL_WATCH_MS = 30000;
 
 // Merging an open pull request from its row (My pull requests, and My repositories: To handle and an unfolded
 // repository), with gh and after a confirmation under the row. The integration reads its state again on GitHub
@@ -32,7 +34,7 @@ class GitHubPanelMerge {
     const title = esc(this._t(blocked || "m_merge"));
     const button = under
       ? ""
-      : `<button class="act mg" data-merge="ask" data-key="${esc(key)}" title="${title}" aria-label="${title}"${blocked || this._merge?.busy ? " disabled" : ""}>${githubPanelIcon("merge")}<span>${esc(this._t(m?.busy ? "m_merging" : "m_merge"))}</span></button>`;
+      : `<button class="act mg" data-merge="ask" data-key="${esc(key)}" data-sha="${esc(item.sha)}" title="${title}" aria-label="${title}"${blocked || this._merge?.busy ? " disabled" : ""}>${githubPanelIcon("merge")}<span>${esc(this._t(m?.busy ? "m_merging" : "m_merge"))}</span></button>`;
     return `<div class="mrow${under ? " asking" : ""}"><div class="crow">${row}${button}</div>${under}</div>`;
   }
 
@@ -57,9 +59,11 @@ class GitHubPanelMerge {
       this._mergePull();
       return;
     }
-    this._merge = button.dataset.merge === "ask" ? { key: button.dataset.key } : null;
+    const asked = this._merge?.key;
+    // The commit shown is the one confirmed: a list reloaded meanwhile does not change it
+    this._merge = button.dataset.merge === "ask" ? { key: button.dataset.key, sha: button.dataset.sha } : null;
     this._renderMerge();
-    if (this._merge) this.shadowRoot.querySelector?.("[data-merge=cancel]")?.focus?.({ preventScroll: true });
+    this._mergeFocus(this._merge ? null : asked);
   }
 
   _renderMerge() {
@@ -73,38 +77,126 @@ class GitHubPanelMerge {
     return [this._mine, this._ownedTodo, ...this._repoItems.values()].filter((l) => l?.pulls);
   }
 
+  /** The keyboard's place after a redraw: the question's Cancel, else the Merge button `key` (Cancel pressed), else the
+   * tab (its row is gone). */
+  _mergeFocus(key) {
+    const root = this.shadowRoot;
+    const button = this._merge
+      ? root.querySelector?.("[data-merge=cancel]")
+      : [...(root.querySelectorAll?.("[data-merge=ask]") || [])].find((b) => b.dataset.key === key && !b.disabled);
+    (button || root.getElementById?.(`tabbtn-${this._tab}`))?.focus?.({ preventScroll: true });
+  }
+
+  /** The list a Merge button is in: the same pull request can be in two, loaded at different times. */
+  _mergeList(scope, repo) {
+    return { mine: this._mine, handle: this._ownedTodo, repo: this._repoItems.get(repo) }[scope];
+  }
+
+  /** The pull request `number` of `repo` in every list: `state` as just read on GitHub, or null: no longer open.
+   * Returns whether a list changed. */
+  _applyPull(repo, number, state) {
+    const same = (i) => i.repo === repo && i.number === number;
+    let changed = false;
+    for (const list of this._mergeLists()) {
+      const found = list.pulls.filter(same);
+      if (!found.length) continue;
+      if (state) {
+        for (const i of found) {
+          changed ||= Object.entries(state).some(([k, v]) => i[k] !== v);
+          Object.assign(i, state);
+        }
+        continue;
+      }
+      changed = true;
+      list.pulls = list.pulls.filter((i) => !same(i));
+      // The counts, per repository or for the whole account (To handle)
+      for (const [name, t] of Object.entries(list.totals || {})) if (name === repo || !name.includes("/")) t.pulls = Math.max(0, (t.pulls || 0) - 1);
+    }
+    const row = state ? null : (this._owned?.repositories || []).find((r) => r.name === repo);
+    if (changed && row?.stats?.pulls_count) row.stats.pulls_count -= 1;
+    return changed;
+  }
+
   /** Merge the pull request being confirmed; refused: its row takes the state just read on GitHub. */
   async _mergePull() {
-    const { key } = this._merge || {};
+    const { key, sha } = this._merge || {};
     if (!key || this._merge.busy || !this._gh?.authenticated) return;
-    const [, repo, n] = key.split("\n");
-    const same = (i) => i.repo === repo && String(i.number) === n;
-    const item = this._mergeLists().flatMap((l) => l.pulls).find(same);
-    if (!item || this._mergeBlocked(item)) return;
-    this._merge = { key, busy: true };
+    const [scope, repo, n] = key.split("\n");
+    const number = Number(n);
+    const item = this._mergeList(scope, repo)?.pulls?.find((i) => i.repo === repo && i.number === number);
+    if (!item || this._mergeBlocked(item)) {
+      // Gone, or blocked since the question: the row says it
+      this._merge = null;
+      this._renderMerge();
+      return;
+    }
+    this._merge = { key, sha, busy: true };
     this._renderMerge();
     let result;
     try {
-      result = await this._hass.callWS({ type: "github_card/merge_pull", repo, number: item.number, sha: item.sha });
+      result = await this._hass.callWS({ type: "github_card/merge_pull", repo, number, sha });
     } catch (err) {
       result = { ok: false, error: this._errorText(err) };
     }
     if (result?.ok || result?.error === "closed") {
-      for (const list of this._mergeLists()) {
-        const left = list.pulls.filter((i) => !same(i));
-        if (left.length === list.pulls.length) continue;
-        list.pulls = left;
-        // The counts, per repository or for the whole account (To handle)
-        for (const [name, t] of Object.entries(list.totals || {})) if (name === repo || !name.includes("/")) t.pulls = Math.max(0, (t.pulls || 0) - 1);
-      }
-      const row = (this._owned?.repositories || []).find((r) => r.name === repo);
-      if (row?.stats?.pulls_count) row.stats.pulls_count -= 1;
+      this._applyPull(repo, number, null);
       this._merge = null;
     } else {
-      if (result?.pull) for (const list of this._mergeLists()) for (const i of list.pulls.filter(same)) Object.assign(i, result.pull);
-      this._merge = { key, error: result?.error || "error" };
+      if (result?.pull) this._applyPull(repo, number, result.pull);
+      this._merge = { key, sha: result?.pull?.sha || sha, error: result?.error || "error" };
     }
     this._renderMerge();
+    this._mergeFocus();
+  }
+
+  // ── The Merge buttons waiting for their checks ──
+
+  /** The pull requests of the tab shown whose Merge button is disabled (at most 20, one page), or whose merge was
+   * refused. */
+  _blockedPulls() {
+    const host = this.shadowRoot?.getElementById?.(this._tab);
+    const keys = [...(host?.querySelectorAll?.("[data-merge=ask][disabled]") || [])].map((b) => b.dataset.key);
+    if (this._merge?.error) keys.unshift(this._merge.key);
+    const pulls = new Map();
+    for (const key of keys) {
+      const [, repo, n] = key.split("\n");
+      pulls.set(`${repo}#${n}`, { repo, number: Number(n) });
+    }
+    return [...pulls.values()].slice(0, 20);
+  }
+
+  /** Read them again on GitHub: a button is enabled as soon as the checks pass, without Refresh. */
+  async _checkPulls() {
+    if (!this._hass || this._merge?.busy || this._checking || !["mine", "owned"].includes(this._tab)) return;
+    const pulls = this._blockedPulls();
+    if (!pulls.length) return;
+    this._checking = true;
+    try {
+      const read = (await this._hass.callWS({ type: "github_card/pull_states", pulls }))?.pulls || [];
+      let changed = false;
+      for (const p of read) {
+        if (!this._applyPull(p.repo, p.number, p.open ? p.state : null)) continue;
+        changed = true;
+        // The refusal shown was about its previous state
+        if (this._merge?.error && this._merge.key.endsWith(`\n${p.repo}\n${p.number}`)) this._merge = null;
+      }
+      if (changed && !this._merge?.busy) this._renderMerge();
+    } catch (_err) {
+      // GitHub or the connection away: the next round reads them
+    } finally {
+      this._checking = false;
+    }
+  }
+
+  /** Read them every 30 s while their tab is shown (nothing is asked when no button waits, or in a hidden window). */
+  _watchPulls() {
+    clearTimeout(this._watchTimer);
+    if (!["mine", "owned"].includes(this._tab)) return;
+    this._watchTimer = setTimeout(async () => {
+      if (!this.isConnected) return;
+      if (typeof document === "undefined" || document.visibilityState !== "hidden") await this._checkPulls();
+      if (this.isConnected) this._watchPulls();
+    }, GITHUB_PANEL_WATCH_MS);
   }
 }
 

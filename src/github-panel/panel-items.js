@@ -205,6 +205,10 @@ class GitHubPanelItems {
     const chips = grand || this._itemRepo
       ? [chip("", this._t("all_repos"), grand)].concat(shown.map((r) => chip(r, r, count(r)))).join("") + (rest.length ? more : "")
       : "";
+    const { rows, pager } = this._page(kind, items);
+    // At most 50 of each repository are loaded: the rest of the one filtered on is on GitHub
+    const left = this._itemRepo ? total - items.length : 0;
+    const onGitHub = left > 0 ? `<a class="more-gh" href="https://github.com/${esc(this._itemRepo)}/${kind}" target="_blank" rel="noopener noreferrer">${esc(this._t("o_more", { n: this._compact(left) }))}</a>` : "";
     const notes = [];
     if (this._items.error) notes.push(`<div class="note bad" role="status">${esc(this._t("items_error", { error: this._items.error }))}</div>`);
     host.innerHTML = `
@@ -212,7 +216,7 @@ class GitHubPanelItems {
         `<div class="chips">${chips}<span class="grow"></span>${items.length ? `<button class="act quiet" data-action="copy-links">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>` : ""}<button class="act quiet" data-action="refresh"${this._itemsBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes.join("")}`)}
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("open_n", { n: this._compact(total) }))}</h2></div>
-        <div class="rows">${items.length ? items.map((i) => this._itemHtml(i, kind)).join("") : `<div class="note">${esc(this._t(kind === "pulls" ? "no_pulls" : "no_issues"))}</div>`}</div>
+        <div class="rows">${items.length ? rows.map((i) => this._itemHtml(i, kind)).join("") : `<div class="note">${esc(this._t(kind === "pulls" ? "no_pulls" : "no_issues"))}</div>`}</div>${pager}${onGitHub}
       </div>`;
     // The search of "+ N more": the repositories with open items, and those at 0 once their name is typed
     host.querySelector(".more input")?.addEventListener("input", (ev) => {
@@ -226,6 +230,7 @@ class GitHubPanelItems {
     for (const button of host.querySelectorAll("button.chip"))
       button.addEventListener("click", () => {
         this._itemRepo = button.dataset.repo;
+        this._firstPage("issues", "pulls");
         this._renderItems("issues");
         this._renderItems("pulls");
     this._renderHandle();

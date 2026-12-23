@@ -51,4 +51,6 @@ export default [
   "Mislukte CI", "Een melding wanneer de CI van een standaardbranch begint te falen, verwijderd zodra die weer slaagt.",
   "Koptekst op telefoons", "Normaal", "Hoog",
   "Mergen", "Bezig met mergen…", "#{number} mergen in {base}?", "Squash: één commit op de branch.", "Met een mergecommit.", "Rebase: de commits boven op de branch.", "Controles mislukt: mergen kan niet.", "Controles nog bezig: mergen kan zodra ze geslaagd zijn.", "Een reviewer heeft wijzigingen gevraagd.", "Concept: markeer het eerst op GitHub als klaar voor review.", "Conflicten met de basisbranch: los ze eerst op.", "Conflicten", "Niet gemerged. {error}", "Het is niet meer open.", "Er zijn nieuwe commits gepusht: controleer ze en merge opnieuw.", "Er is niet voldaan aan de regels van de branch: een review of controle ontbreekt, of de branch moet worden bijgewerkt.", "GitHub berekent nog of mergen kan: probeer het zo opnieuw.", "Het gh-account mag niet mergen in deze repository.",
+  "Pull request niet gevonden op GitHub.", "GitHub antwoordde niet op tijd: ververs om te zien of het gemerged is.",
+  "Vorige pagina", "Volgende pagina", "{from}–{to} van {total}",
 ];

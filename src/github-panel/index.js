@@ -11,6 +11,7 @@ import "./phone.js";
 import "./panel-style.js";
 import "./panel.js";
 import "./panel-shared.js";
+import "./panel-pages.js";
 import "./panel-repos.js";
 import "./panel-owned.js";
 import "./panel-items.js";

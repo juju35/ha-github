@@ -4,8 +4,14 @@
 
 ### Features
 - Add a **Merge** button to the pull requests of My pull requests and My repositories (To handle and an unfolded repository), in the repositories you may write to, when the GitHub CLI (`gh`) is signed in on the host: a confirmation under the row gives the target branch and the merge method.
+- Show the long lists of issues and pull requests 20 at a time, with a pager: Issues, Pull requests, My issues (and the closed ones commented), My pull requests, To handle and an unfolded repository of My repositories. **Copy the links** still copies the whole list.
+- List all your open pull requests (up to 500, 50 before), and all the open pull requests of your repositories in To handle (up to 300, 10 before).
+- Enable the Merge buttons by themselves once the checks pass: the pull requests waiting for them are read again every 30 seconds while their tab is shown.
 - Read the pull request again on GitHub right before merging: it is refused while its checks run or fail, on a conflict, a draft, unmet branch rules, or when a new commit was pushed since the panel showed it.
 - Show the state of the checks in My repositories too, and flag the pull requests in conflict with their base branch.
+
+### Fixes
+- Keep the keyboard focus on a branch ticked in the Branches tab.
 
 ## 2.33.0 - 2026-12-22
 
