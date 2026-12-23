@@ -24,7 +24,7 @@ When you write to someone, use the language of the issue or the pull request, an
 
 1. For each branch, compare its changes with the default branch: already there in another form, replaced by later work, abandoned, or still useful.
 2. Give me a table: branch, verdict (delete, keep, to decide), reason. For one to decide, say what would be lost.
-3. Do not delete anything: I delete them from the list you give me.`,
+3. Do not delete anything yourself. After the table, give me the GitHub CLI commands that delete the branches whose verdict is delete, in one code block, one per line, for me to run: gh api -X DELETE 'repos/OWNER/REPO/git/refs/heads/BRANCH'. Keep the single quotes. No command for a branch to keep or to decide, a default branch, or one with an open pull request.`,
   releases: `Release the repositories listed below.
 
 1. Read how each repository releases (contribution guide, release workflow, earlier releases) and follow it. If the default branch already carries an unreleased version, use that one.
