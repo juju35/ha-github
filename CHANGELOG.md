@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.34.0 - 2026-12-23
+## 3.0.0 - 2026-12-23
 
 ### Features
 - Add a **Merge** button to the pull requests of My pull requests and My repositories (To handle and an unfolded repository), in the repositories you may write to, when the GitHub CLI (`gh`) is signed in on the host: a confirmation under the row gives the target branch and the merge method.
