@@ -97,7 +97,9 @@ CONF_OWNED_HIDE_ARCHIVED = "owned_hide_archived"
 # My repositories: the commits that do not make a repository wait for a release (Conventional Commits types, with a
 # scope or not); a breaking change ("!") always does
 CONF_RELEASE_IGNORE = "release_ignore"
-DEFAULT_RELEASE_IGNORE = "ci, docs, test, style, chore(deps), chore(deps-dev)"
+DEFAULT_RELEASE_IGNORE = "ci, docs, test, style, chore"
+# The default of 3.2 to 3.5, saved with any other setting: whoever kept it follows the new one
+FORMER_RELEASE_IGNORE = "ci, docs, test, style, chore(deps), chore(deps-dev)"
 # The assistant the Ask AI buttons of the panel open, with a prompt already written (none: no button)
 CONF_AI_ASSISTANT = "ai_assistant"
 AI_ASSISTANTS = ("none", "claude_code", "claude", "chatgpt", "gemini", "perplexity", "grok")

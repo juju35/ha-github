@@ -237,7 +237,7 @@ const panelMock = {
   "github_card/settings": { settings: { filter: "", suggest_starred: true, ignore_archived: true, notify_issues: true, notify_pulls: false, notify_releases: false, refresh_minutes: 15, hide_toolbar: false,
     repo_visibility: "public", repo_homepage: "https://example.org/projects/{name}/", repo_topics: "home-assistant", repo_empty_commit: true,
     repo_squash_only: true, repo_squash_pr: true, repo_delete_branch: true, repo_auto_merge: false, repo_no_wiki: true,
-    repo_protect_branch: true, repo_protect_tags: true, repo_rulesets_from: "", branch_age_days: 7, ai_assistant: "claude_code", release_ignore: "ci, docs, test, style, chore(deps), chore(deps-dev)" } },
+    repo_protect_branch: true, repo_protect_tags: true, repo_rulesets_from: "", branch_age_days: 7, ai_assistant: "claude_code", release_ignore: "ci, docs, test, style, chore" } },
 };
 
 // --disable-partial-raster: a repaint redraws whole tiles. With partial raster, only the changed area of a tile is

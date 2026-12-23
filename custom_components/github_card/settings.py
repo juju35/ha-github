@@ -10,9 +10,12 @@ from homeassistant.core import HomeAssistant
 
 from .const import (
     CONF_HIDE_TOOLBAR,
+    CONF_RELEASE_IGNORE,
     CONF_REPO_RULESETS_FROM,
+    DEFAULT_RELEASE_IGNORE,
     DEFAULTS,
     DOMAIN,
+    FORMER_RELEASE_IGNORE,
     HIDE_TOOLBAR_CHOICES,
     HIDE_TOOLBAR_OFF,
     REPO_PROTECTIONS,
@@ -37,6 +40,8 @@ def settings(entry: ConfigEntry | None) -> dict[str, Any]:
     options = entry.options if entry else {}
     merged = {key: options.get(key, default) for key, default in DEFAULTS.items()}
     merged[CONF_HIDE_TOOLBAR] = hide_toolbar(merged[CONF_HIDE_TOOLBAR])
+    if merged[CONF_RELEASE_IGNORE] == FORMER_RELEASE_IGNORE:
+        merged[CONF_RELEASE_IGNORE] = DEFAULT_RELEASE_IGNORE
     return merged
 
 
