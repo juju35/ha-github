@@ -54,4 +54,5 @@ export default [
   "Pull requesta ni bilo mogoče najti na GitHubu.", "GitHub ni odgovoril pravočasno: osvežite, da vidite, ali je bil združen.",
   "Prejšnja stran", "Naslednja stran", "{from}–{to} od {total}",
   "{n} na stran", "Prikaži vse", "Elementov na stran",
+  "Posodobi", "Posodabljanje…", "Posodobim #{number} z {base}?", "Rebase: njegovi commiti se prepišejo na vrh osnovne veje, preverjanja pa se znova zaženejo.", "Zaostaja za {base}: najprej posodobite vejo.", "Zaostaja", "Ni posodobljeno. {error}",
 ];

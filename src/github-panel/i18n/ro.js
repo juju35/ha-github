@@ -54,4 +54,5 @@ export default [
   "Pull request negăsit pe GitHub.", "GitHub nu a răspuns la timp: reîmprospătează pentru a vedea dacă a fost îmbinat.",
   "Pagina anterioară", "Pagina următoare", "{from}–{to} din {total}",
   "{n} pe pagină", "Afișează tot", "Elemente pe pagină",
+  "Actualizează", "Se actualizează…", "Actualizezi #{number} cu {base}?", "Rebase: commiturile sale sunt rescrise peste ramura de bază, iar verificările rulează din nou.", "În urma {base}: actualizează mai întâi ramura.", "În urmă", "Neactualizat. {error}",
 ];

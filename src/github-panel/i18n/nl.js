@@ -54,4 +54,5 @@ export default [
   "Pull request niet gevonden op GitHub.", "GitHub antwoordde niet op tijd: ververs om te zien of het gemerged is.",
   "Vorige pagina", "Volgende pagina", "{from}–{to} van {total}",
   "{n} per pagina", "Alles tonen", "Items per pagina",
+  "Bijwerken", "Bezig met bijwerken…", "#{number} bijwerken met {base}?", "Rebase: de commits worden herschreven op de basisbranch en de controles lopen opnieuw.", "Loopt achter op {base}: werk eerst de branch bij.", "Loopt achter", "Niet bijgewerkt. {error}",
 ];

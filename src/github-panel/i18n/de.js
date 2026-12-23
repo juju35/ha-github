@@ -54,4 +54,5 @@ export default [
   "Pull Request auf GitHub nicht gefunden.", "GitHub hat nicht rechtzeitig geantwortet: aktualisieren, um zu sehen, ob gemergt wurde.",
   "Vorherige Seite", "Nächste Seite", "{from}–{to} von {total}",
   "{n} pro Seite", "Alle anzeigen", "Einträge pro Seite",
+  "Aktualisieren", "Wird aktualisiert…", "#{number} mit {base} aktualisieren?", "Rebase: die Commits werden auf dem Basis-Branch neu geschrieben und die Prüfungen laufen erneut.", "Hinter {base}: zuerst den Branch aktualisieren.", "Veraltet", "Nicht aktualisiert. {error}",
 ];

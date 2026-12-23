@@ -54,4 +54,5 @@ export default [
   "Nie znaleziono pull requesta na GitHubie.", "GitHub nie odpowiedział na czas: odśwież, aby sprawdzić, czy został scalony.",
   "Poprzednia strona", "Następna strona", "{from}–{to} z {total}",
   "{n} na stronę", "Pokaż wszystko", "Elementów na stronę",
+  "Aktualizuj", "Aktualizowanie…", "Zaktualizować #{number} z {base}?", "Rebase: commity zostaną przepisane na gałąź bazową, a testy uruchomione ponownie.", "W tyle za {base}: najpierw zaktualizuj gałąź.", "Nieaktualny", "Nie zaktualizowano. {error}",
 ];

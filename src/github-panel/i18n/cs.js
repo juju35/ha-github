@@ -54,4 +54,5 @@ export default [
   "Pull request nebyl na GitHubu nalezen.", "GitHub neodpověděl včas: obnovte, abyste zjistili, zda byl sloučen.",
   "Předchozí stránka", "Další stránka", "{from}–{to} z {total}",
   "{n} na stránku", "Zobrazit vše", "Položek na stránku",
+  "Aktualizovat", "Aktualizace…", "Aktualizovat #{number} podle {base}?", "Rebase: jeho commity se přepíšou na konec základní větve a kontroly se spustí znovu.", "Zaostává za {base}: nejprve aktualizujte větev.", "Zaostává", "Neaktualizováno. {error}",
 ];

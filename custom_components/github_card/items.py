@@ -44,7 +44,7 @@ _ORDER = f"states: OPEN, first: {PER_REPO}, orderBy: {{field: UPDATED_AT, direct
 # What the Merge button needs (My pull requests and My repositories): may the account write to the repository, how it
 # merges, and the state of the pull request's checks and conflicts
 CHECKS_FIELDS = "commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }"
-MERGE_FIELDS = f"mergeable headRefOid baseRefName {CHECKS_FIELDS}"
+MERGE_FIELDS = f"mergeable mergeStateStatus headRefOid baseRefName {CHECKS_FIELDS}"
 MERGE_REPO_FIELDS = "isArchived viewerPermission squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed"
 _WRITERS = ("ADMIN", "MAINTAIN", "WRITE")
 
@@ -77,6 +77,8 @@ def pull_state(node: dict[str, Any], repo: dict[str, Any]) -> dict[str, Any]:
         "review": node.get("reviewDecision"),
         "checks": checks_state(node),
         "mergeable": node.get("mergeable"),
+        # Its branch lacks commits of the base branch, whose rules want it up to date: updated before it is merged
+        "behind": node.get("mergeStateStatus") == "BEHIND",
         "sha": node.get("headRefOid"),
         "base": node.get("baseRefName"),
         "method": merge_method(repo),

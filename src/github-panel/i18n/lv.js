@@ -54,4 +54,5 @@ export default [
   "Pull pieprasījums GitHub nav atrasts.", "GitHub laikus neatbildēja: atsvaidziniet, lai redzētu, vai tas ir sapludināts.",
   "Iepriekšējā lapa", "Nākamā lapa", "{from}–{to} no {total}",
   "{n} lapā", "Rādīt visu", "Vienumi lapā",
+  "Atjaunināt", "Notiek atjaunināšana…", "Atjaunināt #{number} ar {base}?", "Rebase: tā commit tiek pārrakstīti bāzes zara galā, un pārbaudes tiek palaistas vēlreiz.", "Atpaliek no {base}: vispirms atjauniniet zaru.", "Atpaliek", "Nav atjaunināts. {error}",
 ];

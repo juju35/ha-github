@@ -27,6 +27,7 @@ def _live(checks="SUCCESS", permission="ADMIN", **pull):
             "mergeCommitAllowed": False,
             "rebaseMergeAllowed": False,
             "pullRequest": {
+                "id": "PR_1",
                 "state": "OPEN",
                 "isDraft": False,
                 "reviewDecision": None,
@@ -104,7 +105,7 @@ async def test_merges_the_commit_shown_after_reading_it_again(hass, gh):
         (_live(mergeable="CONFLICTING"), "conflicts"),
         (_live(headRefOid="b" * 40), "moved"),
         (_live(mergeStateStatus="BLOCKED"), "blocked"),
-        (_live(mergeStateStatus="BEHIND"), "blocked"),
+        (_live(mergeStateStatus="BEHIND"), "behind"),
         (_live(mergeable="UNKNOWN", mergeStateStatus="UNKNOWN"), "unknown"),
         # GitHub has not worked out the rules of the branch: never taken for a yes
         (_live(mergeStateStatus="UNKNOWN"), "unknown"),
@@ -227,3 +228,44 @@ async def test_states_read_now(hass, aioclient_mock):
     aioclient_mock.clear_requests()
     aioclient_mock.post(GRAPHQL_URL, status=403)
     assert await merge.async_states(hass, asked) == {"pulls": []}
+
+
+async def test_update_branch_rebases_the_commit_shown(hass, gh):
+    data = _fill(hass)
+    gh.answers = [
+        _live(mergeStateStatus="BEHIND"),
+        {"updatePullRequestBranch": {"pullRequest": {"headRefOid": "b" * 40}}},
+    ]
+    result = await merge.async_update_branch(hass, REPO, 7, SHA)
+    # Its checks are waited for from now on, on its new commit
+    assert result["ok"] and result["pull"] | {"checks": "PENDING", "behind": False, "sha": "b" * 40} == result["pull"]
+    assert data["mine"].pulls[0]["checks"] == "PENDING" and data["mine"].pulls[0]["sha"] == "b" * 40
+    update = gh.runs[-1]
+    assert f"query={merge.UPDATE}" in update and "pull=PR_1" in update and f"sha={SHA}" in update
+    assert "REBASE" in merge.UPDATE and not gh.puts
+
+
+async def test_update_branch_refused_or_not_needed(hass, gh):
+    _fill(hass)
+    for live, error in (
+        (_live(mergeStateStatus="BEHIND", headRefOid="b" * 40), "moved"),
+        (_live(mergeStateStatus="DIRTY"), "conflicts"),
+        (_live(permission="READ"), "permission"),
+        (_live(state="CLOSED"), "closed"),
+    ):
+        gh.runs.clear()
+        gh.answers = [live]
+        assert (await merge.async_update_branch(hass, REPO, 7, SHA))["error"] == error
+        assert len(gh.runs) == 1, "only read"
+    # Up to date meanwhile: nothing to do, its state is given
+    gh.runs.clear()
+    gh.answers = [_live()]
+    result = await merge.async_update_branch(hass, REPO, 7, SHA)
+    assert result["ok"] and result["pull"]["checks"] == "SUCCESS" and len(gh.runs) == 1
+    assert (await merge.async_update_branch(hass, "../x", 7, SHA))["error"] == "invalid"
+
+
+async def test_update_branch_error_of_gh(hass, gh, monkeypatch):
+    reads = [(0, json.dumps({"data": _live(mergeStateStatus="BEHIND")}), ""), (1, "", "gh: Resource not accessible")]
+    monkeypatch.setattr(merge.gh_cli, "_run", AsyncMock(side_effect=reads))
+    assert await merge.async_update_branch(hass, REPO, 7, SHA) == {"ok": False, "error": "gh: Resource not accessible"}

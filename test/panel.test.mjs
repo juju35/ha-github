@@ -1292,3 +1292,23 @@ test("Merge: every waiting button is read again, 20 at a time, the running check
   assert.deepEqual([...calls.map((c) => c.pulls.length)], [20, 5]);
   assert.equal(calls[0].pulls[0].number, 99);
 });
+
+test("Merge: Update instead on a pull request behind its base branch, then its checks are waited for", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const pr = { repo: "juju35/ha-a", number: 7, title: "x", url: "", labels: [], sha: "a".repeat(40), base: "main", method: "squash", can_merge: true, mergeable: "MERGEABLE", checks: "SUCCESS", behind: true };
+  p._gh = { installed: true, authenticated: true };
+  p._mine = { pulls: [pr] };
+  assert.match(p._pullHtml(pr, "mine"), /<span>Mettre à jour<\/span>/);
+  assert.match(p._pullHtml({ ...pr, behind: false }, "mine"), /<span>Merger<\/span>/);
+  assert.match(p._pullHtml({ ...pr, checks: "PENDING" }, "mine"), / disabled/, "its checks first");
+  p._merge = { key: "mine\njuju35/ha-a\n7", sha: "a".repeat(40) };
+  assert.match(p._pullHtml(pr, "mine"), /data-merge="go" data-update="1"/);
+  p._hass.callWS = async (msg) => (calls.push(msg), { ok: true, pull: { behind: false, checks: "PENDING", sha: "b".repeat(40) } });
+  p._mergeClick({ target: { closest: () => ({ dataset: { merge: "go", update: "1" } }) } });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(calls[0].type, "github_card/update_branch");
+  assert.equal(p._merge, null);
+  assert.equal(p._mine.pulls.length, 1);
+  assert.equal(p._mergeBlocked(p._mine.pulls[0]), "m_checks_pending");
+});

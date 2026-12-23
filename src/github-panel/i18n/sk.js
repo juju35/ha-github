@@ -54,4 +54,5 @@ export default [
   "Pull request sa na GitHube nenašiel.", "GitHub neodpovedal včas: obnovte, aby ste zistili, či bol zlúčený.",
   "Predchádzajúca strana", "Nasledujúca strana", "{from}–{to} z {total}",
   "{n} na stranu", "Zobraziť všetko", "Položiek na stranu",
+  "Aktualizovať", "Aktualizuje sa…", "Aktualizovať #{number} podľa {base}?", "Rebase: jeho commity sa prepíšu na koniec základnej vetvy a kontroly sa spustia znova.", "Zaostáva za {base}: najprv aktualizujte vetvu.", "Zaostáva", "Neaktualizované. {error}",
 ];

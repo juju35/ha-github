@@ -3,7 +3,7 @@ import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
 // The answers of github_card/merge_pull with a text of their own (any other one is gh's message)
-const GITHUB_PANEL_MERGE_ERRORS = ["closed", "permission", "draft", "conflicts", "checks_failing", "checks_pending", "moved", "blocked", "unknown", "not_found", "timeout"];
+const GITHUB_PANEL_MERGE_ERRORS = ["closed", "permission", "draft", "conflicts", "checks_failing", "checks_pending", "moved", "behind", "blocked", "unknown", "not_found", "timeout"];
 // How often the Merge buttons waiting for their checks are read again while their tab is shown
 const GITHUB_PANEL_WATCH_MS = 30000;
 
@@ -31,22 +31,27 @@ class GitHubPanelMerge {
     const m = this._merge?.key === key ? this._merge : null;
     const blocked = this._mergeBlocked(item);
     const under = m && !m.busy ? this._mergeAskHtml(item, m, blocked) : "";
-    const title = esc(this._t(blocked || "m_merge"));
+    // Behind its base branch, whose rules want it up to date: updated first, Merge comes back once its checks pass
+    const update = !blocked && item.behind;
+    const title = esc(blocked ? this._t(blocked) : update ? this._t("m_behind", { base: item.base || "main" }) : this._t("m_merge"));
+    const [label, busy, icon] = update ? ["m_update", "m_updating", "refresh"] : ["m_merge", "m_merging", "merge"];
     const button = under
       ? ""
-      : `<button class="act mg" data-merge="ask" data-key="${esc(key)}" data-sha="${esc(item.sha)}" title="${title}" aria-label="${title}"${blocked || this._merge?.busy ? " disabled" : ""}>${githubPanelIcon("merge")}<span>${esc(this._t(m?.busy ? "m_merging" : "m_merge"))}</span></button>`;
+      : `<button class="act mg${update ? " up" : ""}" data-merge="ask" data-key="${esc(key)}" data-sha="${esc(item.sha)}" title="${title}" aria-label="${title}"${blocked || this._merge?.busy ? " disabled" : ""}>${githubPanelIcon(icon)}<span>${esc(this._t(m?.busy ? busy : label))}</span></button>`;
     return `<div class="mrow${under ? " asking" : ""}"><div class="crow">${row}${button}</div>${under}</div>`;
   }
 
   /** Under the row: the confirmation, or why the merge was refused (with Merge again when nothing blocks it now). */
   _mergeAskHtml(item, m, blocked) {
     const esc = githubPanelEsc;
-    const changes = item.review === "CHANGES_REQUESTED";
-    const why = (e) => (GITHUB_PANEL_MERGE_ERRORS.includes(e) ? this._t(`m_${e}`) : /^gh_(missing|not_authenticated)$/.test(e) ? this._t(`c_err_${e}`) : e);
+    const update = !blocked && item.behind;
+    const base = item.base || "main";
+    const changes = !update && item.review === "CHANGES_REQUESTED";
+    const why = (e) => (GITHUB_PANEL_MERGE_ERRORS.includes(e) ? this._t(`m_${e}`, { base }) : /^gh_(missing|not_authenticated)$/.test(e) ? this._t(`c_err_${e}`) : e);
     const text = m.error
-      ? `<div class="note bad" role="alert">${esc(this._t("m_failed", { error: why(m.error) }))}</div>`
-      : `<div class="note"><b>${esc(this._t("m_confirm", { number: item.number, base: item.base || "main" }))}</b> ${esc(this._t(`m_method_${item.method || "merge"}`))}</div>${changes ? `<div class="note warn">${esc(this._t("m_changes"))}</div>` : ""}`;
-    const go = blocked ? "" : `<button class="act mgo" data-merge="go">${githubPanelIcon("merge")}${esc(this._t("m_merge"))}</button>`;
+      ? `<div class="note bad" role="alert">${esc(this._t(m.update ? "m_update_failed" : "m_failed", { error: why(m.error) }))}</div>`
+      : `<div class="note"><b>${esc(this._t(update ? "m_update_confirm" : "m_confirm", { number: item.number, base }))}</b> ${esc(this._t(update ? "m_method_update" : `m_method_${item.method || "merge"}`))}</div>${changes ? `<div class="note warn">${esc(this._t("m_changes"))}</div>` : ""}`;
+    const go = blocked ? "" : `<button class="act mgo${update ? " up" : ""}" data-merge="go" data-update="${update ? 1 : ""}">${githubPanelIcon(update ? "refresh" : "merge")}${esc(this._t(update ? "m_update" : "m_merge"))}</button>`;
     return `<div class="mask${m.error || changes ? " warn" : ""}"><div class="mtext">${text}</div>
         <div class="b"><button class="act quiet" data-merge="cancel">${esc(this._t("cancel"))}</button>${go}</div></div>`;
   }
@@ -56,7 +61,8 @@ class GitHubPanelMerge {
     const button = ev.target?.closest?.("[data-merge]");
     if (!button || button.disabled || this._merge?.busy) return;
     if (button.dataset.merge === "go") {
-      this._mergePull();
+      // What the button said when it was pressed, whatever was read meanwhile
+      this._mergePull(Boolean(button.dataset.update));
       return;
     }
     const asked = this._merge?.key;
@@ -117,8 +123,8 @@ class GitHubPanelMerge {
     return changed;
   }
 
-  /** Merge the pull request being confirmed; refused: its row takes the state just read on GitHub. */
-  async _mergePull() {
+  /** Merge the pull request being confirmed, or update its branch (`update`); refused: its row takes the state just read on GitHub. */
+  async _mergePull(update = false) {
     const { key, sha } = this._merge || {};
     if (!key || this._merge.busy || !this._gh?.authenticated) return;
     const [scope, repo, n] = key.split("\n");
@@ -130,20 +136,24 @@ class GitHubPanelMerge {
       this._renderMerge();
       return;
     }
-    this._merge = { key, sha, busy: true };
+    this._merge = { key, sha, update, busy: true };
     this._renderMerge();
     let result;
     try {
-      result = await this._hass.callWS({ type: "github_card/merge_pull", repo, number, sha });
+      result = await this._hass.callWS({ type: `github_card/${update ? "update_branch" : "merge_pull"}`, repo, number, sha });
     } catch (err) {
       result = { ok: false, error: this._errorText(err) };
     }
-    if (result?.ok || result?.error === "closed") {
+    if (update && result?.ok) {
+      // Its new commit, its checks to wait for: Merge is enabled once they pass (_watchPulls)
+      this._applyPull(repo, number, result.pull);
+      this._merge = null;
+    } else if (result?.ok || result?.error === "closed") {
       this._applyPull(repo, number, null);
       this._merge = null;
     } else {
       if (result?.pull) this._applyPull(repo, number, result.pull);
-      this._merge = { key, sha: result?.pull?.sha || sha, error: result?.error || "error" };
+      this._merge = { key, sha: result?.pull?.sha || sha, update, error: result?.error || "error" };
     }
     this._renderMerge();
     // Only when the focus went with the button pressed: not taken from what is used meanwhile (the search, another tab)

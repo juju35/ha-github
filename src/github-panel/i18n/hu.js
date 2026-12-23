@@ -54,4 +54,5 @@ export default [
   "A pull request nem található a GitHubon.", "A GitHub nem válaszolt időben: frissítsen, hogy lássa, megtörtént-e az egyesítés.",
   "Előző oldal", "Következő oldal", "{from}–{to} / {total}",
   "{n} oldalanként", "Összes megjelenítése", "Elemek oldalanként",
+  "Frissítés", "Frissítés folyamatban…", "Frissíti a(z) #{number} kérést ezzel: {base}?", "Rebase: a commitjai újraíródnak az alapág végére, és az ellenőrzések újra lefutnak.", "Lemaradt a(z) {base} ágtól: előbb frissítse az ágat.", "Lemaradt", "Nincs frissítve. {error}",
 ];

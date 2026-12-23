@@ -298,6 +298,9 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     .mrow .crow:has(a.item:hover) { background:color-mix(in srgb, var(--gh-accent) 7%, transparent); border-radius:10px; }
     .act.mg, .act.mgo { flex:none; color:color-mix(in srgb, #8250df 60%, var(--primary-text-color)); border-color:color-mix(in srgb, #8250df 55%, transparent); }
     .act.mg:hover:not([disabled]), .act.mgo:hover:not([disabled]) { background:color-mix(in srgb, #8250df 10%, transparent); }
+    .act.mg.up, .act.mgo.up { color:color-mix(in srgb, var(--tone-warn) 50%, var(--primary-text-color)); border-color:color-mix(in srgb, var(--tone-warn) 60%, transparent); }
+    .act.mg.up .i, .act.mgo.up .i { color:inherit; }
+    .act.mg.up:hover:not([disabled]), .act.mgo.up:hover:not([disabled]) { background:color-mix(in srgb, var(--tone-warn) 10%, transparent); }
     .mask { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 10px 10px 58px; border-top:1px solid var(--divider-color, rgba(127,127,127,.15)); }
     .mask .mtext { flex:1 1 220px; min-width:0; }
     .mask .note { padding:2px 0; }

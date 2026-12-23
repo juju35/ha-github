@@ -54,4 +54,5 @@ export default [
   "Pull request hittades inte på GitHub.", "GitHub svarade inte i tid: uppdatera för att se om den slogs ihop.",
   "Föregående sida", "Nästa sida", "{from}–{to} av {total}",
   "{n} per sida", "Visa alla", "Objekt per sida",
+  "Uppdatera", "Uppdaterar…", "Uppdatera #{number} med {base}?", "Rebase: dess commits skrivs om ovanpå basgrenen och kontrollerna körs igen.", "Efter {base}: uppdatera grenen först.", "Efter", "Inte uppdaterad. {error}",
 ];

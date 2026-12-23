@@ -138,6 +138,7 @@ class GitHubPanelItems {
       if (checks) pills.push(`<span class="rev ${checks[0]}">${esc(this._t(checks[1]))}</span>`);
     }
     if (kind === "pulls" && item.mergeable === "CONFLICTING") pills.push(`<span class="rev bad">${esc(this._t("m_conflicts_pill"))}</span>`);
+    if (kind === "pulls" && item.behind) pills.push(`<span class="rev warn">${esc(this._t("m_behind_pill"))}</span>`);
     for (const label of item.labels || []) {
       const color = /^[0-9a-f]{6}$/i.test(label.color) ? `#${label.color}` : "var(--secondary-text-color)";
       pills.push(`<span class="lbl" style="--c:${color}">${esc(label.name)}</span>`);

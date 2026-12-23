@@ -54,4 +54,5 @@ export default [
   "Pull request not found on GitHub.", "GitHub did not answer in time: refresh to see whether it was merged.",
   "Previous page", "Next page", "{from}–{to} of {total}",
   "{n} per page", "Show all", "Items per page",
+  "Update", "Updating…", "Update #{number} with {base}?", "Rebase: its commits are rewritten on top of the base branch, and its checks run again.", "Behind {base}: update its branch first.", "Behind", "Not updated. {error}",
 ];

@@ -54,4 +54,5 @@ export default [
   "Pull request não encontrado no GitHub.", "O GitHub não respondeu a tempo: atualize para ver se foi fundido.",
   "Página anterior", "Página seguinte", "{from}–{to} de {total}",
   "{n} por página", "Mostrar tudo", "Itens por página",
+  "Atualizar", "A atualizar…", "Atualizar #{number} com {base}?", "Rebase: os seus commits são reescritos sobre o ramo base e as verificações repetidas.", "Atrasado em relação a {base}: atualize primeiro o ramo.", "Atrasado", "Não atualizado. {error}",
 ];

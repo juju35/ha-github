@@ -161,8 +161,10 @@ The button is disabled while the checks run or when they fail, on a conflict and
 
 - its checks are failing or still running (a pull request without any check can be merged);
 - it conflicts with its base branch, is a draft or is no longer open;
-- the rules of the branch are not met (a required review or check missing, a branch to update), even if your account could bypass them, or GitHub has not worked them out yet;
+- the rules of the branch are not met (a required review or check missing), even if your account could bypass them, or GitHub has not worked them out yet;
 - a commit was pushed since the panel showed it.
+
+When the rules of the base branch want pull requests up to date and this one is behind, the button is **Update** instead: after a confirmation, its branch is rebased on the base branch (GitHub's *Update branch*, by a rebase, which rewrites its commits), its checks run again, and **Merge** comes back once they pass.
 
 ### Branches
 

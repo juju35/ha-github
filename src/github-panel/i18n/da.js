@@ -54,4 +54,5 @@ export default [
   "Pull request ikke fundet på GitHub.", "GitHub svarede ikke i tide: opdater for at se, om den blev flettet.",
   "Forrige side", "Næste side", "{from}–{to} af {total}",
   "{n} pr. side", "Vis alle", "Elementer pr. side",
+  "Opdater", "Opdaterer…", "Opdater #{number} med {base}?", "Rebase: dens commits omskrives oven på basisgrenen, og tjekkene kører igen.", "Bagud i forhold til {base}: opdater først grenen.", "Bagud", "Ikke opdateret. {error}",
 ];

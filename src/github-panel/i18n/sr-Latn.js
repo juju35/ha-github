@@ -54,4 +54,5 @@ export default [
   "Pull zahtev nije pronađen na GitHub-u.", "GitHub nije odgovorio na vreme: osvežite da vidite da li je spojen.",
   "Prethodna strana", "Sledeća strana", "{from}–{to} od {total}",
   "{n} po strani", "Prikaži sve", "Stavki po strani",
+  "Ažuriraj", "Ažuriranje…", "Ažurirati #{number} sa {base}?", "Rebase: njegovi commit-i se prepisuju na vrh osnovne grane, a provere se ponovo pokreću.", "Zaostaje za {base}: prvo ažurirajte granu.", "Zaostaje", "Nije ažurirano. {error}",
 ];

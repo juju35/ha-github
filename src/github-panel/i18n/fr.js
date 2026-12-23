@@ -54,4 +54,5 @@ export default [
   "Pull request introuvable sur GitHub.", "GitHub n'a pas répondu à temps : actualiser pour voir si elle a été mergée.",
   "Page précédente", "Page suivante", "{from}–{to} sur {total}",
   "{n} par page", "Tout afficher", "Éléments par page",
+  "Mettre à jour", "Mise à jour…", "Mettre à jour #{number} avec {base} ?", "Rebase : ses commits sont réécrits au bout de la branche de base et ses tests relancés.", "En retard sur {base} : mettre d'abord sa branche à jour.", "En retard", "Non mise à jour. {error}",
 ];

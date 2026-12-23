@@ -54,4 +54,5 @@ export default [
   "Pull request no encontrada en GitHub.", "GitHub no respondió a tiempo: actualice para ver si se fusionó.",
   "Página anterior", "Página siguiente", "{from}–{to} de {total}",
   "{n} por página", "Mostrar todo", "Elementos por página",
+  "Actualizar", "Actualizando…", "¿Actualizar #{number} con {base}?", "Rebase: sus commits se reescriben sobre la rama base y las comprobaciones se repiten.", "Por detrás de {base}: actualice primero su rama.", "Desactualizada", "No actualizada. {error}",
 ];

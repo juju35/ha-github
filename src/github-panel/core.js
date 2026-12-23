@@ -141,4 +141,6 @@ export const GITHUB_PANEL_KEYS = [
   // The pager under a long list
   "pg_prev", "pg_next", "pg_range",
   "pg_size", "pg_all", "pg_size_label",
+  // Updating the branch of a pull request behind its base branch, before it is merged
+  "m_update", "m_updating", "m_update_confirm", "m_method_update", "m_behind", "m_behind_pill", "m_update_failed",
 ];
