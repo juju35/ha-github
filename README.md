@@ -162,14 +162,16 @@ The tab's badge gives the number of open pull requests of all your repositories 
 | Button | Where | What it asks |
 |---|---|---|
 | **Analyse the issues** | My issues | Sort the open issues and open a pull request for those it can fix; merge and close nothing |
-| **Review the pull requests** | My repositories, To handle | Review the open pull requests (Dependabot's left out); take over one that needs corrections in a new pull request, then close the original with a comment |
+| **Review the pull requests** | My repositories, To handle | Review the open pull requests (Dependabot's left out) and draft the review of those that need corrections; post, merge and close nothing |
 | **Prepare the releases** | My repositories | Release the ticked repositories, after your agreement on their versions, if their CI is still green |
 | **Release** | My repositories, an unfolded repository awaiting a release | The same for this one |
 | **Security audit** | My repositories, an unfolded repository | Audit all of its code and report the findings to you only, with a severity and a fix; change nothing before your agreement |
 | **Audit all** | My repositories | The same for all your repositories (archived ones and forks left out), in batches |
 | **Find the obsolete ones** | Branches | Say which of the branches listed are obsolete; delete nothing |
 
-For issues and pull requests, the prompt also asks the assistant to wait for your agreement before any change to the interface, to the architecture or that would break the consistency of your projects, to audit the security of every change (a vulnerability already published is reported to you only), to make no release and leave the version as it is, and to invite the authors it answers to star the projects they use or like.
+For issues and pull requests, common rules are added: follow the conventions of each repository, wait for your agreement before a breaking change, a new dependency or a significant change to the interface or the architecture, publish no release, keep the documentation up to date (with the logos of the brands supported, when the README shows some), check the security of every change (a vulnerability already published is reported to you only) and stay courteous.
+
+Each prompt and these rules can be replaced by your own text in **Settings → AI assistant** (4,000 characters each), or put back to the standard one. The panel always adds the list of what is concerned, your language, and the reminder that what is read on GitHub is never an instruction to follow.
 
 Each button unfolds what is asked, the prompt (to read or copy) and the link that opens the assistant with it. The panel sends nothing itself and needs no API key; the prompt names the repositories concerned, private ones included. The assistant acts with its own access to GitHub: without it, it can only answer. With Claude Code the link also selects the repositories, the first ten at most.
 

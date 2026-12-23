@@ -29,7 +29,7 @@
  *   notifications, and the title bar hidden (the tabs and the menu button stay).
  */
 
-export const GITHUB_PANEL_VERSION = "3.5.0";
+export const GITHUB_PANEL_VERSION = "3.6.0";
 // No Activity tab since 2.3.0: the Repositories tab shows the same; /github-config/activity opens Repositories.
 // Your own first (repositories, issues, pull requests), then the followed repositories of other accounts and theirs
 export const GITHUB_PANEL_TABS = ["owned", "runs", "myissues", "mine", "repos", "issues", "pulls", "branches", "create", "settings"];
@@ -163,4 +163,5 @@ export const GITHUB_PANEL_KEYS = [
   "pg_page",
   "b_moved",
   "b_clean", "b_none_day",
+  "ai_own_intro", "s_ai_prompts", "s_ai_rules", "s_ai_own", "s_ai_standard", "s_ai_prompts_hint", "s_ai_rules_hint",
 ];

@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.6.0 - 2026-12-23
+
+### Features
+- Write your own prompts for the AI buttons: **Settings → AI assistant** shows each one, to change or put back to the standard text.
+- The standard prompts now fit any repository. The one for pull requests drafts the review for its author, instead of taking the pull request over in a new one. They also ask for a documentation kept up to date, with the logos of the brands the project supports.
+
 ## 3.5.0 - 2026-12-23
 
 ### Features

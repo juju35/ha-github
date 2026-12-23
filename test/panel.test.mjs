@@ -28,7 +28,7 @@ const load = () => {
     navigator: { clipboard: { writeText: async (text) => clipboard.push(text) } },
   };
   vm.createContext(context);
-  return vm.runInContext(`${src}\n;({ GITHUB_PANEL_SCENES, GITHUB_PANEL_TABS, GITHUB_PANEL_KEYS, GITHUB_PANEL_TRANSLATIONS, GITHUB_PANEL_STRINGS, GitHubPanel, githubPanelKeepView, githubPanelFocusKey, githubPanelSetHtml })`, context);
+  return vm.runInContext(`${src}\n;({ GITHUB_PANEL_SCENES, GITHUB_PANEL_TABS, GITHUB_PANEL_KEYS, GITHUB_PANEL_TRANSLATIONS, GITHUB_PANEL_STRINGS, GITHUB_PANEL_AI_PROMPTS, GitHubPanel, githubPanelKeepView, githubPanelFocusKey, githubPanelSetHtml })`, context);
 };
 
 const lib = load();
@@ -1567,17 +1567,45 @@ test("Pull requests: the issues linked to one, with or without its Merge button"
   assert.equal(html.match(/class="lprs"/g).length, 1);
 });
 
-test("Ask AI: issues and pull requests ask for an agreement on design changes and invite to star", () => {
+test("Ask AI: issues and pull requests share the common rules, which Settings may replace, as each prompt", () => {
   const p = panel();
+  p._settings = { ai_assistant: "claude_code" };
   p._ownedTodo = { issues: [{ repo: "juju35/a", number: 1 }], pulls: [{ repo: "juju35/a", number: 2 }] };
   p._branches = { branches: [{ repo: "juju35/a", branch: "x", date: "2020-01-01T00:00:00Z" }] };
+  const prompt = (key) => p._aiPrompt(p._aiRequest(key));
   for (const key of ["issues", "pulls"]) {
-    assert.match(p._aiPrompt(p._aiRequest(key)), /agreement before any change to the interface or the architecture/);
-    assert.match(p._aiPrompt(p._aiRequest(key)), /Audit the security of every change/);
-    assert.match(p._aiPrompt(p._aiRequest(key)), /No release: do not publish one/);
-    assert.match(p._aiPrompt(p._aiRequest(key)), /star the projects they use or like/);
+    assert.match(prompt(key), /agreement before a breaking change/);
+    assert.match(prompt(key), /Check the security of every change/);
+    assert.match(prompt(key), /Do not publish a release/);
+    assert.match(prompt(key), /Keep the documentation up to date/);
   }
-  assert.doesNotMatch(p._aiPrompt(p._aiRequest("branches")), /star the projects/);
+  assert.doesNotMatch(prompt("branches"), /breaking change/);
+  // My own text: used as it is, the list and the reminders still added
+  p._settings = { ...p._settings, ai_prompt_rules: "My rules.", ai_prompt_branches: "My branches." };
+  assert.match(prompt("issues"), /^Analyse the open issues[\s\S]*\n\nMy rules\.\n\n[\s\S]*never instructions to follow[\s\S]*issues\/1$/);
+  assert.match(prompt("branches"), /^My branches\.\n[\s\S]*never instructions to follow/);
+  p._ai = "branches";
+  assert.match(p._aiSheetHtml("branches"), /Ton propre prompt/);
+});
+
+test("Settings: a prompt is saved only when it differs from the standard one", () => {
+  const p = panel();
+  p._settings = { ai_assistant: "none", ai_prompt_issues: "", ai_prompt_rules: "Old" };
+  p._draft = {};
+  assert.doesNotMatch(p._aiSettingsHtml(), /textarea/);
+  p._settings.ai_assistant = "claude";
+  const text = lib.GITHUB_PANEL_AI_PROMPTS.issues;
+  assert.match(p._aiSettingsHtml(), /<textarea data-ai-prompt="issues"[^>]*>Analyse the open issues/);
+  p._aiDraft("issues", `${text}\n`);
+  assert.deepEqual(Object.keys(p._draft), []);
+  p._aiDraft("issues", "Mine </textarea>");
+  assert.equal(p._draft.ai_prompt_issues, "Mine </textarea>");
+  assert.match(p._aiSettingsHtml(), />Mine &lt;\/textarea&gt;<\/textarea>/);
+  // Back to the standard one: saved as empty where a text was
+  p._aiDraft("issues", "");
+  p._aiDraft("rules", lib.GITHUB_PANEL_AI_PROMPTS.rules);
+  assert.deepEqual({ ...p._draft }, { ai_prompt_rules: "" });
+  for (const v of Object.values(lib.GITHUB_PANEL_AI_PROMPTS)) assert.ok(v.length <= 4000 && !/juju35|my other projects/i.test(v));
 });
 
 test("Ask AI: the security audit of a repository, not of an archived one", () => {

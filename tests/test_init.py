@@ -10,7 +10,15 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.github_card.const import CARD_URL, DOMAIN, PANEL_PATH, PANEL_URL, REPO_DEFAULTS, VERSION
+from custom_components.github_card.const import (
+    AI_PROMPTS,
+    CARD_URL,
+    DOMAIN,
+    PANEL_PATH,
+    PANEL_URL,
+    REPO_DEFAULTS,
+    VERSION,
+)
 
 OWN = ["juju35/ha-parcel", "juju35/ha-weather-card", "juju35/aaos-parcel"]
 STARRED = ["home-assistant/core"]
@@ -78,6 +86,7 @@ async def test_config_flow_single_entry(hass):
         "owned_hide_archived": False,
         "release_ignore": "ci, docs, test, style, chore(deps), chore(deps-dev)",
         "ai_assistant": "none",
+        **dict.fromkeys(AI_PROMPTS, ""),
         "hide_toolbar": "off",
         "phone_header": "normal",
         "branch_age_days": 1,

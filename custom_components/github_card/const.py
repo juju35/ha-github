@@ -1,7 +1,7 @@
 """Constants for the GitHub Card integration."""
 
 DOMAIN = "github_card"
-VERSION = "3.5.0"
+VERSION = "3.6.0"
 
 # The core GitHub integration, whose repositories the panel follows and unfollows
 GITHUB_DOMAIN = "github"
@@ -101,6 +101,9 @@ DEFAULT_RELEASE_IGNORE = "ci, docs, test, style, chore(deps), chore(deps-dev)"
 # The assistant the Ask AI buttons of the panel open, with a prompt already written (none: no button)
 CONF_AI_ASSISTANT = "ai_assistant"
 AI_ASSISTANTS = ("none", "claude_code", "claude", "chatgpt", "gemini", "perplexity", "grok")
+# Their prompts as the user wrote them (empty: the standard one of the panel, src/github-panel/ai-prompts.js)
+AI_PROMPTS = tuple(f"ai_prompt_{key}" for key in ("issues", "pulls", "rules", "branches", "releases", "audit"))
+MAX_AI_PROMPT_LENGTH = 4000
 DEFAULTS = {
     CONF_FILTER: "",
     CONF_SUGGEST_STARRED: True,
@@ -117,6 +120,7 @@ DEFAULTS = {
     CONF_OWNED_HIDE_ARCHIVED: False,
     CONF_RELEASE_IGNORE: DEFAULT_RELEASE_IGNORE,
     CONF_AI_ASSISTANT: "none",
+    **dict.fromkeys(AI_PROMPTS, ""),
     CONF_HIDE_TOOLBAR: HIDE_TOOLBAR_OFF,
     CONF_PHONE_HEADER: "normal",
     CONF_BRANCH_AGE_DAYS: DEFAULT_BRANCH_AGE_DAYS,

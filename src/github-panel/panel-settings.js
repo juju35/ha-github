@@ -117,29 +117,53 @@ class GitHubPanelSettings {
       <div class="card savebar"><button class="act" data-action="save"${changed ? "" : " disabled"}>${esc(this._t("save"))}</button>
         ${changed ? `<button class="act quiet" data-action="revert">${esc(this._t("cancel"))}</button>` : ""}
         <span class="note ${this._saveError ? "bad" : this._saved ? "good" : changed ? "warn" : ""}" role="status">${esc(this._saveError ? this._t("error", { error: this._saveError }) : this._saved ? this._t("saved") : changed ? this._t("unsaved") : "")}</span></div>`;
+    // Typing only refreshes the header, the button and the message, so the field keeps its focus
+    const typed = (key) => {
+      this._saved = false;
+      this._saveError = "";
+      const now = this._changed();
+      this._syncScene();
+      const save = host.querySelector("[data-action=save]");
+      if (save) save.disabled = !now;
+      const note = host.querySelector(".savebar .note");
+      if (note) {
+        note.className = `note ${now ? "warn" : ""}`;
+        note.textContent = now ? this._t("unsaved") : "";
+      }
+      const top = host.querySelector(".sethead");
+      if (top && (top.dataset.changed !== String(now) || key === "filter")) {
+        top.outerHTML = this._settingsTop();
+        host.querySelector(".sethead").dataset.changed = String(now);
+      }
+    };
     for (const input of host.querySelectorAll("input[data-key]")) {
       input.addEventListener(input.type === "checkbox" ? "change" : "input", () => {
         this._draft[input.dataset.key] =
           input.type === "checkbox" ? input.checked : input.type === "number" ? Number(input.value) : input.value;
-        this._saved = false;
-        this._saveError = "";
-        // Typing only refreshes the header, the button and the message, so the field keeps its focus
-        const now = this._changed();
-        this._syncScene();
-        const save = host.querySelector("[data-action=save]");
-        if (save) save.disabled = !now;
-        const note = host.querySelector(".savebar .note");
-        if (note) {
-          note.className = `note ${now ? "warn" : ""}`;
-          note.textContent = now ? this._t("unsaved") : "";
-        }
-        const top = host.querySelector(".sethead");
-        if (top && (top.dataset.changed !== String(now) || input.dataset.key === "filter")) {
-          top.outerHTML = this._settingsTop();
-          host.querySelector(".sethead").dataset.changed = String(now);
-        }
+        typed(input.dataset.key);
       });
     }
+    const prompt = host.querySelector("textarea[data-ai-prompt]");
+    prompt?.addEventListener("input", () => {
+      const key = prompt.dataset.aiPrompt;
+      this._aiDraft(key, prompt.value);
+      typed("");
+      const own = Boolean(this._value(`ai_prompt_${key}`));
+      const dot = host.querySelector(`[data-ai-edit=${key}] .own`);
+      if (dot) dot.hidden = !own;
+      const standard = host.querySelector("[data-action=ai-standard]");
+      if (standard) standard.disabled = !own;
+    });
+    for (const button of host.querySelectorAll("[data-ai-edit]"))
+      button.addEventListener("click", () => {
+        this._aiEdit = button.dataset.aiEdit;
+        this._renderSettings();
+      });
+    host.querySelector("[data-action=ai-standard]")?.addEventListener("click", () => {
+      this._aiDraft(prompt.dataset.aiPrompt, "");
+      this._saved = false;
+      this._renderSettings();
+    });
     for (const button of host.querySelectorAll("[data-refresh]"))
       button.addEventListener("click", () => {
         if (button.dataset.refresh === "other") this._refreshOther = true;
@@ -239,6 +263,7 @@ class GitHubPanelSettings {
     this._renderCreate();
     this._renderBranches();
     this._renderOwned();
+    this._renderMyIssues();
     // The settings choose the repositories offered
     await this._load();
   }
