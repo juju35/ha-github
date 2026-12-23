@@ -293,6 +293,8 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     @container (max-width:600px) { .botrow .act.mg.botgo { padding:6px 12px; } .botrow .act.mg.botgo span { display:inline; } .botrow .crow { flex-wrap:wrap; justify-content:flex-end; padding-bottom:10px; } .botrow .crow > .row { flex:1 1 100%; } .botrow .cnt { flex:1 1 100%; justify-content:flex-start; padding-left:50px; } }
     /* My repositories waiting for a release */
     .row.rel-wait { border-color:color-mix(in srgb, #0969da 45%, transparent); background:color-mix(in srgb, #0969da 7%, var(--gh-sec, transparent)); }
+    /* Many flags on a middle-sized panel: they go to a second line rather than over the name */
+    @container (min-width:601px) { .row[data-owned] { flex-wrap:wrap; justify-content:flex-end; } .row[data-owned] > .who { flex:1 1 130px; min-width:130px; } }
     .rev.wait { color:color-mix(in srgb, #0969da 60%, var(--primary-text-color)); background:color-mix(in srgb, #0969da 16%, transparent); }
     .row a.rev.wait:hover { text-decoration:underline; }
     .act.ci-chip.wait-chip { color:color-mix(in srgb, #0969da 60%, var(--primary-text-color)); border-color:color-mix(in srgb, #0969da 45%, transparent); }

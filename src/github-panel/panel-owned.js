@@ -157,6 +157,8 @@ class GitHubPanelOwned {
     const ci = this._ownedCiFailing(r) ? ciFlag("bad", "checks_failing", "o_ci_failing_on") : "";
     const running = r.ci?.state === "pending" ? ciFlag("warn", "checks_pending", "o_ci_running_on") : "";
     const wait = this._waitingFlagHtml(r);
+    // The flag gives the next version (the latest one in its tooltip and the details): the latest one leaves the row
+    const next = wait && this._nextVersion(r);
     const link = `<a class="link" href="https://github.com/${esc(r.name)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t("open_github"))}" aria-label="${esc(this._t("open_github"))}">${githubPanelIcon("open")}</a>`;
     const details = esc(this._t("details"));
     // Your repositories are followed (or no longer) from here; stopping asks first, as in Repositories
@@ -173,7 +175,7 @@ class GitHubPanelOwned {
         <button class="chev" data-action="owned-expand" data-repo="${esc(r.name)}" aria-expanded="${open}" title="${details}" aria-label="${details}">${githubPanelIcon("chevron")}</button>
         <span class="ic${r.archived ? "" : " acc"}">${githubPanelIcon("code")}</span>
         <button class="who fold" data-action="owned-expand" data-repo="${esc(r.name)}" aria-expanded="${open}" title="${esc(r.description || this._t("details"))}">${this._repoWho(r.name)}</button>
-        ${ci}${wait}${running}${flags}<span class="info">${this._countsHtml((key) => this._ownedValue(r, key))}</span>${link}${follow}</div>
+        ${ci}${wait}${running}${flags}<span class="info">${this._countsHtml((key) => (key === "latest_release" && next ? null : this._ownedValue(r, key)))}</span>${link}${follow}</div>
       ${open ? `<div class="detail" data-repo="${esc(r.name)}">${this._ownedDetailHtml(r)}</div>` : ""}`;
   }
 

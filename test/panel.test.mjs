@@ -1411,7 +1411,7 @@ test("My repositories: those awaiting a release come first, without the commits 
   assert.deepEqual([...p._ownedRows().map((r) => r.name.split("/")[1])], ["d", "c", "a", "b", "e"]);
   const html = p._ownedRowHtml(p._owned.repositories[2]);
   assert.match(html, /rel-wait/);
-  assert.match(html, /compare\/v1\.0\.0\.\.\.main"[^>]*fix 2 · feat 1[^>]*>À releaser · 3</);
+  assert.match(html, /compare\/v1\.0\.0\.\.\.main"[^>]*fix 2 · feat 1[^>]*>À releaser · 3 → v1\.1\.0</);
   assert.doesNotMatch(p._ownedRowHtml(p._owned.repositories[1]), /rel-wait|À releaser/);
   assert.match(p._waitingDetailHtml(p._owned.repositories[2]), /En attente de release depuis v1\.0\.0 · 3/);
   // The choice of Settings
@@ -1486,6 +1486,7 @@ test("Ask AI: issues and pull requests ask for an agreement on design changes an
   for (const key of ["issues", "pulls"]) {
     assert.match(p._aiPrompt(p._aiRequest(key)), /agreement before any change to the interface or the architecture/);
     assert.match(p._aiPrompt(p._aiRequest(key)), /Audit the security of every change/);
+    assert.match(p._aiPrompt(p._aiRequest(key)), /No release: do not publish one/);
     assert.match(p._aiPrompt(p._aiRequest(key)), /star the projects they use or like/);
   }
   assert.doesNotMatch(p._aiPrompt(p._aiRequest("branches")), /star the projects/);

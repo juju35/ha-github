@@ -17,6 +17,7 @@ const GITHUB_PANEL_AI = {
 const GITHUB_PANEL_AI_ITEMS = 60;
 // Issues and pull requests: what waits for my agreement, the security audit, and how the assistant writes to their authors
 const GITHUB_PANEL_AI_RULES = `Ask for my agreement before any change to the interface or the architecture, or one that would break the consistency of the repository or with my other projects (look, names, options, structure): show me what changes and why, with a render or a mock-up for the interface, and wait for my answer before you open a pull request with it. Carry on with the others meanwhile.
+No release: do not publish one, create a tag or run a release workflow, and do not change the version of the project. A change that users will notice goes under "Unreleased" at the top of the changelog, when the repository keeps one: it waits for the next release, which I start myself.
 Audit the security of every change, those of the pull requests reviewed and your own before you open one: injections (HTML, commands, templates, queries), access rights and permissions, secrets and personal data exposed, unsafe requests and links, new or changed dependencies, workflows and their tokens. Read the code of a contributor before you run it. Give me each finding with its severity, the file and the line, and the fix. A vulnerability already in the published code is for me only: never describe it in a public issue, comment, commit or pull request before my agreement.
 In each comment you post on an issue or a pull request, write in the language of its author, thank them, and invite them, in one friendly sentence, to star the projects they use or like on GitHub. Once per issue or pull request, never again where it was already said.`;
 // The security audit of a repository, and what is added for all of them
@@ -56,16 +57,6 @@ class GitHubPanelAi {
     const esc = githubPanelEsc;
     const tip = off || this._t("ai_with", { name: a.name });
     return `<button class="act quiet ai" data-ai="open" data-ai-key="${esc(key)}" aria-expanded="${this._ai === key}" title="${esc(tip)}"${off ? " disabled" : ""}>${this._aiLogo(a)}${esc(label)}</button>`;
-  }
-
-  /** The version its commits make: breaking → major, feat → minor, else patch ("" when the tag is not a version). */
-  _nextVersion(r) {
-    const m = /^(\D*)(\d+)\.(\d+)\.(\d+)$/.exec(String(r.unreleased?.tag || ""));
-    if (!m) return "";
-    const [major, minor, patch] = m.slice(2).map(Number);
-    const kinds = this._waitingCommits(r).map((c) => this._commitKind(c.title));
-    if (kinds.some((k) => k.breaking)) return `${m[1]}${major + 1}.0.0`;
-    return kinds.some((k) => k.type === "feat") ? `${m[1]}${major}.${minor + 1}.0` : `${m[1]}${major}.${minor}.${patch + 1}`;
   }
 
   /** What a request is about: `{ intro, task, repos, body }`, null when nothing is to be asked. */

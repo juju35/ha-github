@@ -46,18 +46,29 @@ class GitHubPanelUnreleased {
     return [...kinds].sort((a, b) => b[1] - a[1]).map(([type, n]) => `${type} ${n}`).join(" · ");
   }
 
+  /** The version its commits make: breaking → major, feat → minor, else patch ("" when the tag is not a version). */
+  _nextVersion(r) {
+    const m = /^(\D*)(\d+)\.(\d+)\.(\d+)$/.exec(String(r.unreleased?.tag || ""));
+    if (!m) return "";
+    const [major, minor, patch] = m.slice(2).map(Number);
+    const kinds = this._waitingCommits(r).map((c) => this._commitKind(c.title));
+    if (kinds.some((k) => k.breaking)) return `${m[1]}${major + 1}.0.0`;
+    return kinds.some((k) => k.type === "feat") ? `${m[1]}${major}.${minor + 1}.0` : `${m[1]}${major}.${minor}.${patch + 1}`;
+  }
+
   _compareUrl(r) {
     const path = (v) => String(v).split("/").map(encodeURIComponent).join("/");
     return `https://github.com/${r.name}/compare/${path(r.unreleased.tag)}...${path(r.branch || "HEAD")}`;
   }
 
-  /** On the row: how many commits wait, a link to them on GitHub. */
+  /** On the row: how many commits wait and the version they make, a link to them on GitHub. */
   _waitingFlagHtml(r) {
     const commits = this._waitingCommits(r);
     if (!commits.length) return "";
     const esc = githubPanelEsc;
+    const next = this._nextVersion(r);
     const tip = `${this._t("o_waiting_since", { tag: r.unreleased.tag })} · ${this._waitingKinds(commits)}`;
-    return `<a class="rev flag wait" href="${esc(this._compareUrl(r))}" target="_blank" rel="noopener noreferrer" title="${esc(tip)}">${esc(this._t("o_to_release", { n: commits.length }))}</a>`;
+    return `<a class="rev flag wait" href="${esc(this._compareUrl(r))}" target="_blank" rel="noopener noreferrer" title="${esc(tip)}">${esc(this._t("o_to_release", { n: commits.length }))}${next ? ` → ${esc(next)}` : ""}</a>`;
   }
 
   /** In its details: the commits that wait, before its latest activity. */
