@@ -914,7 +914,7 @@ test("Long lists: 20 items a page, every one reachable, the counts and links abo
   assert.match(p._ownedHandleHtml(), /1–20 sur 45/);
   p._renderOwned = () => {};
   const click = (to, dir = "next") => p._pageClick({ target: { closest: () => ({ dataset: { page: "handle", to: String(to) }, classList: { contains: (c) => c === dir } }) } });
-  click(2);
+  click(40);
   assert.deepEqual(shown(), [5, 4, 3, 2, 1]);
   assert.match(p._ownedHandleHtml(), /41–45 sur 45/);
   assert.match(p._ownedHandleHtml(), /class="act quiet pg next"[^>]* disabled/);
@@ -931,7 +931,7 @@ test("Long lists: 20 items a page, every one reachable, the counts and links abo
 test("Long lists: marking a closed issue of the second page marks that one", () => {
   const p = panel();
   p._ownedTodo = { issues: [], pulls: [], closed: Array.from({ length: 23 }, (_, i) => ({ repo: "a/b", number: i, title: "x", id: `I${i}`, comment: { at: "2026-12-01" } })) };
-  p._pages.set("my-closed", 1);
+  p._pages.set("my-closed", 20);
   assert.deepEqual([...p._closedHtml().matchAll(/data-n="(\d+)"/g)].map((m) => m[1]), ["20", "21", "22"]);
 });
 
@@ -1257,4 +1257,38 @@ test("Merge: the buttons waiting for their checks are read again, and enabled on
 test("the focus is found again on a control whose key has line breaks (a branch, a pull request)", () => {
   const el = { localName: "button", classList: ["act"], attributes: [{ name: "data-key", value: 'mine\na/b"c\n7' }] };
   assert.equal(lib.githubPanelFocusKey(el), 'button[class~="act"][data-key="mine\\a a/b\\"c\\a 7"]');
+});
+
+test("Long lists: another number per page stays around the items shown; all of them without arrows", () => {
+  const p = panel();
+  const items = Array.from({ length: 134 }, (_, i) => i);
+  const page = () => p._page("mine", items);
+  const choose = (n) => p._pageSizeChange({ target: { closest: () => ({ value: String(n) }) } });
+  p._pages.set("mine", 60);
+  assert.deepEqual([page().from, page().rows.length], [60, 20]);
+  choose(50);
+  assert.deepEqual([page().from, page().rows.length], [50, 50]);
+  assert.match(page().pager, /<option value="50" selected>50 par page/);
+  choose(100);
+  assert.equal(page().from, 0);
+  choose(0);
+  assert.equal(page().rows.length, 134);
+  assert.match(page().pager, /1–134 sur 134/);
+  assert.doesNotMatch(page().pager, /data-page/);
+  assert.match(page().pager, /<option value="0" selected>Tout afficher/);
+  choose(20);
+  assert.equal(page().from, 60, "back where it was");
+});
+
+test("Merge: every waiting button is read again, 20 at a time, the running checks first", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const pr = (number, checks) => ({ repo: "a/b", number, checks });
+  p._mine = { pulls: [...Array.from({ length: 24 }, (_, i) => pr(i, "FAILURE")), pr(99, "PENDING")] };
+  p._tab = "mine";
+  p.shadowRoot.getElementById = (id) => (id === "mine" ? { querySelectorAll: () => p._mine.pulls.map((i) => ({ dataset: { key: `mine\na/b\n${i.number}` } })) } : null);
+  p._hass.callWS = async (msg) => (calls.push(msg), { pulls: [] });
+  await p._checkPulls();
+  assert.deepEqual([...calls.map((c) => c.pulls.length)], [20, 5]);
+  assert.equal(calls[0].pulls[0].number, 99);
 });

@@ -510,7 +510,7 @@ async def async_owned_todo(hass: HomeAssistant, refresh: bool = False) -> Items:
         hass, token, data, "pulls", lambda after: build_todo_query(owner, after, "pulls"), TODO_PULLS_PAGES
     )
     issues, pulls = parse_todo(data)
-    # The counts of all of them, under the account's login (the lists stop at TODO_FIRST)
+    # The counts of all of them, under the account's login (the lists stop at TODO_ISSUES_PAGES and TODO_PULLS_PAGES)
     counts = {
         "issues": int((data.get("issues") or {}).get("issueCount") or len(issues)),
         "pulls": int((data.get("pulls") or {}).get("issueCount") or len(pulls)),

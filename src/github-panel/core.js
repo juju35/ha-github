@@ -140,4 +140,5 @@ export const GITHUB_PANEL_KEYS = [
   "m_not_found", "m_timeout",
   // The pager under a long list
   "pg_prev", "pg_next", "pg_range",
+  "pg_size", "pg_all", "pg_size_label",
 ];

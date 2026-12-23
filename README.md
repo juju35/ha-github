@@ -137,7 +137,7 @@ The list is sorted with the menu next to the search field: followed first (defau
 
 The GitHub integration only has counts and the latest issue and pull request of a repository. The full lists come from the GitHub GraphQL API, with the **access token of the GitHub integration** (sent to `api.github.com` only, never to the browser): one query for 20 followed repositories at a time, at most 50 open issues and 50 open pull requests per repository. They are fetched in the background on a schedule, not when a tab opens: a poller queries GitHub every **Refresh interval (minutes)** (set in **Settings**, 1–1440, default 15) and the panel shows the result as it arrives. The Issues and Pull requests tabs each carry a badge with the number of open items. The Pull requests tab, and its open counts, leave out the pull requests you authored — they are in **My pull requests** instead. **Refresh** asks GitHub again right away.
 
-The long lists of issues and pull requests, in every tab, show 20 items at a time with a pager under them; the counts and **Copy the links** are about the whole list. With a repository filter, a link opens the ones beyond the 50 loaded on GitHub.
+The long lists of issues and pull requests, in every tab, show 20 items at a time with a pager under them, where **20**, **50**, **100 per page** or **Show all** can be chosen (one choice for every list, kept by the browser); the counts and **Copy the links** are about the whole list. With a repository filter, a link opens the ones beyond the 50 loaded on GitHub.
 
 ### My repositories
 

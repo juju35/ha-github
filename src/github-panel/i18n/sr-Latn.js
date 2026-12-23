@@ -53,4 +53,5 @@ export default [
   "Spoji", "Spajanje…", "Spojiti #{number} u {base}?", "Squash: jedan commit na grani.", "Sa commit-om spajanja.", "Rebase: njegovi commit-i na vrhu grane.", "Provere neuspešne: spajanje nije moguće.", "Provere u toku: spajanje će biti moguće kada prođu.", "Recenzent je zatražio izmene.", "Nacrt: prvo ga na GitHub-u označite kao spreman za pregled.", "Konflikti sa osnovnom granom: prvo ih rešite.", "Konflikti", "Nije spojeno. {error}", "Više nije otvoren.", "Poslati su novi commit-i: proverite ih, pa ponovo spojite.", "Pravila grane nisu ispunjena: nedostaje pregled ili provera, ili granu treba ažurirati.", "GitHub još utvrđuje da li je spajanje moguće: pokušajte ponovo za trenutak.", "Nalog gh ne može da spaja u ovom repozitorijumu.",
   "Pull zahtev nije pronađen na GitHub-u.", "GitHub nije odgovorio na vreme: osvežite da vidite da li je spojen.",
   "Prethodna strana", "Sledeća strana", "{from}–{to} od {total}",
+  "{n} po strani", "Prikaži sve", "Stavki po strani",
 ];

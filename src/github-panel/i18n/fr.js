@@ -53,4 +53,5 @@ export default [
   "Merger", "Merge en cours…", "Merger #{number} dans {base} ?", "Squash : un seul commit sur la branche.", "Avec un commit de merge.", "Rebase : ses commits au bout de la branche.", "Tests en échec : merge impossible.", "Tests en cours : merge possible une fois réussis.", "Un relecteur a demandé des modifications.", "Brouillon : à passer en « prête pour relecture » sur GitHub d'abord.", "Conflits avec la branche de base : à résoudre d'abord.", "Conflits", "Non mergée. {error}", "Elle n'est plus ouverte.", "De nouveaux commits ont été poussés : à vérifier, puis merger à nouveau.", "Les règles de la branche ne sont pas remplies : relecture ou test manquant, ou branche à mettre à jour.", "GitHub calcule encore si elle peut être mergée : à réessayer dans un instant.", "Le compte de gh ne peut pas merger dans ce dépôt.",
   "Pull request introuvable sur GitHub.", "GitHub n'a pas répondu à temps : actualiser pour voir si elle a été mergée.",
   "Page précédente", "Page suivante", "{from}–{to} sur {total}",
+  "{n} par page", "Tout afficher", "Éléments par page",
 ];

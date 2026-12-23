@@ -146,23 +146,29 @@ class GitHubPanelMerge {
       this._merge = { key, sha: result?.pull?.sha || sha, error: result?.error || "error" };
     }
     this._renderMerge();
-    this._mergeFocus();
+    // Only when the focus went with the button pressed: not taken from what is used meanwhile (the search, another tab)
+    const root = this.shadowRoot;
+    if (!root.activeElement && (typeof document === "undefined" || !document.activeElement || document.activeElement === document.body)) this._mergeFocus();
   }
 
   // ── The Merge buttons waiting for their checks ──
 
-  /** The pull requests of the tab shown whose Merge button is disabled (at most 20, one page), or whose merge was
-   * refused. */
+  /** The pull requests of the tab shown whose Merge button is disabled, or whose merge was refused: the ones whose
+   * checks run first, at most 100. */
   _blockedPulls() {
     const host = this.shadowRoot?.getElementById?.(this._tab);
     const keys = [...(host?.querySelectorAll?.("[data-merge=ask][disabled]") || [])].map((b) => b.dataset.key);
     if (this._merge?.error) keys.unshift(this._merge.key);
     const pulls = new Map();
     for (const key of keys) {
-      const [, repo, n] = key.split("\n");
-      pulls.set(`${repo}#${n}`, { repo, number: Number(n) });
+      const [scope, repo, n] = key.split("\n");
+      const number = Number(n);
+      const item = this._mergeList(scope, repo)?.pulls?.find((i) => i.repo === repo && i.number === number);
+      const waits = item && this._mergeBlocked(item) === "m_checks_pending" ? 0 : 1;
+      const id = `${repo}#${n}`;
+      if (!pulls.has(id) || waits < pulls.get(id).waits) pulls.set(id, { waits, repo, number });
     }
-    return [...pulls.values()].slice(0, 20);
+    return [...pulls.values()].sort((a, b) => a.waits - b.waits).slice(0, 100).map(({ repo, number }) => ({ repo, number }));
   }
 
   /** Read them again on GitHub: a button is enabled as soon as the checks pass, without Refresh. */
@@ -172,7 +178,11 @@ class GitHubPanelMerge {
     if (!pulls.length) return;
     this._checking = true;
     try {
-      const read = (await this._hass.callWS({ type: "github_card/pull_states", pulls }))?.pulls || [];
+      // 20 at a time, the most a command takes
+      const batches = [];
+      for (let i = 0; i < pulls.length; i += 20) batches.push(pulls.slice(i, i + 20));
+      const answers = await Promise.all(batches.map((batch) => this._hass.callWS({ type: "github_card/pull_states", pulls: batch })));
+      const read = answers.flatMap((a) => a?.pulls || []);
       let changed = false;
       for (const p of read) {
         if (!this._applyPull(p.repo, p.number, p.open ? p.state : null)) continue;

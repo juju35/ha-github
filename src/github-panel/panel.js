@@ -54,6 +54,7 @@ export class GitHubPanel extends HTMLElement {
     this.shadowRoot.addEventListener?.("keydown", moreInfo);
     this.shadowRoot.addEventListener?.("click", (ev) => this._mergeClick(ev));
     this.shadowRoot.addEventListener?.("click", (ev) => this._pageClick(ev));
+    this.shadowRoot.addEventListener?.("change", (ev) => this._pageSizeChange(ev));
     this._tab = GITHUB_PANEL_HOME;
     this._overview = null;
     this._settings = null;
@@ -83,7 +84,7 @@ export class GitHubPanel extends HTMLElement {
     this._branchConfirm = false;
     this._branchResult = null; // the last deletion's results
     this._merge = null; // the pull request being merged: { key, sha, busy, error } (null: none asked)
-    this._pages = new Map(); // the page shown of each long list (0: the first)
+    this._pages = new Map(); // the position of the first item shown of each long list (none: 0)
     this._gh = null; // the GitHub CLI on the Home Assistant host: { installed, authenticated, login, error }
     this._form = GitHubPanel.emptyForm(); // New repository
     this._creating = false;

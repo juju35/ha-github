@@ -282,6 +282,10 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     .crow .rd .i { width:18px; height:18px; }
     /* The pager under a long list */
     .pager { display:flex; align-items:center; justify-content:center; gap:12px; padding:12px 0 2px; font-size:13px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+    .pager { flex-wrap:wrap; }
+    .pgs { font:inherit; color:var(--primary-text-color); height:36px; padding:0 10px; border-radius:18px; cursor:pointer; background:var(--card-background-color, #fff);
+           border:1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+    .pgs:focus-visible { outline:2px solid var(--gh-accent); outline-offset:1px; }
     .act.pg { width:36px; height:36px; padding:0; justify-content:center; box-sizing:border-box; }
     .act.pg .i { width:20px; height:20px; }
     .act.pg.prev .i { transform:rotate(180deg); }
