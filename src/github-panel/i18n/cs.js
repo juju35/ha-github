@@ -50,4 +50,5 @@ export default [
   "Selhané CI: {n}", "CI selhalo na {branch}: otevřít kontroly", "CI probíhá na {branch}: otevřít kontroly",
   "Selhané CI", "Upozornění, když CI výchozí větve začne selhávat, odstraněné, když znovu projde.",
   "Záhlaví v telefonu", "Normální", "Vysoké",
+  "Sloučit", "Slučování…", "Sloučit #{number} do {base}?", "Squash: jediný commit ve větvi.", "Se slučovacím commitem.", "Rebase: jeho commity na konci větve.", "Kontroly selhaly: nelze sloučit.", "Kontroly probíhají: sloučit půjde, až projdou.", "Recenzent požádal o změny.", "Koncept: nejprve ho na GitHubu označte jako připravený ke kontrole.", "Konflikty se základní větví: nejprve je vyřešte.", "Konflikty", "Nesloučeno. {error}", "Už není otevřený.", "Byly odeslány nové commity: zkontrolujte je a slučte znovu.", "Pravidla větve nejsou splněna: chybí recenze nebo kontrola, nebo je třeba větev aktualizovat.", "GitHub ještě zjišťuje, zda lze sloučit: zkuste to za chvíli.", "Účet gh nemůže slučovat v tomto repozitáři.",
 ];

@@ -58,7 +58,8 @@ const page_html = (theme, width) => `<!doctype html><html><head><meta charset="u
 // Answers of the panel's commands: the card's three mock repositories followed, starred repositories of other accounts suggested.
 // An open pull request and issue of ha-parcel, in To handle and in its unfolded row (My repositories)
 const PARCEL_PR = { repo: "juju35/ha-parcel", number: 98, title: "Add the carrier logos", url: "https://github.com/juju35/ha-parcel/pull/98", author: "octo-dev",
-  updated: new Date(NOW - 2 * 3600e3).toISOString(), comments: 2, labels: [{ name: "enhancement", color: "a2eeef" }], draft: false, review: "APPROVED" };
+  updated: new Date(NOW - 2 * 3600e3).toISOString(), comments: 2, labels: [{ name: "enhancement", color: "a2eeef" }], draft: false, review: "APPROVED",
+  checks: "SUCCESS", mergeable: "MERGEABLE", sha: "c0ffee42d1b7", base: "main", method: "squash", can_merge: true };
 const PARCEL_ISSUE = { repo: "juju35/ha-parcel", number: 101, title: "Support a new carrier", url: "https://github.com/juju35/ha-parcel/issues/101", author: "sample-user",
   updated: new Date(NOW - 5 * 3600e3).toISOString(), comments: 4, labels: [{ name: "carrier", color: "fbca04" }] };
 const panelMock = {
@@ -109,6 +110,13 @@ const panelMock = {
   },
   "github_card/mine": {
     pulls: [
+      // Mergeable (its confirmation is shown), then one whose checks still run
+      { repo: "juju35/ha-weather-card", number: 52, title: "Keep the order of the pollen levels", url: "https://github.com/juju35/ha-weather-card/pull/52",
+        updated: new Date(NOW - 12 * 60e3).toISOString(), comments: 0, labels: [], draft: false, review: null, checks: "SUCCESS",
+        mergeable: "MERGEABLE", sha: "c0ffee42d1b7", base: "main", method: "squash", can_merge: true },
+      { repo: "juju35/ha-iptv", number: 64, title: "Programme guide offset", url: "https://github.com/juju35/ha-iptv/pull/64",
+        updated: new Date(NOW - 25 * 60e3).toISOString(), comments: 0, labels: [], draft: false, review: null, checks: "PENDING",
+        mergeable: "MERGEABLE", sha: "c0ffee42d1b8", base: "main", method: "squash", can_merge: true },
       { repo: "home-assistant/core", number: 155412, title: "Add diagnostics to the GitHub integration", url: "https://github.com/home-assistant/core/pull/155412",
         updated: new Date(NOW - 40 * 60e3).toISOString(), comments: 3, labels: [{ name: "integration: github", color: "fbca04" }], draft: false, review: "REVIEW_REQUIRED", checks: "SUCCESS" },
       { repo: "home-assistant/home-assistant.io", number: 41022, title: "Document the GitHub Card refresh interval", url: "https://github.com/home-assistant/home-assistant.io/pull/41022",
@@ -222,7 +230,7 @@ async function openCard(s) {
   await page.addScriptTag({ content: cardJs });
   if (s.panel) await page.addScriptTag({ content: panelJs });
   await page.evaluate(
-    ({ type, config, states, entities, devices, open, zoom, merge, panel, mock, expand, select, form, branches, ownedOpen, sidebar, phone, dark }) => {
+    ({ type, config, states, entities, devices, open, zoom, merge, panel, mock, expand, select, form, branches, merging, ownedOpen, sidebar, phone, dark }) => {
       if (sidebar) {
         // A faithful mock of Home Assistant's sidebar entry with the count badge (open issues + pull requests),
         // amber here because there are open issues, like the native notifications count. No real sidebar is mounted.
@@ -263,6 +271,8 @@ async function openCard(s) {
         if (form) el._form = { ...el._form, ...form };
         // Branches ticked to delete them together
         if (branches) el._branchSel = new Set(branches);
+        // The pull request whose merge is being confirmed
+        if (merging) el._merge = { key: merging };
         // The repository unfolded in My repositories
         if (ownedOpen) {
           el._ownedOpen = ownedOpen;
@@ -300,7 +310,7 @@ async function openCard(s) {
         el._update();
       }
     },
-    { type: s.type, config: s.config, states, entities: s.accountOnly ? accountOnly : entities, devices, open: s.open, zoom: s.zoom, merge: s.merge, panel: s.panel, phone: s.phone, mock: panelMock, expand: s.expand, select: s.select, form: s.form, branches: s.branches, ownedOpen: s.ownedOpen, sidebar: s.sidebar, dark: s.theme === "dark" }
+    { type: s.type, config: s.config, states, entities: s.accountOnly ? accountOnly : entities, devices, open: s.open, zoom: s.zoom, merge: s.merge, panel: s.panel, phone: s.phone, mock: panelMock, expand: s.expand, select: s.select, form: s.form, branches: s.branches, merging: s.merging, ownedOpen: s.ownedOpen, sidebar: s.sidebar, dark: s.theme === "dark" }
   );
   await page.waitForTimeout(800);
   return page;

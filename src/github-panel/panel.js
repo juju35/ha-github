@@ -52,6 +52,7 @@ export class GitHubPanel extends HTMLElement {
     };
     this.shadowRoot.addEventListener?.("click", moreInfo);
     this.shadowRoot.addEventListener?.("keydown", moreInfo);
+    this.shadowRoot.addEventListener?.("click", (ev) => this._mergeClick(ev));
     this._tab = GITHUB_PANEL_HOME;
     this._overview = null;
     this._settings = null;
@@ -80,6 +81,7 @@ export class GitHubPanel extends HTMLElement {
     this._branchQuery = "";
     this._branchConfirm = false;
     this._branchResult = null; // the last deletion's results
+    this._merge = null; // the pull request being merged: { key, busy, error } (null: none asked)
     this._gh = null; // the GitHub CLI on the Home Assistant host: { installed, authenticated, login, error }
     this._form = GitHubPanel.emptyForm(); // New repository
     this._creating = false;
@@ -358,6 +360,11 @@ export class GitHubPanel extends HTMLElement {
   }
 
   _goTab(tab, focus) {
+    // A merge being confirmed is not kept from one tab to the next
+    if (this._merge && !this._merge.busy) {
+      this._merge = null;
+      this._renderMerge();
+    }
     if (!GITHUB_PANEL_TABS.includes(tab) || !this._tabShown(tab)) return;
     this._showTab(tab, focus);
     const base = (this._panel?.url_path || "github-config").replace(/^\//, "");

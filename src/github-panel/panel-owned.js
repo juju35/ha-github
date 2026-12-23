@@ -111,7 +111,7 @@ class GitHubPanelOwned {
     const section = (kind, list, n, none) => {
       const more = n > list.length ? `<a class="more-gh" href="https://github.com/${esc(repo)}/${kind === "pulls" ? "pulls" : "issues"}" target="_blank" rel="noopener noreferrer">${esc(this._t("o_more", { n: n - list.length }))}</a>` : "";
       return `<div class="rsec"><h3 class="rhead">${githubPanelIcon(kind === "pulls" ? "pr" : "issue")}${esc(this._t(kind))} · ${esc(n)}</h3>
-        <div class="rows">${list.length ? list.map((i) => this._itemHtml(i, kind, false, true)).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>${more}</div>`;
+        <div class="rows">${list.length ? list.map((i) => (kind === "pulls" ? this._pullHtml(i, "repo", false, true) : this._itemHtml(i, kind, false, true))).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>${more}</div>`;
     };
     const pulls = data.pulls || [];
     const issues = data.issues || [];

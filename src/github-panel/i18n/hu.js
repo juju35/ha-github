@@ -50,4 +50,5 @@ export default [
   "{n} sikertelen CI", "Sikertelen CI ezen: {branch} – ellenőrzések megnyitása", "CI fut ezen: {branch} – ellenőrzések megnyitása",
   "Sikertelen CI", "Értesítés, ha egy alapértelmezett ág CI-je elkezd hibázni; eltűnik, ha újra sikeres.",
   "Fejléc telefonon", "Normál", "Magas",
+  "Egyesítés", "Egyesítés folyamatban…", "Egyesíti a(z) #{number} kérést ide: {base}?", "Squash: egyetlen commit az ágon.", "Egyesítő committal.", "Rebase: a commitjai az ág végén.", "Sikertelen ellenőrzések: nem egyesíthető.", "Az ellenőrzések még futnak: sikeres befejezésük után egyesíthető.", "Egy bíráló módosításokat kért.", "Piszkozat: előbb jelölje a GitHubon bírálatra késznek.", "Ütközések az alapággal: előbb oldja fel őket.", "Ütközések", "Nincs egyesítve. {error}", "Már nincs nyitva.", "Új commitok érkeztek: ellenőrizze őket, majd egyesítse újra.", "Az ág szabályai nem teljesülnek: hiányzik egy bírálat vagy ellenőrzés, vagy frissíteni kell az ágat.", "A GitHub még számítja, hogy egyesíthető-e: próbálja újra hamarosan.", "A gh fiókja nem egyesíthet ebben a tárolóban.",
 ];

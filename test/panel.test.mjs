@@ -1141,3 +1141,56 @@ test("top bar: the picture follows what the tab shows", () => {
   p._draft = { filter: "ha-*" };
   assert.equal(is("settings"), "bad");
 });
+
+test("Merge: the button only where it can merge, blocked while the checks run or fail", () => {
+  const p = panel();
+  const pr = (extra) => ({ repo: "juju35/ha-a", number: 7, title: "x", url: "", labels: [], sha: "a".repeat(40), base: "main", method: "squash", can_merge: true, mergeable: "MERGEABLE", checks: "SUCCESS", ...extra });
+  assert.doesNotMatch(p._pullHtml(pr(), "mine"), /data-merge/, "gh not signed in");
+  p._gh = { installed: true, authenticated: true };
+  assert.doesNotMatch(p._pullHtml(pr({ can_merge: false }), "mine"), /data-merge/);
+  assert.match(p._pullHtml(pr(), "mine"), /data-merge="ask"/);
+  for (const extra of [{}, { checks: null }]) assert.doesNotMatch(p._pullHtml(pr(extra), "mine"), / disabled/);
+  for (const extra of [{ checks: "PENDING" }, { checks: "EXPECTED" }, { checks: "FAILURE" }, { checks: "ERROR" }, { draft: true }, { mergeable: "CONFLICTING" }])
+    assert.match(p._pullHtml(pr(extra), "mine"), / disabled/, JSON.stringify(extra));
+  // The confirmation, in the list it was asked from only
+  p._merge = { key: "mine\njuju35/ha-a\n7" };
+  assert.match(p._pullHtml(pr(), "mine"), /data-merge="go"/);
+  assert.doesNotMatch(p._pullHtml(pr(), "handle"), /data-merge="go"/);
+  // Refused, its checks running again: the reason, and no Merge under it
+  p._merge.error = "checks_pending";
+  const html = p._pullHtml(pr({ checks: "PENDING" }), "mine");
+  assert.match(html, /role="alert"/);
+  assert.doesNotMatch(html, /data-merge="go"/);
+});
+
+test("Merge: the pull request leaves the lists and counts, or takes the state just read when refused", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const pr = () => ({ repo: "juju35/ha-a", number: 7, title: "x", sha: "a".repeat(40), can_merge: true, mergeable: "MERGEABLE", checks: "SUCCESS" });
+  p._gh = { installed: true, authenticated: true };
+  p._mine = { pulls: [pr()] };
+  p._ownedTodo = { pulls: [pr(), { ...pr(), number: 8 }], issues: [], totals: { juju35: { issues: 0, pulls: 2 } } };
+  p._repoItems.set("juju35/ha-a", { pulls: [pr()], issues: [], totals: { "juju35/ha-a": { issues: 0, pulls: 1 } } });
+  p._owned = { repositories: [{ name: "juju35/ha-a", stats: { pulls_count: 2 } }] };
+  let answer = { ok: false, error: "checks_failing", pull: { checks: "FAILURE" } };
+  p._hass.callWS = async (msg) => (calls.push(msg), answer);
+  const key = "mine\njuju35/ha-a\n7";
+  p._merge = { key };
+  await p._mergePull();
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [{ type: "github_card/merge_pull", repo: "juju35/ha-a", number: 7, sha: "a".repeat(40) }]);
+  assert.equal(p._merge.error, "checks_failing");
+  assert.equal(p._ownedTodo.pulls[0].checks, "FAILURE");
+  // Failing now: not even sent
+  await p._mergePull();
+  assert.equal(calls.length, 1);
+  for (const l of p._mergeLists()) for (const i of l.pulls) i.checks = "SUCCESS";
+  answer = { ok: true };
+  p._merge = { key };
+  await p._mergePull();
+  assert.equal(p._merge, null);
+  assert.equal(p._mine.pulls.length, 0);
+  assert.deepEqual([...p._ownedTodo.pulls.map((i) => i.number)], [8]);
+  assert.equal(p._ownedTodo.totals.juju35.pulls, 1);
+  assert.equal(p._repoItems.get("juju35/ha-a").totals["juju35/ha-a"].pulls, 0);
+  assert.equal(p._owned.repositories[0].stats.pulls_count, 1);
+});

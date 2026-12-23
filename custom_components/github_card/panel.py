@@ -30,6 +30,8 @@ Issues and Pull requests (open ones of the followed repositories) and Settings. 
   unfolded in My repositories; cached for 5 minutes per repository, ``refresh`` asks GitHub again);
 - ``github_card/branches``: the branches of the token user's own repositories (default ones left out), cached 5
   minutes, ``refresh`` asks GitHub again; ``github_card/delete_branches`` deletes the chosen ones;
+- ``github_card/merge_pull``: merges a pull request with gh, once its state is read again on GitHub (refused while its
+  checks run or fail);
 - ``github_card/settings`` / ``github_card/update_settings``: the settings (options of the entry), among them
   ``hide_toolbar`` (the panel's top bar hidden for nobody, everyone or non-administrators, the tabs kept), also given
   in the panel's registration.
@@ -86,6 +88,7 @@ from .const import (
 )
 from .gh_cli import MAX_DESCRIPTION, MAX_HOMEPAGE, MAX_TOPICS, VISIBILITIES, async_create, async_status
 from .items import async_items, async_mine, async_owned_todo, async_repo_items, current_items, current_todo
+from .merge import async_merge
 from .owned import async_owned, current_owned
 from .repositories import async_add_repository, async_apply, async_overview
 from .settings import PROTECT, RULESETS_FROM, config_entry, hide_toolbar, settings
@@ -127,6 +130,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         _ws_repo_items,
         _ws_branches,
         _ws_delete_branches,
+        _ws_merge_pull,
         _ws_gh_status,
         _ws_create_repo,
         _ws_settings,
@@ -403,6 +407,22 @@ async def _ws_branches(hass: HomeAssistant, connection: websocket_api.ActiveConn
 async def _ws_delete_branches(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     """Delete the chosen branches: ``{"ok": True, "results": [{"repo", "branch", "ok", "error"?}]}``."""
     connection.send_result(msg["id"], await async_delete(hass, msg["branches"]))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/merge_pull",
+        vol.Required("repo"): vol.All(str, vol.Length(min=3, max=200)),
+        vol.Required("number"): vol.All(int, vol.Range(min=1)),
+        # The last commit the panel showed: another one pushed since is not merged unseen
+        vol.Required("sha"): vol.All(str, vol.Match(r"^[0-9a-f]{40,64}$")),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_merge_pull(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Merge a pull request, its state read again first: ``{"ok": True}`` or ``{"ok": False, "error", "pull"?}``."""
+    connection.send_result(msg["id"], await async_merge(hass, msg["repo"], msg["number"], msg["sha"]))
 
 
 @websocket_api.websocket_command(

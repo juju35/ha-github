@@ -141,6 +141,21 @@ async def async_api(*args: str) -> str | None:
     return None if code == 0 else _error(out, err)
 
 
+async def async_graphql(query: str, **variables: str | int) -> tuple[dict[str, Any], str | None]:
+    """One GraphQL query with gh's own account: its ``data`` and None, or an empty answer and gh's error."""
+    fields: list[str] = []
+    for key, value in variables.items():
+        fields += ["-F" if isinstance(value, int) else "-f", f"{key}={value}"]
+    code, out, err = await _run("api", "graphql", "-f", f"query={query}", *fields)
+    if code != 0:
+        return {}, _error("", err) if err else _error(out, err)
+    try:
+        body = json.loads(out)
+    except ValueError:
+        return {}, "gh failed"
+    return (body.get("data") if isinstance(body, dict) else None) or {}, None
+
+
 async def async_status(hass: HomeAssistant, refresh: bool = False) -> dict[str, Any]:
     """Whether gh is installed and signed in on github.com, with the account's login. Cached a minute."""
     data = hass.data.setdefault(DOMAIN, {})

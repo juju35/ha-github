@@ -50,4 +50,5 @@ export default [
   "{n} CI con fallos", "CI fallida en {branch}: abrir las comprobaciones", "CI en curso en {branch}: abrir las comprobaciones",
   "CI con fallos", "Una notificación cuando la CI de una rama predeterminada empieza a fallar, retirada cuando vuelve a pasar.",
   "Encabezado en el móvil", "Normal", "Alto",
+  "Fusionar", "Fusionando…", "¿Fusionar #{number} en {base}?", "Squash: un solo commit en la rama.", "Con un commit de fusión.", "Rebase: sus commits al final de la rama.", "Comprobaciones fallidas: no se puede fusionar.", "Comprobaciones en curso: se podrá fusionar cuando se superen.", "Un revisor ha solicitado cambios.", "Borrador: márquela primero como lista para revisión en GitHub.", "Conflictos con la rama base: resuélvalos primero.", "Conflictos", "No fusionada. {error}", "Ya no está abierta.", "Se han enviado nuevos commits: revíselos y vuelva a fusionar.", "No se cumplen las reglas de la rama: falta una revisión o una comprobación, o hay que actualizar la rama.", "GitHub aún está calculando si se puede fusionar: inténtelo de nuevo en un momento.", "La cuenta de gh no puede fusionar en este repositorio.",
 ];

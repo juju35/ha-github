@@ -50,4 +50,5 @@ export default [
   "{n} failing CI", "CI failing on {branch}: open the checks", "CI running on {branch}: open the checks",
   "Failing CI", "A notification when the CI of a default branch starts failing, cleared once it passes again.",
   "Header on phones", "Normal", "Tall",
+  "Merge", "Merging…", "Merge #{number} into {base}?", "Squash: a single commit on the branch.", "With a merge commit.", "Rebase: its commits on top of the branch.", "Checks failing: it cannot be merged.", "Checks still running: it can be merged once they pass.", "A reviewer requested changes.", "Draft: mark it ready for review on GitHub first.", "Conflicts with the base branch: resolve them first.", "Conflicts", "Not merged. {error}", "It is no longer open.", "New commits were pushed: check them, then merge again.", "The rules of the branch are not met: a review or a check is missing, or the branch must be updated.", "GitHub is still working out whether it can be merged: try again in a moment.", "The gh account may not merge into this repository.",
 ];

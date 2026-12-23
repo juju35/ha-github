@@ -25,7 +25,7 @@ class GitHubPanelMine {
 
   _renderMine() {
     this._syncScene();
-    const host = this.shadowRoot.getElementById?.("mine");
+    const host = this.shadowRoot?.getElementById?.("mine");
     if (!host) return;
     const esc = githubPanelEsc;
     const top = (pill, sub, body) => `<div class="card top">${this._banner("pr", this._t("mine"), pill, sub)}<div class="cbody">${body}</div></div>`;
@@ -42,7 +42,7 @@ class GitHubPanelMine {
         `<div class="chips"><span class="grow"></span><button class="act quiet" data-action="refresh"${this._mineBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes.join("")}`)}
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("open_n", { n: pulls.length }))}</h2></div>
-        <div class="rows">${pulls.length ? pulls.map((i) => this._itemHtml(i, "pulls", true)).join("") : `<div class="note">${esc(this._t("no_mine"))}</div>`}</div>
+        <div class="rows">${pulls.length ? pulls.map((i) => this._pullHtml(i, "mine", true)).join("") : `<div class="note">${esc(this._t("no_mine"))}</div>`}</div>
       </div>`;
     host.querySelector("[data-action=refresh]")?.addEventListener("click", () => this._loadMine(true));
   }

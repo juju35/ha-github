@@ -50,4 +50,5 @@ export default [
   "Neuspešen CI: {n}", "CI neuspešen na {branch}: odpri preverjanja", "CI teče na {branch}: odpri preverjanja",
   "Neuspešen CI", "Obvestilo, ko CI privzete veje začne spodletevati, odstranjeno, ko spet uspe.",
   "Glava na telefonu", "Običajna", "Visoka",
+  "Združi", "Združevanje…", "Združim #{number} v {base}?", "Squash: en sam commit na veji.", "Z združitvenim commitom.", "Rebase: njegovi commiti na vrhu veje.", "Preverjanja neuspešna: združitev ni mogoča.", "Preverjanja potekajo: združitev bo mogoča, ko uspejo.", "Pregledovalec je zahteval spremembe.", "Osnutek: na GitHubu ga najprej označite kot pripravljenega za pregled.", "Konflikti z osnovno vejo: najprej jih razrešite.", "Konflikti", "Ni združeno. {error}", "Ni več odprt.", "Poslani so bili novi commiti: preverite jih in znova združite.", "Pravila veje niso izpolnjena: manjka pregled ali preverjanje ali pa je treba vejo posodobiti.", "GitHub še ugotavlja, ali je združitev mogoča: poskusite znova čez trenutek.", "Račun gh ne sme združevati v tem repozitoriju.",
 ];

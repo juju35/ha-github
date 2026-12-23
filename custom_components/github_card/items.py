@@ -40,15 +40,58 @@ _FIELDS = (
 _ORDER = f"states: OPEN, first: {PER_REPO}, orderBy: {{field: UPDATED_AT, direction: DESC}}"
 
 
-def build_query(repos: list[str]) -> str:
-    """One GraphQL query for these repositories (validated owner/name, quoted with JSON)."""
+# What the Merge button needs (My pull requests and My repositories): may the account write to the repository, how it
+# merges, and the state of the pull request's checks and conflicts
+CHECKS_FIELDS = "commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }"
+MERGE_FIELDS = f"mergeable headRefOid baseRefName {CHECKS_FIELDS}"
+MERGE_REPO_FIELDS = "isArchived viewerPermission squashMergeAllowed mergeCommitAllowed rebaseMergeAllowed"
+_WRITERS = ("ADMIN", "MAINTAIN", "WRITE")
+
+
+def checks_state(node: dict[str, Any]) -> str | None:
+    """The rolled-up state of the checks of a pull request's last commit (None: no check)."""
+    commits = (node.get("commits") or {}).get("nodes") or []
+    rollup = ((commits[0] if commits else {}).get("commit") or {}).get("statusCheckRollup")
+    return (rollup or {}).get("state")
+
+
+def merge_method(repo: dict[str, Any]) -> str:
+    """How a pull request of this repository is merged: squash when allowed, else a merge commit, else a rebase."""
+    if repo.get("squashMergeAllowed"):
+        return "squash"
+    return "rebase" if repo.get("rebaseMergeAllowed") and not repo.get("mergeCommitAllowed") else "merge"
+
+
+def may_merge(repo: dict[str, Any], viewer: str | None = None) -> bool:
+    """Whether the account may merge into this repository: write access (its owner always has it), not archived."""
+    owner = (repo.get("nameWithOwner") or "").split("/")[0]
+    own = bool(viewer) and owner.casefold() == (viewer or "").casefold()
+    return not repo.get("isArchived") and (own or repo.get("viewerPermission") in _WRITERS)
+
+
+def _with_merge(item: dict[str, Any], node: dict[str, Any], repo: dict[str, Any], viewer: str | None) -> dict[str, Any]:
+    """The pull request ``item`` with what its Merge button needs."""
+    return item | {
+        "checks": checks_state(node),
+        "mergeable": node.get("mergeable"),
+        "sha": node.get("headRefOid"),
+        "base": node.get("baseRefName"),
+        "method": merge_method(repo),
+        "can_merge": may_merge(repo, viewer),
+    }
+
+
+def build_query(repos: list[str], merge: bool = False) -> str:
+    """One GraphQL query for these repositories (validated owner/name, quoted with JSON). ``merge``: with what the
+    Merge button needs (one repository at a time: the checks of many pull requests make a query slow)."""
+    repo_fields, pull_fields = (f" {MERGE_REPO_FIELDS}", f" {MERGE_FIELDS}") if merge else ("", "")
     parts = []
     for i, repo in enumerate(repos):
         owner, name = repo.split("/", 1)
         parts.append(
-            f"r{i}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ nameWithOwner "
+            f"r{i}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ nameWithOwner{repo_fields} "
             f"issues({_ORDER}) {{ totalCount nodes {{ {_FIELDS} }} }} "
-            f"pullRequests({_ORDER}) {{ totalCount nodes {{ {_FIELDS} isDraft reviewDecision }} }} }}"
+            f"pullRequests({_ORDER}) {{ totalCount nodes {{ {_FIELDS} isDraft reviewDecision{pull_fields} }} }} }}"
         )
     return "query { viewer { login } " + " ".join(parts) + " }"
 
@@ -224,19 +267,15 @@ MINE_SEARCH = "is:pr is:open author:@me archived:false"
 MINE_QUERY = (
     "query { viewer { login } "
     f"search(query: {json.dumps(MINE_SEARCH)}, type: ISSUE, first: {PER_REPO}) {{ nodes {{ "
-    f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision repository {{ nameWithOwner }} "
-    "commits(last: 1) { nodes { commit { statusCheckRollup { state } } } } } } } }"
+    f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision {MERGE_FIELDS} "
+    f"repository {{ nameWithOwner {MERGE_REPO_FIELDS} }} }} }} }} }}"
 )
 
 
-def _mine_item(node: dict[str, Any]) -> dict[str, Any]:
-    """A pull request node of the search, with its repository, review decision and checks state."""
-    repo = (node.get("repository") or {}).get("nameWithOwner") or ""
-    item = _item(repo, node, True)
-    commits = (node.get("commits") or {}).get("nodes") or []
-    rollup = ((commits[0] if commits else {}).get("commit") or {}).get("statusCheckRollup")
-    item["checks"] = (rollup or {}).get("state")
-    return item
+def _pull_item(node: dict[str, Any], viewer: str | None) -> dict[str, Any]:
+    """A pull request node of a search, with its repository, review decision, checks and what merging it needs."""
+    repo = node.get("repository") or {}
+    return _with_merge(_item(repo.get("nameWithOwner") or "", node, True), node, repo, viewer)
 
 
 @dataclass
@@ -283,8 +322,8 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
     if errors and not data.get("search"):
         return Mine(error=f"graphql: {(errors[0] or {}).get('message') or 'error'}")
     nodes = (data.get("search") or {}).get("nodes") or []
-    pulls = sorted((_mine_item(n) for n in nodes if n), key=_newest, reverse=True)
     viewer = (data.get("viewer") or {}).get("login")
+    pulls = sorted((_pull_item(n, viewer) for n in nodes if n), key=_newest, reverse=True)
     mine = Mine(pulls, viewer, now)
     cache["mine"] = mine
     return mine
@@ -341,7 +380,8 @@ def build_todo_query(login: str, after: str | None = None) -> str:
     return (
         f"query {{ viewer {{ login }} {_todo_issues_search(login)} "
         f"pulls: search(query: {json.dumps(pulls)}, type: ISSUE, first: {TODO_FIRST}) {{ issueCount nodes {{ "
-        f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision repository {{ nameWithOwner }} }} }} }} "
+        f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision {MERGE_FIELDS} "
+        f"repository {{ nameWithOwner {MERGE_REPO_FIELDS} }} }} }} }} "
         f"{_closed_search(login)} }}"
     )
 
@@ -383,7 +423,8 @@ def _nodes(data: dict[str, Any], key: str) -> list[dict[str, Any]]:
 def parse_todo(data: dict[str, Any]) -> tuple[list[dict], list[dict]]:
     """Issues and pull requests of the searches, the viewer's own pull requests left out, most recently updated
     first."""
-    viewer = ((data.get("viewer") or {}).get("login") or "").casefold()
+    login = (data.get("viewer") or {}).get("login") or ""
+    viewer = login.casefold()
 
     def repo(node: dict[str, Any]) -> str:
         return (node.get("repository") or {}).get("nameWithOwner") or ""
@@ -391,7 +432,7 @@ def parse_todo(data: dict[str, Any]) -> tuple[list[dict], list[dict]]:
     issues = [_item(repo(n), n, False) for n in _nodes(data, "issues")]
     pulls = [
         item
-        for item in (_item(repo(n), n, True) for n in _nodes(data, "pulls"))
+        for item in (_pull_item(n, login) for n in _nodes(data, "pulls"))
         if not viewer or (item["author"] or "").casefold() != viewer
     ]
     return sorted(issues, key=_newest, reverse=True), sorted(pulls, key=_newest, reverse=True)
@@ -493,12 +534,41 @@ async def async_repo_items(hass: HomeAssistant, repo: str, refresh: bool = False
     key = repo.casefold()
     if _fresh(cached := cache.get(key), refresh):
         return cached
-    body = await _answer(hass, token, build_query([repo]))
+    body = await _answer(hass, token, build_query([repo], merge=True))
     if isinstance(body, Items):
         return body
     data = body.get("data") or {}
     if not data.get("r0"):
         return Items(error=_graphql_error(body, "not_found"))
     issues, pulls, totals = parse(data)
+    viewer = (data.get("viewer") or {}).get("login")
+    nodes = {n["number"]: n for n in data["r0"]["pullRequests"]["nodes"]}
+    pulls = [_with_merge(p, nodes[p["number"]], data["r0"], viewer) for p in pulls]
     items = cache[key] = Items(issues, pulls, totals, time.time())
     return items
+
+
+# ── A pull request merged, or read again ──────────────────────────────────────────────────────────────────────
+
+
+def update_pull(hass: HomeAssistant, repo: str, number: int, changes: dict[str, Any] | None) -> None:
+    """Apply ``changes`` to this pull request in every cached list; None: merged, it leaves the lists and the counts."""
+    data = hass.data.get(DOMAIN, {})
+    name = repo.casefold()
+    followed_items = data.get("items")
+    lists = [data.get("mine"), data.get(TODO_CACHE), data.get(REPO_CACHE, {}).get(name)]
+    lists.append(followed_items[1] if followed_items else None)
+    for cached in lists:
+        if cached is None:
+            continue
+        found = [p for p in cached.pulls if p["number"] == number and p["repo"].casefold() == name]
+        if not found:
+            continue
+        if changes is not None:
+            cached.pulls = [p | changes if p in found else p for p in cached.pulls]
+            continue
+        cached.pulls = [p for p in cached.pulls if p not in found]
+        # The counts are kept per repository, or for the whole account (To handle)
+        for key, count in getattr(cached, "totals", {}).items():
+            if key.casefold() in (name, name.split("/")[0]):
+                count["pulls"] = max(0, count.get("pulls", 0) - 1)

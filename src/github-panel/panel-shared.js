@@ -54,7 +54,7 @@ class GitHubPanelShared {
       : "";
     return `<div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("to_handle"))}${pending.length ? ` · ${pending.length}` : ""}</h2><span class="grow"></span>${copy}</div>
-        <div class="rows">${pending.length ? pending.map(([i, kind]) => this._itemHtml(i, kind)).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>
+        <div class="rows">${pending.length ? pending.map(([i, kind]) => (kind === "pulls" ? this._pullHtml(i, "handle") : this._itemHtml(i, kind))).join("") : `<div class="note">${esc(this._t(none))}</div>`}</div>
       </div>`;
   }
 
