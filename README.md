@@ -192,7 +192,7 @@ GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth login --hostname github
 GH_CONFIG_DIR=/config/.gh/config /config/.gh/bin/gh auth status
 ```
 
-Then **Settings → GitHub CLI → Refresh**. With no system keyring there, `gh` keeps its token in `/config/.gh/config/hosts.yml`, which Home Assistant **backups** include: sign it in with a token limited to what you need. The initial empty commit also needs `git` in Home Assistant's container.
+Then **Settings → GitHub CLI → Refresh**. With no system keyring there, `gh` keeps its token in `/config/.gh/config/hosts.yml`, which Home Assistant **backups** include: sign it in with a token limited to what you need. If your configuration folder is a Git repository, add `.gh/` to its `.gitignore` before the first commit. The initial empty commit also needs `git` in Home Assistant's container.
 
 On a **Container** or **Core** install, installing `gh` on the `PATH` of the user Home Assistant runs as and signing it in as that user (`gh auth login --hostname github.com`) works too.
 
