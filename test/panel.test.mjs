@@ -1576,6 +1576,8 @@ test("Ask AI: issues and pull requests ask for an agreement on design changes an
     assert.match(p._aiPrompt(p._aiRequest(key)), /Audit the security of every change/);
     assert.match(p._aiPrompt(p._aiRequest(key)), /No release: do not publish one/);
     assert.match(p._aiPrompt(p._aiRequest(key)), /star the projects they use or like/);
+    assert.match(p._aiPrompt(p._aiRequest(key)), /Keep the README up to date/);
+    assert.match(p._aiPrompt(p._aiRequest(key)), /logo of every brand/);
   }
   assert.doesNotMatch(p._aiPrompt(p._aiRequest("branches")), /star the projects/);
 });

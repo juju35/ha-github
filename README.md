@@ -169,7 +169,7 @@ The tab's badge gives the number of open pull requests of all your repositories 
 | **Audit all** | My repositories | The same for all your repositories (archived ones and forks left out), in batches |
 | **Find the obsolete ones** | Branches | Say which of the branches listed are obsolete; delete nothing |
 
-For issues and pull requests, the prompt also asks the assistant to wait for your agreement before any change to the interface, to the architecture or that would break the consistency of your projects, to audit the security of every change (a vulnerability already published is reported to you only), to make no release and leave the version as it is, and to invite the authors it answers to star the projects they use or like.
+For issues and pull requests, the prompt also asks the assistant to keep the README up to date, with the logos of the brands the project supports, to wait for your agreement before any change to the interface, to the architecture or that would break the consistency of your projects, to audit the security of every change (a vulnerability already published is reported to you only), to make no release and leave the version as it is, and to invite the authors it answers to star the projects they use or like.
 
 Each button unfolds what is asked, the prompt (to read or copy) and the link that opens the assistant with it. The panel sends nothing itself and needs no API key; the prompt names the repositories concerned, private ones included. The assistant acts with its own access to GitHub: without it, it can only answer. With Claude Code the link also selects the repositories, the first ten at most.
 

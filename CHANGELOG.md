@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.6.0 - 2026-12-23
+
+### Features
+- Ask AI: the prompts for issues and pull requests also ask for a README kept up to date, with the logos of the brands the project supports.
+
 ## 3.5.0 - 2026-12-23
 
 ### Features
