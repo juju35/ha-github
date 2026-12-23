@@ -81,23 +81,23 @@ class GitHubPanelMyIssues {
   _drawMyIssues(host) {
     const esc = githubPanelEsc;
     const t = this._ownedTodo;
-    const top = (pill, sub, body) => `<div class="card top">${this._banner("issue", this._t("myissues"), pill, sub)}<div class="cbody">${body}</div></div>`;
+    const head = (pill, sub, tools, action) => this._viewHead(this._banner("issue", this._t("myissues"), pill, sub), tools, action);
     if (!t || t.busy) {
-      host.innerHTML = top(null, this._t("loading"), "");
+      host.innerHTML = `<div class="card list view">${head(null, this._t("loading"))}</div>`;
       return;
     }
     const issues = this._myIssues();
     const { rows, pager } = this._page("my-issues", issues);
     const notes = t.error ? `<div class="note bad" role="status">${esc(this._t("items_error", { error: t.error }))}</div>` : "";
-    const copy = issues.length
-      ? `<button class="act quiet" data-action="copy-myissues">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>`
+    // Never read: how many there are is unknown
+    const unread = t.error && !t.fetched_at;
+    const pill = unread ? null : { tone: t.error ? "bad" : issues.length ? "" : "muted", text: this._t("open_n", { n: issues.length }) };
+    const tools = issues.length
+      ? `${this._aiButton("issues", this._t("ai_issues"))}<button class="act quiet" data-action="copy-myissues">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>`
       : "";
     host.innerHTML = `
-      ${top({ tone: t.error ? "bad" : issues.length ? "" : "muted", text: this._t("open_n", { n: issues.length }) }, this._fetchedLine(t),
-        `<div class="chips"><span class="grow"></span><button class="act quiet" data-action="myissues-refresh">${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes}`)}
-      <div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("open_n", { n: issues.length }))}</h2><span class="grow"></span>${issues.length ? this._aiButton("issues", this._t("ai_issues")) : ""}${copy}</div>${this._aiSheetHtml("issues")}
-        <div class="rows">${issues.length ? rows.map((i) => this._itemHtml(i, "issues")).join("") : `<div class="note">${esc(this._t("no_myissues"))}</div>`}</div>${pager}
+      <div class="card list view">${head(pill, this._fetchedLine(t), tools, "myissues-refresh")}${this._aiSheetHtml("issues")}${notes}
+        ${issues.length ? `<div class="rows">${rows.map((i) => this._itemHtml(i, "issues")).join("")}</div>${pager}` : unread ? "" : this._emptyHtml(this._t("no_myissues"))}
       </div>
       ${this._closedHtml()}`;
     host.querySelector("[data-action=myissues-refresh]")?.addEventListener("click", () => this._loadOwnedTodo(true));

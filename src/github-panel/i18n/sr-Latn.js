@@ -65,4 +65,5 @@ export default [
   "CI u toku", "U toku", "Na čekanju", "Izdanja", "{n} u toku · {m} na čekanju", "Ništa nije u toku", "Osvežava se na 30 s dok je kartica otvorena", "ručno", "zakazano", "pull request", "push", "korak {n}/{total}", "Otkaži", "Otkaži izvršavanje", "Neka radi", "Otkazati {workflow} u {repo}?", "Otkazati izdanje {repo}? Već objavljeno ostaje.", "već završeno", "otkazano",
   "strana {n}/{total}",
   "novi komiti od prikaza: osvežite i proverite ih",
+  "Nema šta da se čisti", "Nema grana starijih od jednog dana, osim podrazumevanih.",
 ];

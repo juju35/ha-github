@@ -1098,6 +1098,34 @@ test("Branches: a list GitHub read only in part says so", () => {
   assert.doesNotMatch(host.innerHTML, /incomplète/);
 });
 
+test("Branches: a refused read says why and never claims there are none; an empty list says nothing is to clean up", () => {
+  const p = panel();
+  const host = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  p.shadowRoot.getElementById = (id) => (id === "branches" ? host : null);
+  p._branches = { branches: [], repositories: 0, fetched_at: null, error: "RESOURCE_LIMITS_EXCEEDED" };
+  p._renderBranches();
+  assert.match(host.innerHTML, /note bad[^>]*>[^<]*RESOURCE_LIMITS_EXCEEDED/);
+  assert.doesNotMatch(host.innerHTML, /vempty|stpill/);
+  p._branches = { branches: [], repositories: 24, fetched_at: 1, error: null };
+  p._renderBranches();
+  assert.match(host.innerHTML, /vempty.*Rien à nettoyer.*plus d’un jour/s);
+  // A search that finds nothing keeps its field, and does not say that all is clean
+  p._branchQuery = "zzz";
+  p._renderBranches();
+  assert.match(host.innerHTML, /data-branch-search[^>]*value="zzz"/);
+  assert.doesNotMatch(host.innerHTML, /vempty/);
+});
+
+test("one card per tab: the counter once, Refresh as a named icon", () => {
+  const p = panel();
+  const host = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  p.shadowRoot.getElementById = (id) => (id === "myissues" ? host : null);
+  p._ownedTodo = { issues: [{ repo: "juju35/ha-a", number: 1, title: "t", url: "https://github.com/juju35/ha-a/issues/1", updated: "2026-10-01T00:00:00Z", labels: [] }], pulls: [], closed: [], fetched_at: 1, error: null };
+  p._drawMyIssues(host);
+  assert.equal(host.innerHTML.split("Ouvertes").length - 1, 1);
+  assert.match(host.innerHTML, /data-action="myissues-refresh" title="Actualiser" aria-label="Actualiser"/);
+});
+
 test("top bar: every tab has its own picture, day and night, without ids", () => {
   assert.deepEqual([...lib.GITHUB_PANEL_SCENES.tabs].sort(), [...lib.GITHUB_PANEL_TABS].sort());
   const p = panel();

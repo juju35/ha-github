@@ -65,4 +65,5 @@ export default [
   "Prebiehajúce CI", "Prebieha", "Čaká", "Vydania", "{n} prebieha · {m} čaká", "Nič neprebieha", "Obnovuje sa každých 30 s, kým je karta otvorená", "ručne", "naplánované", "pull request", "push", "krok {n}/{total}", "Zrušiť", "Zrušiť beh", "Nechať bežať", "Zrušiť {workflow} v {repo}?", "Zrušiť vydanie {repo}? Čo je už zverejnené, zostane.", "už skončené", "zrušené",
   "strana {n}/{total}",
   "nové commity od zobrazenia: obnovte a skontrolujte ich",
+  "Nie je čo upratať", "Žiadna vetva staršia ako jeden deň, okrem predvolených.",
 ];

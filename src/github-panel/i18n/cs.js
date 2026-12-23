@@ -65,4 +65,5 @@ export default [
   "Probíhající CI", "Probíhá", "Čeká", "Vydání", "{n} probíhá · {m} čeká", "Nic neprobíhá", "Obnovuje se každých 30 s, dokud je karta otevřená", "ručně", "naplánováno", "pull request", "push", "krok {n}/{total}", "Zrušit", "Zrušit běh", "Nechat běžet", "Zrušit {workflow} v {repo}?", "Zrušit vydání {repo}? Co je již zveřejněno, zůstane.", "již dokončeno", "zrušeno",
   "strana {n}/{total}",
   "nové commity od zobrazení: obnovte a zkontrolujte je",
+  "Není co uklízet", "Žádná větev starší než jeden den, kromě výchozích.",
 ];

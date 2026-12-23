@@ -65,4 +65,5 @@ export default [
   "Trwające CI", "W toku", "Oczekujące", "Wydania", "{n} w toku · {m} oczekujących", "Nic nie działa", "Odświeżane co 30 s, gdy karta jest otwarta", "ręcznie", "zaplanowane", "pull request", "push", "krok {n}/{total}", "Anuluj", "Anuluj uruchomienie", "Zostaw", "Anulować {workflow} w {repo}?", "Anulować wydanie {repo}? To, co już opublikowano, pozostanie.", "już zakończone", "anulowano",
   "strona {n}/{total}",
   "nowe commity od czasu wyświetlenia: odśwież i sprawdź je",
+  "Nie ma czego sprzątać", "Brak gałęzi starszych niż jeden dzień, poza domyślnymi.",
 ];

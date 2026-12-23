@@ -222,6 +222,26 @@ export const GITHUB_PANEL_STYLE = `${ghSceneStyle()}
     .card.list { padding:12px 16px 14px; display:flex; flex-direction:column; gap:8px; }
     .cbody { padding:12px 16px 16px; display:flex; flex-direction:column; gap:10px; }
     .cbody:empty { display:none; }
+    /* The head of a tab: its banner, the buttons of its list, Refresh as a round icon; on a phone the buttons go under it */
+    .vhead { display:flex; align-items:center; gap:8px; min-width:0; }
+    .vhead > .thead { flex:1 1 0; min-width:220px; padding:0; }
+    .vtools { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+    .vtools:empty { display:none; } .vtools > .search { flex:0 1 240px; width:240px; }
+    .vhead .act.rf { flex:none; width:36px; height:36px; padding:0; justify-content:center; }
+    .act.rf .i { width:18px; height:18px; } .act.rf.spin .i { animation:gh-spin 1s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { .act.rf.spin .i { animation:none; } }
+    .card.top > .vhead { padding:12px 16px 0; }
+    /* Not clipped: the menu of the repositories may be taller than the list */
+    .card.list.view { padding:12px 16px 16px; gap:10px; overflow:visible; }
+    .vempty { display:flex; flex-direction:column; align-items:center; gap:4px; padding:18px 12px 22px; text-align:center; font-size:14px; color:var(--secondary-text-color); }
+    .vempty .ic { width:48px; height:48px; margin-bottom:4px; border-radius:50%; display:grid; place-items:center; color:var(--tone-good); background:color-mix(in srgb, var(--tone-good) 16%, transparent); }
+    .vempty .ic .i { width:26px; height:26px; }
+    .vempty b { font-size:15px; font-weight:500; color:var(--primary-text-color); }
+    @media (max-width:600px) {
+      main { padding:10px; } .card.list.view { padding:12px; } .card.top > .vhead { padding:12px 12px 0; }
+      .vhead { flex-wrap:wrap; } .vhead > .thead { min-width:0; } .vtools { order:3; flex:1 1 100%; }
+      .vtools > * { flex:1 1 auto; justify-content:center; } .vtools > .search { flex:1 1 100%; width:auto; box-sizing:border-box; }
+    }
     .lhead { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-height:36px; }
     .pick-acts { display:contents; }
     .lname { flex:1 1 140px; margin:0; font-size:12px; font-weight:500; letter-spacing:.05em; text-transform:uppercase; color:var(--secondary-text-color); }
@@ -351,7 +371,6 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     /* Branches: merged or not */
     .rev.mrgd { color:color-mix(in srgb, #8250df 60%, var(--primary-text-color)); background:color-mix(in srgb, #8250df 15%, transparent); }
     .bst { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
-    .bfilter { margin:2px 0 10px; }
     .lost { color:color-mix(in srgb, var(--tone-bad) 60%, var(--primary-text-color)); }
     /* The pager under a long list */
     .pager { display:flex; align-items:center; justify-content:center; gap:12px; padding:12px 0 2px; font-size:13px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }

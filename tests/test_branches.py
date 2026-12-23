@@ -100,7 +100,10 @@ async def test_branches_errors(hass, aioclient_mock: AiohttpClientMocker):
     assert (await br.async_branches(hass)).error == "github_not_configured"
     MockConfigEntry(domain="github", data={"access_token": "x"}).add_to_hass(hass)
     aioclient_mock.post(br.GRAPHQL_URL, status=401)
-    assert (await br.async_branches(hass, refresh=True)).error == "http_401"
+    result = await br.async_branches(hass, refresh=True)
+    assert result.error == "http_401"
+    # The panel is told, or it would show that there are no branches
+    assert result.as_dict()["error"] == "http_401"
 
 
 async def test_delete_branches_with_gh(hass, github, aioclient_mock: AiohttpClientMocker):

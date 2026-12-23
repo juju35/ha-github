@@ -104,9 +104,10 @@ class GitHubPanelBranches {
     if (!host) return;
     const esc = githubPanelEsc;
     const days = this._branchAge();
-    const top = (pill, sub, body) => `<div class="card top">${this._banner("branch", this._t("branches"), pill, sub)}<div class="cbody">${body}</div></div>`;
+    const head = (pill, sub, tools, action) =>
+      this._viewHead(this._banner("branch", this._t("branches"), pill, sub), tools, action, this._branchBusy || this._branchesBusy);
     if (!this._branches || (this._branchesBusy && !this._branches.branches)) {
-      host.innerHTML = top(null, this._t("loading"), "");
+      host.innerHTML = `<div class="card list view">${head(null, this._t("loading"))}</div>`;
       return;
     }
     const found = this._branchFound();
@@ -148,15 +149,28 @@ class GitHubPanelBranches {
       : `<div class="bar"><label class="ball"><input type="checkbox" class="pick-repo" data-action="branch-all"${all ? " checked" : ""}${rows.length && !busy ? "" : " disabled"}>${esc(this._t("b_select_all"))}</label>
           <span class="grow"></span><button class="act bad" data-action="branch-delete"${selected.length && !busy ? "" : " disabled"}>${esc(this._t("b_delete", { n: selected.length }))}</button></div>`;
     const sub = [this._fetchedLine(this._branches), this._branches.repositories ? this._t("b_repos", { n: this._branches.repositories }) : ""].filter(Boolean).join(" · ");
+    // The search stays when it finds nothing
+    const searched = Boolean(this._branchQuery.trim());
+    // Never read: how many there are is unknown
+    const unread = this._branches.error && !this._branches.fetched_at;
+    const pill = unread
+      ? null
+      : { tone: this._branches.error ? "bad" : found.length ? "warn" : "good", text: found.length || searched ? this._t("b_summary", { n: found.length, days }) : "0" };
+    const tools = found.length || searched
+      ? `<label class="search">${githubPanelIcon("search")}<input type="search" data-branch-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._branchQuery)}"></label>${rows.length ? this._aiButton("branches", this._t("ai_branches")) : ""}`
+      : "";
+    const list = rows.length
+      ? `<div class="rows">${rows.map((b) => this._branchHtml(b)).join("")}</div>`
+      : found.length || searched
+        ? `<div class="note">${esc(this._t(found.length ? "b_f_none" : "empty"))}</div>`
+        : unread
+          ? ""
+          : this._emptyHtml(this._t("b_clean"), days === 1 ? this._t("b_none_day") : this._t("b_none", { days }));
     host.innerHTML = `
-      ${top({ tone: this._branches.error ? "bad" : found.length ? "warn" : "good", text: this._t("b_summary", { n: found.length, days }) }, sub,
-        `<div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-branch-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._branchQuery)}"></label>
-          <span class="grow"></span><button class="act quiet" data-action="refresh"${busy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes.join("")}`)}
-      <div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("branches"))} · ${rows.length}</h2><span class="grow"></span>${rows.length ? this._aiButton("branches", this._t("ai_branches")) : ""}</div>${this._aiSheetHtml("branches")}
+      <div class="card list view">${head(pill, sub, tools, "refresh")}${this._aiSheetHtml("branches")}${notes.join("")}
         ${found.length ? `<div class="chips bfilter" role="group" aria-label="${esc(this._t("branches"))}">${filters}</div>` : ""}
         ${rows.length && gh ? actions : ""}
-        <div class="rows">${rows.length ? rows.map((b) => this._branchHtml(b)).join("") : `<div class="note">${esc(found.length ? this._t("b_f_none") : this._t("b_none", { days }))}</div>`}</div>
+        ${list}
       </div>`;
     host.querySelector("[data-action=refresh]")?.addEventListener("click", () => {
       this._branchResult = null;

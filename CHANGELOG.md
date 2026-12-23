@@ -5,6 +5,7 @@
 ### Features
 - Add the Running CI tab: the GitHub Actions runs under way or queued of your repositories and of their open pull requests, the releases first, with their jobs and the step under way unfolded, and a **Cancel** button (GitHub CLI). It shows while something runs.
 - Show the page and the number of pages under the long lists.
+- Draw My issues, My pull requests, Issues, Pull requests, Branches and Running CI as one card: the title, the counter and the buttons on one line above the list, **Refresh** as a round icon (in My repositories too), the buttons across the width on a phone, and a clear message when there is nothing.
 
 ### Performance
 - Refresh My repositories with a few requests instead of one or more per repository: the downloads of the former releases are kept on the Home Assistant host, counted again after a new release or once a day. The list no longer waits for them.
@@ -14,6 +15,7 @@
 - Read To handle once when both background refreshes are on, and pull requests blocked by failed checks or conflicts every 5 minutes instead of every 30 seconds.
 
 ### Fixes
+- Say why the branches could not be read, rather than that there are none.
 - Refuse to delete a branch that got commits after it was listed, which nobody saw.
 - Clear the notification of a failing CI when it passes again, even if a background fetch caught it running in between.
 - Say when GitHub refuses the issues and pull requests, rather than showing none; the former lists stay on the screen.
