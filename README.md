@@ -462,7 +462,7 @@ The card and the panel are plain JavaScript files served by the integration from
 
 1. Bump the version in `custom_components/github_card/manifest.json`, `const.py` (`VERSION`), `src/github-card/core.js` (`VERSION`), `src/github-panel/core.js` (`GITHUB_PANEL_VERSION`) and `package.json`
 2. Add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-github/blob/main/CHANGELOG.md)
-3. Push to `main`: the **Release** workflow checks that the versions agree, creates the tag and the GitHub release with the changelog section as notes, and attaches `github_card.zip`
+3. Merge to `main`, then run the **Release** workflow by hand (`gh workflow run release.yml`): it checks that the versions agree, creates the tag and the GitHub release with the changelog section as notes, and attaches `github_card.zip`
 
 ## Translations
 
