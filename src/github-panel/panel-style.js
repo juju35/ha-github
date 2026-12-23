@@ -261,6 +261,7 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     @container (max-width:420px) { .gh-scene { display:none; } .bhead { right:0; } }
     /* Tiles and rows */
     .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; }
+    .rate { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; font-size:12.5px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; } .rate:empty { display:none; }
     /* My repositories: the counters in pairs, four in a row, two on a phone */
     #owned .kpis { grid-template-columns:repeat(4, minmax(0, 1fr)); }
     #owned .card.top > .cbody { container-type:inline-size; }

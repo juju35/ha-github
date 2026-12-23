@@ -127,6 +127,7 @@ const panelMock = {
     error: null,
   },
   // All my repositories, followed or not, with the counters and latest activity of the Repositories tab
+  "github_card/rate": { rest: { remaining: 4812, limit: 5000, reset: Date.UTC(2026, 10, 27, 9, 30) / 1000 }, graphql: { remaining: 4390, limit: 5000, reset: Date.UTC(2026, 10, 27, 9, 30) / 1000 } },
   "github_card/owned": {
     account: { followers: 128, following: 34, public_repos: 42, public_gists: 6 },
     repositories: [

@@ -26,6 +26,32 @@ class GitHubPanelOwned {
     }
     this._ownedBusy = false;
     this._renderOwned();
+    this._loadRate();
+  }
+
+  /** The GitHub requests left this hour, asked again after each load and when the tab opens (GitHub does not count it). */
+  async _loadRate() {
+    if (!this._hass) return;
+    try {
+      this._rate = await this._hass.callWS({ type: "github_card/rate" });
+    } catch (_err) {
+      return; // an older integration: the former ones stay
+    }
+    const slot = this.shadowRoot?.querySelector?.("#owned .rate");
+    if (slot) githubPanelSetHtml(slot, this._rateHtml());
+  }
+
+  /** "REST 4,812 / 5,000 · GraphQL …": amber under a fifth, red under a twentieth; when it starts again in the tooltip. */
+  _rateHtml() {
+    const esc = githubPanelEsc;
+    const items = [["rest", "REST"], ["graphql", "GraphQL"]].filter(([key]) => this._rate?.[key]?.limit).map(([key, name]) => {
+      const { remaining, limit, reset } = this._rate[key];
+      const tone = remaining < limit / 20 ? "bad" : remaining < limit / 5 ? "warn" : "good";
+      const time = new Date(reset * 1000).toLocaleTimeString(this._lang(), { hour: "2-digit", minute: "2-digit" });
+      const n = (v) => this._nf(false).format(v);
+      return `<span class="rev ${tone}" title="${esc(this._t("api_reset", { time }))}">${name} ${esc(n(remaining))} / ${esc(n(limit))}</span>`;
+    });
+    return items.length ? `<span>${esc(this._t("api_left"))}</span>${items.join("")}` : "";
   }
 
   /** To handle in My repositories: the latest open pull requests of others on all my repositories (followed or not),
@@ -274,7 +300,7 @@ class GitHubPanelOwned {
     ).join("");
     host.innerHTML = `
       ${top({ tone: this._owned.error || failing ? "bad" : "", text: [this._t("b_repos", { n: all.length }), failing ? this._t("o_ci_failing", { n: failing }) : ""].filter(Boolean).join(" · ") }, sub,
-        `<div class="kpis">${this._ownedTilesHtml(sum)}</div>
+        `<div class="kpis">${this._ownedTilesHtml(sum)}</div><div class="rate">${this._rateHtml()}</div>
         <div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-owned-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._ownedQuery)}"></label>
           ${ciChip}${waitChip}${waiting ? this._aiButton("releases", this._t("ai_releases")) : ""}${this._aiAuditable().length ? this._aiButton("audits", this._t("ai_audit_all")) : ""}<span class="grow"></span><button class="act quiet" data-action="owned-refresh"${this._ownedBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${waiting ? this._aiSheetHtml("releases") : ""}${this._aiSheetHtml("audits")}${notes}`)}
       <div class="card list">

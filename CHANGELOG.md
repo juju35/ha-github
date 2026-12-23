@@ -4,6 +4,7 @@
 
 ### Features
 - Show your followers, following, public repositories and public gists in the head of My repositories, whether the sensors of the account are enabled or not; the Account part of the Repositories tab is gone.
+- Show under them the GitHub requests left this hour, REST and GraphQL: amber when few remain, red when almost none, with the time they start again.
 - Hide the Repositories tab without a followed repository of another account. **Settings → Add a repository** opens it to follow one.
 
 ### Fixes

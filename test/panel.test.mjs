@@ -681,7 +681,7 @@ test("My repositories: every repository with the Repositories tab's counters, so
     return { repositories: [], login: "juju35", fetched_at: 1 };
   };
   await p._loadOwned(true);
-  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { type: "github_card/owned", refresh: true });
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.filter((c) => c.type !== "github_card/rate").at(-1))), { type: "github_card/owned", refresh: true });
   assert.equal(p._owned.login, "juju35");
 });
 
@@ -1539,4 +1539,17 @@ test("Repositories: its tab shows with a followed repository of another account,
   // GitHub not set up: the tab says how
   p._overview = { configured: false, followed: [], offered: [] };
   assert.ok(p._tabs().includes("repos"));
+});
+
+test("My repositories: the GitHub requests left, coloured when few remain", async () => {
+  const p = panel();
+  assert.equal(p._rateHtml(), "");
+  p._rate = { rest: { remaining: 900, limit: 5000, reset: 1 }, graphql: { remaining: 12, limit: 5000, reset: 1 } };
+  assert.match(p._rateHtml(), /Requêtes GitHub restantes<[\s\S]*rev warn"[^>]*>REST 900 \/ 5\s?000<[\s\S]*rev bad"[^>]*>GraphQL 12 \/ 5\s?000</);
+  p._rate = { rest: { remaining: 4900, limit: 5000, reset: 1 } };
+  assert.match(p._rateHtml(), /rev good"[^>]*>REST/);
+  assert.doesNotMatch(p._rateHtml(), /GraphQL/);
+  p._hass.callWS = async () => { throw new Error("unknown command"); };
+  await p._loadRate();
+  assert.equal(p._rate.rest.remaining, 4900);
 });

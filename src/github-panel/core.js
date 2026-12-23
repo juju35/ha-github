@@ -155,4 +155,6 @@ export const GITHUB_PANEL_KEYS = [
   "lp_label", "lp_open", "lp_merged", "lp_closed", "lp_issues",
   // Ask AI: the security audit of a repository, or of all of them
   "ai_audit", "ai_audit_intro", "ai_audit_all", "ai_audit_all_intro",
+  // My repositories: the GitHub requests left this hour
+  "api_left", "api_reset",
 ];

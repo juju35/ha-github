@@ -276,6 +276,7 @@ export class GitHubPanel extends HTMLElement {
           if (!owned || (owned.error && this._owned?.repositories?.length)) return;
           this._owned = owned;
           this._renderOwned();
+          this._loadRate();
           // The background fetch refreshed To handle too: read it from the cache
           this._loadOwnedTodo();
         },
@@ -431,6 +432,7 @@ export class GitHubPanel extends HTMLElement {
     this._watchPulls();
     if (tab === "branches" && !this._branches && !this._branchesBusy) this._loadBranches();
     if (tab === "owned" && !this._owned && !this._ownedBusy) this._loadOwned();
+    else if (tab === "owned") this._loadRate();
     if (tab === "myissues") {
       if (!this._ownedTodo) this._loadOwnedTodo();
       else this._renderMyIssues();
