@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Ask AI** on the Branches tab also asks for the GitHub CLI commands that delete the obsolete branches, ready to copy: the assistant still deletes nothing itself.
+
 ## 3.6.0 - 2026-12-23
 
 ### Features

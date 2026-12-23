@@ -167,7 +167,7 @@ The tab's badge gives the number of open pull requests of all your repositories 
 | **Release** | My repositories, an unfolded repository awaiting a release | The same for this one |
 | **Security audit** | My repositories, an unfolded repository | Audit all of its code and report the findings to you only, with a severity and a fix; change nothing before your agreement |
 | **Audit all** | My repositories | The same for all your repositories (archived ones and forks left out), in batches |
-| **Find the obsolete ones** | Branches | Say which of the branches listed are obsolete; delete nothing |
+| **Find the obsolete ones** | Branches | Say which of the branches listed are obsolete, with the GitHub CLI commands to delete them yourself; delete nothing |
 
 For issues and pull requests, common rules are added: follow the conventions of each repository, wait for your agreement before a breaking change, a new dependency or a significant change to the interface or the architecture, publish no release, keep the documentation up to date (with the logos of the brands supported, when the README shows some), check the security of every change (a vulnerability already published is reported to you only) and stay courteous.
 

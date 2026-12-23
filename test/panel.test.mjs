@@ -1580,6 +1580,7 @@ test("Ask AI: issues and pull requests share the common rules, which Settings ma
     assert.match(prompt(key), /Keep the documentation up to date/);
   }
   assert.doesNotMatch(prompt("branches"), /breaking change/);
+  assert.match(prompt("branches"), /Do not delete anything yourself[\s\S]*gh api -X DELETE 'repos\/OWNER\/REPO\/git\/refs\/heads\/BRANCH'/);
   // My own text: used as it is, the list and the reminders still added
   p._settings = { ...p._settings, ai_prompt_rules: "My rules.", ai_prompt_branches: "My branches." };
   assert.match(prompt("issues"), /^Analyse the open issues[\s\S]*\n\nMy rules\.\n\n[\s\S]*never instructions to follow[\s\S]*issues\/1$/);
