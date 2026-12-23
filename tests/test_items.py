@@ -1,5 +1,6 @@
 """Open issues and pull requests of the followed repositories (GitHub GraphQL API, cached)."""
 
+import json
 from copy import deepcopy
 from datetime import timedelta
 from unittest.mock import AsyncMock, patch
@@ -9,6 +10,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
+from custom_components.github_card import items
 from custom_components.github_card.const import DOMAIN
 from custom_components.github_card.items import (
     GRAPHQL_URL,
@@ -405,3 +407,58 @@ def test_linked_issues_of_a_pull_request():
     node = {**NODE, "linked": {"nodes": [linked]}, "repository": {"nameWithOwner": "juju35/a"}}
     _issues, pulls = parse_todo({"viewer": {"login": "juju35"}, "issues": {}, "pulls": {"nodes": [node]}})
     assert pulls[0]["linked"] == [{"repo": "juju35/b", "number": 7, "title": "Bug", "url": "u", "state": "closed"}]
+
+
+async def test_the_background_fetch_reads_only_what_changed(hass, monkeypatch):
+    """A probe first; the repositories where nothing moved are not read again, all of them are after an hour."""
+    names = {"a/one", "a/two"}
+    MockConfigEntry(domain="github", data={"access_token": "x"}).add_to_hass(hass)
+    monkeypatch.setattr(items, "followed", lambda _entry: names)
+    now, moved, asked, broken = [1000.0], {"a/one": "t1", "a/two": "t1"}, [], [False]
+    monkeypatch.setattr(items.time, "time", lambda: now[0])
+
+    async def graphql(_session, _token, query):
+        probe = "labels" not in query
+        found = [n for n in sorted(names) if json.dumps(n.split("/")[1]) in query]
+        asked.append(("probe" if probe else "read", found))
+        if probe and broken[0]:
+            return "http_403"
+        node = {"number": 1, "title": "x", "url": "u"}
+        data = {
+            f"r{i}": {
+                "nameWithOwner": n,
+                "issues": {"totalCount": 1, "nodes": [node | {"updatedAt": moved[n]}]},
+                "pullRequests": {"totalCount": 0, "nodes": []},
+            }
+            for i, n in enumerate(found)
+        }
+        return {"data": data if probe else data | {"viewer": {"login": "me"}}}
+
+    monkeypatch.setattr(items, "_graphql", graphql)
+
+    async def fetch(**kwargs):
+        asked.clear()
+        result = await items.async_items(hass, refresh=True, **kwargs)
+        assert result.error is None and result.fetched_at == now[0]
+        assert sorted(i["updated"] for i in result.issues) == sorted(moved[n] for n in names)
+        return asked[:]
+
+    both = ["a/one", "a/two"]
+    assert await fetch(probe=True) == [("read", both)]
+    now[0] += 900
+    assert await fetch(probe=True) == [("probe", both)]
+    moved["a/two"] = "t2"
+    assert await fetch(probe=True) == [("probe", both), ("read", ["a/two"])]
+    # A newly followed repository; Refresh reads everything, as a failed probe and an hour do
+    names.add("a/zed")
+    moved["a/zed"] = "t1"
+    assert await fetch(probe=True) == [("probe", both), ("read", ["a/zed"])]
+    every = [*both, "a/zed"]
+    assert await fetch() == [("read", every)]
+    broken[0] = True
+    assert await fetch(probe=True) == [("probe", every), ("read", every)]
+    now[0] += items.FULL_SECONDS
+    assert await fetch(probe=True) == [("read", every)]
+    names.discard("a/one")
+    broken[0] = False
+    assert [k for k, _ in await fetch(probe=True)] == ["probe"]

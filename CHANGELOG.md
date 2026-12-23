@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.4.0 - 2026-12-23
+
+### Features
+- Add the Running CI tab: the GitHub Actions runs under way or queued of your repositories and of their open pull requests, the releases first, with their jobs and the step under way unfolded, and a **Cancel** button (GitHub CLI). It shows while something runs.
+
+### Performance
+- Refresh My repositories with a few requests instead of one or more per repository: the downloads of the former releases are kept on the Home Assistant host, counted again after a new release or once a day. The list no longer waits for them.
+- Keep the commits awaiting a release across restarts, and read those of the repositories that changed only.
+- Read again only the followed repositories whose issues or pull requests changed, all of them once an hour or with **Refresh**.
+- Load the Branches tab with lighter queries, and tell merged branches apart again only when they or the default branch moved.
+- Read To handle once when both background refreshes are on, and pull requests blocked by failed checks or conflicts every 5 minutes instead of every 30 seconds.
+
 ## 3.3.0 - 2026-12-23
 
 ### Features

@@ -62,4 +62,5 @@ export default [
   "Powiązane pull requesty", "Otwarty", "Scalony", "Zamknięty", "Powiązane zgłoszenia",
   "Audyt bezpieczeństwa", "Asystent czyta cały kod repozytorium i podaje znalezione luki wraz z wagą i poprawką. Niczego nie zmienia bez twojej zgody i żadnej nie publikuje.", "Audyt wszystkich", "Asystent sprawdza bezpieczeństwo wszystkich twoich repozytoriów ({n}), bez zarchiwizowanych i forków, partiami. Podaje znalezione luki, niczego nie zmienia bez twojej zgody i żadnej nie publikuje.",
   "Pozostałe zapytania GitHub", "Odnowienie o {time}",
+  "Trwające CI", "W toku", "Oczekujące", "Wydania", "{n} w toku · {m} oczekujących", "Nic nie działa", "Odświeżane co 30 s, gdy karta jest otwarta", "ręcznie", "zaplanowane", "pull request", "push", "krok {n}/{total}", "Anuluj", "Anuluj uruchomienie", "Zostaw", "Anulować {workflow} w {repo}?", "Anulować wydanie {repo}? To, co już opublikowano, pozostanie.", "już zakończone", "anulowano",
 ];

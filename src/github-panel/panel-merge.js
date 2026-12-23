@@ -5,7 +5,9 @@ import { GitHubPanel } from "./panel.js";
 // The answers of github_card/merge_pull with a text of their own (any other one is gh's message)
 const GITHUB_PANEL_MERGE_ERRORS = ["closed", "permission", "draft", "conflicts", "checks_failing", "checks_pending", "moved", "behind", "blocked", "unknown", "not_found", "timeout"];
 // How often the Merge buttons waiting for their checks are read again while their tab is shown
-const GITHUB_PANEL_WATCH_MS = 30000;
+export const GITHUB_PANEL_WATCH_MS = 30000;
+// Failed checks, conflicts, a draft: they wait for a push, not for time, so they are read less often
+export const GITHUB_PANEL_WATCH_SLOW_MS = 300000;
 
 // Merging an open pull request from its row (My pull requests, and My repositories: To handle and an unfolded
 // repository), with gh and after a confirmation under the row. The integration reads its state again on GitHub
@@ -190,20 +192,22 @@ class GitHubPanelMerge {
       const id = `${repo}#${n}`;
       if (!pulls.has(id) || waits < pulls.get(id).waits) pulls.set(id, { waits, repo, number });
     }
-    return [...pulls.values()].sort((a, b) => a.waits - b.waits).slice(0, 100).map(({ repo, number }) => ({ repo, number }));
+    return [...pulls.values()].sort((a, b) => a.waits - b.waits).slice(0, 100).map(({ repo, number, waits }) => ({ repo, number, waits }));
   }
 
   /** Read them again on GitHub: a button is enabled as soon as the checks pass, without Refresh. */
-  async _checkPulls() {
+  async _checkPulls(timer = false) {
     if (!this._hass || this._merge?.busy || this._checking || !["mine", "owned"].includes(this._tab)) return;
-    const pulls = this._blockedPulls();
+    let pulls = this._blockedPulls();
+    if (timer && Date.now() - (this._slowChecked || 0) < GITHUB_PANEL_WATCH_SLOW_MS) pulls = pulls.filter((p) => !p.waits);
+    else this._slowChecked = Date.now();
     if (!pulls.length) return;
     this._checking = true;
     try {
       // 20 at a time, the most a command takes
       const batches = [];
       for (let i = 0; i < pulls.length; i += 20) batches.push(pulls.slice(i, i + 20));
-      const answers = await Promise.all(batches.map((batch) => this._hass.callWS({ type: "github_card/pull_states", pulls: batch })));
+      const answers = await Promise.all(batches.map((batch) => this._hass.callWS({ type: "github_card/pull_states", pulls: batch.map(({ repo, number }) => ({ repo, number })) })));
       const read = answers.flatMap((a) => a?.pulls || []);
       let changed = false;
       for (const p of read) {
@@ -226,7 +230,7 @@ class GitHubPanelMerge {
     if (!["mine", "owned"].includes(this._tab)) return;
     this._watchTimer = setTimeout(async () => {
       if (!this.isConnected) return;
-      if (typeof document === "undefined" || document.visibilityState !== "hidden") await this._checkPulls();
+      if (typeof document === "undefined" || document.visibilityState !== "hidden") await this._checkPulls(true);
       if (this.isConnected) this._watchPulls();
     }, GITHUB_PANEL_WATCH_MS);
   }

@@ -62,4 +62,5 @@ export default [
   "Pull requests associados", "Aberto", "Integrado", "Fechado", "Issues associadas",
   "Auditoria de segurança", "O assistente lê todo o código do repositório e indica-te as vulnerabilidades encontradas, com a gravidade e uma correção. Não altera nada sem o teu acordo e não publica nenhuma.", "Auditar tudo", "O assistente audita a segurança de todos os teus repositórios ({n}), exceto arquivados e forks, por lotes. Indica-te as vulnerabilidades, não altera nada sem o teu acordo e não publica nenhuma.",
   "Pedidos ao GitHub restantes", "Reinicia às {time}",
+  "CI em curso", "Em curso", "Em espera", "Releases", "{n} em curso · {m} em espera", "Nada em curso", "Atualizado a cada 30 s enquanto o separador está aberto", "manual", "agendado", "pull request", "push", "passo {n}/{total}", "Cancelar", "Cancelar a execução", "Deixar continuar", "Cancelar {workflow} em {repo}?", "Cancelar a release de {repo}? O que já foi publicado mantém-se.", "já terminada", "cancelada",
 ];

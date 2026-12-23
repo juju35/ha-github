@@ -19,12 +19,15 @@ from .const import DOMAIN
 # The hass.data[DOMAIN] keys of what was fetched with the token
 ACCOUNT_CACHES = (
     "items",
+    "items_read",
     "mine",
     "owned",
     "owned_todo",
     "unreleased",
     "repo_items",
     "branches",
+    "branch_states",
+    "runs",
     "offered",
     "archived",
     "viewer_login",

@@ -62,4 +62,5 @@ export default [
   "Saistītie pull requests", "Atvērts", "Sapludināts", "Aizvērts", "Saistītie issues",
   "Drošības audits", "Asistents izlasa visu repozitorija kodu un norāda atrastās ievainojamības ar to nopietnību un labojumu. Bez tavas piekrišanas neko nemaina un nevienu nepublicē.", "Auditēt visus", "Asistents pa daļām pārbauda visu tavu repozitoriju ({n}) drošību, izņemot arhivētos un forkus. Norāda ievainojamības, bez tavas piekrišanas neko nemaina un nevienu nepublicē.",
   "Atlikušie GitHub pieprasījumi", "Atjaunojas plkst. {time}",
+  "Notiekošie CI", "Darbojas", "Gaida", "Laidieni", "{n} darbojas · {m} gaida", "Nekas nedarbojas", "Atjauno ik pēc 30 s, kamēr cilne ir atvērta", "manuāli", "ieplānots", "pull request", "push", "solis {n}/{total}", "Atcelt", "Atcelt izpildi", "Ļaut turpināt", "Atcelt {workflow} repozitorijā {repo}?", "Atcelt {repo} laidienu? Jau publicētais paliks.", "jau pabeigts", "atcelts",
 ];

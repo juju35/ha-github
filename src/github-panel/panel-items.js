@@ -10,6 +10,7 @@ class GitHubPanelItems {
 
   /** Open issues or pull requests across the followed repositories, for the tab badge; null for other tabs or before loading. */
   _tabCount(tab) {
+    if (tab === "runs") return this._runs?.runs?.length || null;
     // My repositories: the open pull requests of others (its To handle); My issues: the open issues — of all my
     // repositories, To handle's counts
     if (tab === "owned" || tab === "myissues") {
@@ -30,7 +31,7 @@ class GitHubPanelItems {
   _updateTabBadges() {
     const root = this.shadowRoot;
     if (!root) return;
-    for (const tab of ["owned", "myissues", "issues", "pulls"]) {
+    for (const tab of ["owned", "runs", "myissues", "issues", "pulls"]) {
       const button = root.getElementById?.(`tabbtn-${tab}`);
       if (!button) continue;
       const count = this._tabCount(tab);

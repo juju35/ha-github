@@ -1283,6 +1283,13 @@ test("Merge: every waiting button is read again, 20 at a time, the running check
   await p._checkPulls();
   assert.deepEqual([...calls.map((c) => c.pulls.length)], [20, 5]);
   assert.equal(calls[0].pulls[0].number, 99);
+  // On the timer: the running checks alone, the failed ones again after five minutes
+  calls.length = 0;
+  await p._checkPulls(true);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.map((c) => c.pulls))), [[{ repo: "a/b", number: 99 }]]);
+  p._slowChecked = Date.now() - 300001;
+  await p._checkPulls(true);
+  assert.equal(calls.slice(1).flatMap((c) => c.pulls).length, 25);
 });
 
 test("Merge: Update instead on a pull request behind its base branch, then its checks are waited for", async () => {
@@ -1552,4 +1559,53 @@ test("My repositories: the GitHub requests left, coloured when few remain", asyn
   p._hass.callWS = async () => { throw new Error("unknown command"); };
   await p._loadRate();
   assert.equal(p._rate.rest.remaining, 4900);
+});
+
+test("Running CI: shown while something runs, the releases first, jobs of the unfolded run, a run cancelled", async () => {
+  const calls = [];
+  const p = panel(calls);
+  const run = (id, more) => ({ id, repo: `juju35/ha-${id}`, workflow: "Validate", event: "push", branch: "main", pr: null, title: "x", status: "in_progress", release: false, version: null, started: `2026-01-01T00:00:0${id}Z`, url: "u", ...more });
+  let runs = [run(1), run(2, { status: "queued" }), run(3, { status: "queued", release: true, workflow: "Release", version: "v1.2.3" }), run(4, { pr: 7, event: "dynamic" })];
+  let cancel = { ok: true };
+  p._hass.callWS = async (msg) => {
+    calls.push(msg);
+    if (msg.type.endsWith("/runs")) return { runs, error: null };
+    if (msg.type.endsWith("/cancel_run")) return cancel;
+    return { jobs: [{ name: "Tests", status: "in_progress", step: "pytest", done: 4, total: 9 }, { name: "Lint", status: "completed", conclusion: "cancelled", seconds: 72 }] };
+  };
+  p._gh = { authenticated: true };
+  assert.ok(!p._tabs().includes("runs"));
+  await p._loadRuns();
+  assert.equal(calls[0].follow, false, "another tab is open: only whether something runs");
+  assert.ok(p._tabs().includes("runs"));
+  assert.equal(p._tabCount("runs"), 4);
+  assert.deepEqual([...p._runRows().map((r) => r.id)], [3, 1, 4, 2]);
+  p._runFilter = "wait";
+  assert.deepEqual([...p._runRows().map((r) => r.id)], [3, 2]);
+  p._runFilter = "";
+  assert.match(p._runHtml(runs[2]), /row rel[\s\S]*v1\.2\.3[\s\S]*data-run-stop="3"/);
+  assert.match(p._runHtml(runs[3]), /#7<[\s\S]*>dynamic</);
+  // Unfolded: its jobs, read with each round on the tab
+  p._tab = "runs";
+  p._runOpen = 1;
+  await p._loadRuns();
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { type: "github_card/run_jobs", repo: "juju35/ha-1", run: 1 });
+  assert.match(p._runHtml(runs[0]), /job now[\s\S]*pytest · étape 5\/9[\s\S]*job bad[\s\S]*1 min 12 s/);
+  // Cancelled: it leaves; a refusal says why and it stays
+  await p._cancelRun(3);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.at(-1))), { type: "github_card/cancel_run", repo: "juju35/ha-3", run: 3 });
+  assert.equal(p._runNote.tone, "good");
+  assert.equal(p._tabCount("runs"), 3);
+  cancel = { ok: false, error: "gh: forbidden" };
+  await p._cancelRun(1);
+  assert.match(p._runNote.text, /ha-1 · Validate: gh: forbidden/);
+  assert.equal(p._tabCount("runs"), 3);
+  p._gh = null;
+  assert.doesNotMatch(p._runHtml(runs[0]), /data-run-stop/);
+  // Nothing left: the tab stays while it is open
+  runs = [];
+  await p._loadRuns();
+  assert.ok(p._tabs().includes("runs"));
+  p._tab = "owned";
+  assert.ok(!p._tabs().includes("runs"));
 });

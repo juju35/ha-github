@@ -5,6 +5,10 @@ This tab lists every repository the token user owns, followed or not, with the s
 read from one paginated GitHub GraphQL query with the access token of the GitHub integration (50 repositories per
 page). Kept a few minutes; ``refresh`` asks GitHub again.
 
+The total downloads add every release up. Those of the latest release come with the list; those of the releases before
+it, which take a query per repository, are kept in storage (``kept``) and counted again after a new release, else once
+a day, in the background: a refresh costs a few queries whatever the number of repositories.
+
 The commits of the default branch since the latest release (``unreleased``) are read after the list, in the background,
 for the repositories that changed: the panel says which ones wait for a release from them (the kinds of commits set in
 Settings left out).
@@ -19,6 +23,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
@@ -42,12 +47,12 @@ from .const import (
     MAX_REFRESH_MINUTES,
     SIGNAL_OWNED_UPDATED,
 )
+from .kept import async_kept, async_save
 
 CACHE = "owned"
 _LOGGER = logging.getLogger(__name__)
 
 _STORE_KEY = "downloads_store"  # hass.data: the store of the highest totals and its data
-_COUNT = "_count_releases"  # set on a fresh fetch: the downloads of every release are still to count
 
 _LATEST = "first: 1, orderBy: {field: CREATED_AT, direction: DESC}"
 
@@ -66,7 +71,7 @@ query($endCursor: String) {
         pullRequests(states: OPEN) { totalCount }
         merged: pullRequests(states: MERGED) { totalCount }
         discussions { totalCount }
-        latestRelease { name tagName url tagCommit { oid } releaseAssets(first: 100) { nodes { downloadCount } } }
+        latestRelease { name tagName url tagCommit { oid } releaseAssets(first: 100) { nodes { name downloadCount } } }
         refs(refPrefix: "refs/tags/", first: 1, orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) { nodes { name } }
         defaultBranchRef { name target { ... on Commit { oid messageHeadline url statusCheckRollup { state } } } }
         lastPull: pullRequests(LATEST) { nodes { title number url } }
@@ -90,7 +95,7 @@ query($owner: String!, $name: String!, $after: String) {
     hacs: object(expression: "HEAD:hacs.json") { ... on Blob { text } }
     releases(first: 50, after: $after) {
       pageInfo { hasNextPage endCursor }
-      nodes { releaseAssets(first: 100) { nodes { name downloadCount } } }
+      nodes { tagName releaseAssets(first: 100) { nodes { name downloadCount } } }
     }
   }
 }
@@ -99,6 +104,7 @@ MAX_RELEASE_PAGES = 40  # 2,000 releases per repository
 PARALLEL_COUNTS = 2  # repositories counted at once (GitHub limits bursts)
 COUNT_TRIES = 3  # a page turned down is asked again twice
 COUNT_RETRY_SECONDS = 5  # pause before asking again, longer each time
+COUNT_AGE_SECONDS = 24 * 3600  # the downloads of the former releases are counted again after a day
 
 ACCOUNT_KEYS = ("followers", "following", "public_repos", "public_gists")
 UNRELEASED_PAGE = 30  # commits read at once since the latest release of a repository, up to four pages
@@ -114,6 +120,8 @@ class Owned:
     fetched_at: float | None = None
     error: str | None = None
     account: dict[str, int] | None = None  # the account's counters (ACCOUNT_KEYS)
+    # The latest release of each repository as read, to add its downloads to the former ones (not sent to the panel)
+    releases: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False)
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -147,9 +155,8 @@ def _installed_downloads(release: dict[str, Any], filename: str) -> int:
     return int((asset or {}).get("downloadCount") or 0)
 
 
-def _releases_downloads(releases: dict[str, Any] | None, filename: str) -> int:
-    """Downloads of a page of releases: the installed file of each, summed."""
-    return sum(_installed_downloads(r, filename) for r in (releases or {}).get("nodes") or [] if r)
+def _has_assets(release: dict[str, Any]) -> bool:
+    return any((release.get("releaseAssets") or {}).get("nodes") or [])
 
 
 def _marketplace_file(node: dict[str, Any]) -> str:
@@ -237,7 +244,7 @@ def repository(node: dict[str, Any]) -> dict[str, Any]:
         "latest_issue": _numbered(_first(node, "lastIssue")),
         "latest_discussion": _numbered(_first(node, "lastDiscussion")),
     }
-    out = {
+    return {
         "name": name,
         "description": node.get("description") or "",
         "private": bool(node.get("isPrivate")),
@@ -252,9 +259,6 @@ def repository(node: dict[str, Any]) -> dict[str, Any]:
         # The commit of the latest release: the same as the latest commit, nothing waits (and nothing is asked)
         "released_sha": ((release or {}).get("tagCommit") or {}).get("oid"),
     }
-    if release:  # a repository with releases has a latest one (the list's query stays as light as before)
-        out[_COUNT] = True
-    return out
 
 
 def parse(pages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str | None]:
@@ -275,7 +279,13 @@ def parse(pages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str | None
 
 def _owned(pages: list[dict[str, Any]], now: float) -> Owned:
     repos, login = parse(pages)
-    return Owned(repos, login, now)
+    releases = {
+        node["nameWithOwner"]: node["latestRelease"]
+        for page in pages
+        for node in ((page.get("viewer") or {}).get("repositories") or {}).get("nodes") or []
+        if node and node.get("nameWithOwner") and node.get("latestRelease")
+    }
+    return Owned(repos, login, now, releases=releases)
 
 
 def owned_interval(options: dict[str, Any]) -> int:
@@ -318,30 +328,30 @@ async def _releases_page(
     return None, why
 
 
-async def _count_releases(session: aiohttp.ClientSession, token: str, repo: dict[str, Any]) -> str | None:
-    """Sets ``repo``'s total downloads over every release; on a failure leaves it unknown and says why."""
-    owner, name = repo["name"].split("/", 1)
-    total, after, filename = 0, None, ""
+async def _count_releases(
+    session: aiohttp.ClientSession, token: str, name: str, latest: str | None
+) -> dict[str, Any] | str:
+    """The downloads of the repository's releases but the ``latest`` one (its tag): ``past``, None when none has a
+    file; ``file``, the one the Marketplace installs. Or why GitHub did not say."""
+    owner, repo = name.split("/", 1)
+    past, after, filename = 0, None, ""
     has_assets = False
     for _ in range(MAX_RELEASE_PAGES):
-        repository, why = await _releases_page(session, token, owner, name, after)
+        repository, why = await _releases_page(session, token, owner, repo, after)
         if repository is None:
-            return why
+            return why or "no_data"
         releases = repository["releases"]
         if after is None:  # hacs.json, read with the first page
             filename = _marketplace_file(repository)
-        has_assets = has_assets or any(
-            any((r.get("releaseAssets") or {}).get("nodes") or []) for r in releases.get("nodes") or [] if r
-        )
-        total += _releases_downloads(releases, filename)
+        for release in releases.get("nodes") or []:
+            if release and release.get("tagName") != latest:
+                has_assets = has_assets or _has_assets(release)
+                past += _installed_downloads(release, filename)
         info = releases.get("pageInfo") or {}
         if not info.get("hasNextPage"):
-            break
+            return {"tag": latest, "past": past if has_assets else None, "file": filename, "at": time.time()}
         after = info.get("endCursor")
-    else:
-        return "too_many_releases"  # more releases than counted: no partial total
-    repo["stats"]["downloads_total"] = total if has_assets else None
-    return None
+    return "too_many_releases"  # more releases than counted: no partial total
 
 
 async def _downloads_store(hass: HomeAssistant) -> tuple[Store, dict[str, int]]:
@@ -375,28 +385,55 @@ async def _keep_highest(hass: HomeAssistant, repos: list[dict[str, Any]]) -> Non
         store.async_delay_save(lambda: seen, 10)
 
 
-async def _count_all_releases(hass: HomeAssistant, repos: list[dict[str, Any]]) -> None:
-    """The total downloads of the repositories of a fresh fetch (each flagged once, so never counted twice)."""
-    pending = [r for r in repos if r.pop(_COUNT, False)]
+async def _add_downloads(hass: HomeAssistant, result: Owned) -> list[str]:
+    """Give each repository its total downloads: those kept for the former releases, and those of the latest one, just
+    read. Returns the repositories to count: never counted, a new release since, or counted a day ago."""
+    kept = (await async_kept(hass))["downloads"]
+    due = []
+    for repo in result.repositories:
+        name = repo["name"]
+        if not (release := result.releases.get(name)):
+            continue
+        counted = kept.get(name) or {}
+        same = bool(counted) and counted.get("tag") == release.get("tagName")
+        if same:
+            now = _installed_downloads(release, counted.get("file") or "") if _has_assets(release) else None
+            known = [n for n in (counted.get("past"), now) if n is not None]
+            repo["stats"]["downloads_total"] = sum(known) if known else None
+        if not same or not 0 <= time.time() - counted.get("at", 0) < COUNT_AGE_SECONDS:
+            due.append(name)
+    await _keep_highest(hass, result.repositories)
+    return due
+
+
+async def _count_downloads(hass: HomeAssistant, result: Owned) -> None:
+    """Count the former releases of the repositories that need it, then their totals."""
+    due = await _add_downloads(hass, result)
     token, error = _token(hass)
-    if pending and not error and token:
-        session = async_get_clientsession(hass)
-        gate = asyncio.Semaphore(PARALLEL_COUNTS)
+    if not due or error or not token:
+        return
+    session = async_get_clientsession(hass)
+    kept = (await async_kept(hass))["downloads"]
+    gate = asyncio.Semaphore(PARALLEL_COUNTS)
 
-        async def one(repo: dict[str, Any]) -> str | None:
-            async with gate:
-                return await _count_releases(session, token, repo)
+    async def one(name: str) -> str | None:
+        async with gate:
+            found = await _count_releases(session, token, name, result.releases[name].get("tagName"))
+        if isinstance(found, str):
+            return found
+        if _token(hass)[0] == token:
+            kept[name] = found
+        return None
 
-        failed = [why for why in await asyncio.gather(*(one(r) for r in pending)) if why]
-        if failed:
-            _LOGGER.warning(
-                "Downloads of %d of %d repositories not counted this time (their last total is kept): %s",
-                len(failed),
-                len(pending),
-                ", ".join(f"{why} ×{n}" for why, n in Counter(failed).most_common()),
-            )
-    if pending:
-        await _keep_highest(hass, repos)
+    if failed := [why for why in await asyncio.gather(*(one(name) for name in due)) if why]:
+        _LOGGER.warning(
+            "Downloads of %d of %d repositories not counted this time (their last total is kept): %s",
+            len(failed),
+            len(due),
+            ", ".join(f"{why} ×{n}" for why, n in Counter(failed).most_common()),
+        )
+    async_save(hass, {r["name"] for r in result.repositories})
+    await _add_downloads(hass, result)
 
 
 async def _read_account(hass: HomeAssistant, result: Owned) -> None:
@@ -516,25 +553,61 @@ async def _read_unreleased(hass: HomeAssistant, pending: list[dict[str, Any]]) -
     return True in results
 
 
-async def _complete_unreleased(hass: HomeAssistant, result: Owned, pending: list[dict[str, Any]]) -> None:
-    """After the list is given: the commits waiting for a release, then the open panels updated."""
-    if await _read_unreleased(hass, pending) and current_owned(hass) is result:
+async def _load_unreleased(hass: HomeAssistant) -> None:
+    """The commits read before the restart, unless some were read since."""
+    data = hass.data.setdefault(DOMAIN, {})
+    if UNRELEASED_CACHE not in data:
+        commits = (await async_kept(hass))["commits"]
+        data[UNRELEASED_CACHE] = {name: (tuple(key), found) for name, (key, found) in commits.items()}
+
+
+async def _update_unreleased(hass: HomeAssistant, result: Owned) -> None:
+    """Read the commits of the repositories that changed, and keep them."""
+    if not (pending := _known_unreleased(hass, result.repositories)):
+        return
+    await _read_unreleased(hass, pending)
+    known = hass.data.get(DOMAIN, {}).get(UNRELEASED_CACHE) or {}
+    commits = (await async_kept(hass))["commits"]
+    for repo in pending:
+        if repo["name"] in known:
+            commits[repo["name"]] = list(known[repo["name"]])
+    async_save(hass, {r["name"] for r in result.repositories})
+
+
+def _completed(result: Owned) -> list[tuple[Any, Any]]:
+    """What is read after the list, to tell whether it changed."""
+    return [(r["stats"].get("downloads_total"), r["unreleased"]) for r in result.repositories]
+
+
+async def _complete(hass: HomeAssistant, result: Owned) -> None:
+    """After the list is given: the downloads of the former releases and the commits waiting for a release, only those
+    that may have changed, then the open panels updated."""
+    before = _completed(result)
+    # One at a time: a list fetched meanwhile takes what this one read, rather than asking for it too
+    async with hass.data.setdefault(DOMAIN, {}).setdefault("owned_complete_lock", asyncio.Lock()):
+        if current_owned(hass) is not result:
+            return
+        await asyncio.gather(_count_downloads(hass, result), _update_unreleased(hass, result))
+    if current_owned(hass) is result and _completed(result) != before:
         async_dispatcher_send(hass, SIGNAL_OWNED_UPDATED)
 
 
 async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:
     """The token user's own repositories, from the cache unless stale or ``refresh`` — with a background fetch,
-    its result is kept until the next one. The commits since each latest release follow in the background: reading
-    them for a hundred repositories takes much longer than the list."""
+    its result is kept until the next one. What takes a query per repository follows in the background, for those that
+    changed: the list shows at once, with the totals and the commits known so far."""
     poller = hass.data.get(DOMAIN, {}).get("owned_poller")
     minutes = poller.minutes if poller else 0
-    pending: list[dict[str, Any]] = []
+    fetched = False
 
     async def prepare(result: Owned) -> None:
-        await asyncio.gather(_count_all_releases(hass, result.repositories), _read_account(hass, result))
-        pending.extend(_known_unreleased(hass, result.repositories))
+        nonlocal fetched
+        fetched = True
+        await _load_unreleased(hass)
+        _known_unreleased(hass, result.repositories)
+        await asyncio.gather(_add_downloads(hass, result), _read_account(hass, result))
 
-    # Subscribers read current_owned directly, so publish only after all counts finish.
+    # Subscribers read current_owned directly: published once the known totals are in
     lock = hass.data.setdefault(DOMAIN, {}).setdefault("owned_fetch_lock", asyncio.Lock())
     async with lock:
         result = await async_cached_viewer(
@@ -547,10 +620,8 @@ async def async_owned(hass: HomeAssistant, refresh: bool = False) -> Owned:
             max(CACHE_SECONDS, minutes * 60 + 60),
             prepare=prepare,
         )
-    if pending and not result.error:
-        hass.async_create_background_task(
-            _complete_unreleased(hass, result, pending), "github_card commits since the latest releases"
-        )
+    if fetched and not result.error:
+        hass.async_create_background_task(_complete(hass, result), "github_card downloads and commits")
     return result
 
 

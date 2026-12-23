@@ -2,7 +2,7 @@
 
 The list comes from one paginated GitHub GraphQL query with the access token of the GitHub integration (the
 token user's own repositories, archived ones left out, 50 per page): every branch but the default one, with the
-date of its last commit and its open pull request, if any. A repository with more than 100 branches has the rest
+date of its last commit and its open pull request, if any. A repository with more than 20 branches has the rest
 read by follow-up queries, side by side, newest first. In a fork, only the user's own branches are kept: an open pull
 request from it, or its last commit theirs and no branch of that name in the upstream project (a branch of the
 upstream project it carries is not theirs, even when its last commit is a contribution of theirs). The panel keeps
@@ -44,9 +44,11 @@ _LOGGER = logging.getLogger(__name__)
 GRAPHQL_URL = "https://api.github.com/graphql"
 CACHE_SECONDS = 300
 CACHE = "branches"
+STATES_CACHE = "branch_states"  # the state of each branch, and the commits it was told from
 MAX_PAGES = 40  # 2,000 repositories
 SERVER_ERROR_TRIES = 2
 MAX_DELETE = 200
+REFS_FIRST = 20  # branches read with the list: GitHub counts what is asked for, not what there is
 REF_PAGES = 20  # 2,000 branches per repository
 REF_BATCH = 10  # repositories per follow-up query
 UPSTREAM_BATCH = 50  # branch names looked up in upstream projects per query
@@ -61,7 +63,7 @@ BRANCH_RE = re.compile(
 )
 
 REF = (
-    "name target { ... on Commit { committedDate author { user { login } } } } "
+    "name target { ... on Commit { oid committedDate author { user { login } } } } "
     "associatedPullRequests(states: OPEN, first: 1) { nodes { number url } }"
 )
 QUERY = (
@@ -75,8 +77,10 @@ query($endCursor: String) {
         nameWithOwner
         isFork
         parent { nameWithOwner }
-        defaultBranchRef { name }
-        refs(refPrefix: "refs/heads/", first: 100, """
+        defaultBranchRef { name target { oid } }
+        refs(refPrefix: "refs/heads/", first: """
+    + str(REFS_FIRST)
+    + """, """
     + REFS_ORDER
     + """) {
           totalCount
@@ -131,6 +135,7 @@ def read(pages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str | None]
                 {
                     "name": repo["nameWithOwner"],
                     "default": (repo.get("defaultBranchRef") or {}).get("name"),
+                    "head": ((repo.get("defaultBranchRef") or {}).get("target") or {}).get("oid"),
                     "fork": bool(repo.get("isFork")),
                     "parent": (repo.get("parent") or {}).get("nameWithOwner"),
                     "refs": [r for r in refs.get("nodes") or [] if r],
@@ -287,6 +292,42 @@ async def _states(hass: HomeAssistant, token: str, branches: list[dict[str, Any]
             branch.update(branch_state(data.get(f"b{i}")))
 
     await asyncio.gather(*(_batch(branches[i : i + STATE_BATCH]) for i in range(0, len(branches), STATE_BATCH)))
+
+
+def _marks(repos: list[dict[str, Any]]) -> dict[tuple[str, str], tuple[str, str]]:
+    """What the state of each branch depends on: its last commit and that of the default branch. Not in a fork, whose
+    branches are merged in the upstream project."""
+    return {
+        (repo["name"], ref["name"]): (ref["target"]["oid"], repo["head"])
+        for repo in repos
+        if repo.get("head") and not repo["fork"]
+        for ref in repo["refs"]
+        if (ref.get("target") or {}).get("oid")
+    }
+
+
+async def _known_states(
+    hass: HomeAssistant,
+    token: str,
+    branches: list[dict[str, Any]],
+    marks: dict[tuple[str, str], tuple[str, str]],
+) -> None:
+    """The state of each branch, asked again only when the branch or the default one has moved since."""
+    known = hass.data.setdefault(DOMAIN, {}).get(STATES_CACHE) or {}
+    asked = []
+    for branch in branches:
+        key = (branch["repo"], branch["branch"])
+        mark, state = known.get(key, (None, None))
+        if mark and mark == marks.get(key):
+            branch.update(state)
+        else:
+            asked.append(branch)
+    await _states(hass, token, asked)
+    hass.data[DOMAIN][STATES_CACHE] = {
+        key: (marks[key], {k: b.get(k) for k in ("state", "merged_pr", "ahead")})
+        for b in branches
+        if (key := (b["repo"], b["branch"])) in marks and b.get("state")
+    }
 
 
 async def _post(session: aiohttp.ClientSession, token: str, query: str) -> dict[str, Any] | None:
@@ -466,9 +507,10 @@ async def async_branches(hass: HomeAssistant, refresh: bool = False) -> Branches
             _LOGGER.warning("GitHub Card: GitHub read the branches only in part: %s", "; ".join(warnings[:3]))
         result.partial = bool(warnings) or not complete
         result.branches = branches_of(result.raw, result.login)
+        marks = _marks(result.raw)
         result.raw = []
         if token:
-            await _states(hass, token, result.branches)
+            await _known_states(hass, token, result.branches, marks)
 
     return await async_cached_viewer(
         hass, CACHE, QUERY, refresh, build, lambda error: Branches(error=error), prepare=prepare, warnings=warnings

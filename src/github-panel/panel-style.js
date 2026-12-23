@@ -261,6 +261,22 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     @container (max-width:420px) { .gh-scene { display:none; } .bhead { right:0; } }
     /* Tiles and rows */
     .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; }
+    /* Running CI: a run's state, its jobs, the releases told apart */
+    .ic.run .i { animation:gh-turn 1.1s linear infinite; } @keyframes gh-turn { to { transform:rotate(360deg); } }
+    .ic.run { color:color-mix(in srgb, var(--tone-warn) 70%, var(--primary-text-color)); background:color-mix(in srgb, var(--tone-warn) 16%, transparent); }
+    .ic.wait { color:var(--secondary-text-color); background:color-mix(in srgb, var(--secondary-text-color) 14%, transparent); }
+    .row.rel { border-color:color-mix(in srgb, #3b82f6 45%, transparent); background:color-mix(in srgb, #3b82f6 7%, var(--gh-sec)); }
+    .rmeta { display:flex; align-items:center; gap:6px; flex:none; } .rmeta .rev { display:inline-flex; align-items:center; gap:4px; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .rmeta .rev .i { width:12px; height:12px; flex:none; } .rmeta .dur { font-size:12.5px; font-variant-numeric:tabular-nums; min-width:64px; text-align:right; color:var(--secondary-text-color); }
+    .rev.info2 { color:color-mix(in srgb, #3b82f6 60%, var(--primary-text-color)); background:color-mix(in srgb, #3b82f6 15%, transparent); }
+    .jobs { display:flex; flex-direction:column; gap:2px; } .job { display:flex; align-items:center; gap:8px; font-size:13px; padding:5px 0; min-width:0; }
+    .job .i { width:16px; height:16px; flex:none; color:var(--secondary-text-color); } .job.done .i { color:var(--tone-good); } .job.bad .i { color:var(--tone-bad); } .job.now .i { color:var(--tone-warn); animation:gh-turn 1.1s linear infinite; }
+    .job .jn { font-weight:500; } .job .js { color:var(--secondary-text-color); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; } .job .jt { color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+    .rmeta .rev:has(.i)::before { display:none; }
+    #runs .act.stop { min-width:0; } #runs .act.stop .i { color:var(--tone-bad); }
+    @media (prefers-reduced-motion: reduce) { .ic.run .i, .job.now .i { animation:none; } }
+    #runs { container-type:inline-size; }
+    @container (max-width:600px) { #runs .row:not(.confirm) { flex-wrap:wrap; } #runs .row .who { flex:1 1 calc(100% - 90px); } #runs .rmeta { order:2; flex:1 1 0; padding-left:36px; min-width:0; } #runs .rmeta .dur { margin-left:auto; } #runs .rmeta .ev, #runs .row.rel .rev.muted { display:none; } #runs .rmeta .dur { white-space:nowrap; } #runs .act.stop { padding:8px; } #runs .act.stop, #runs .row .link { order:3; } #runs .act.stop span { display:none; } }
     .rate { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; font-size:12.5px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; } .rate:empty { display:none; }
     /* My repositories: the counters in pairs, four in a row, two on a phone */
     #owned .kpis { grid-template-columns:repeat(4, minmax(0, 1fr)); }

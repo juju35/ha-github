@@ -62,4 +62,5 @@ export default [
   "Pull requests liées", "Ouverte", "Mergée", "Fermée", "Issues liées",
   "Audit de sécurité", "L'assistant lit tout le code du dépôt et te donne les failles trouvées, avec leur gravité et une correction. Il ne modifie rien sans ton accord et n'en publie aucune.", "Tout auditer", "L'assistant audite la sécurité de tous tes dépôts ({n}), hors archivés et forks, par lots. Il te donne les failles trouvées, ne modifie rien sans ton accord et n'en publie aucune.",
   "Requêtes GitHub restantes", "Remise à zéro à {time}",
+  "CI en cours", "En cours", "En attente", "Releases", "{n} en cours · {m} en attente", "Aucune CI en cours", "Actualisé toutes les 30 s tant que l’onglet est ouvert", "manuel", "planifié", "pull request", "push", "étape {n}/{total}", "Annuler", "Annuler l’exécution", "Laisser tourner", "Annuler {workflow} sur {repo} ?", "Annuler la release de {repo} ? Ce qui est déjà publié le reste.", "déjà terminée", "annulée",
 ];

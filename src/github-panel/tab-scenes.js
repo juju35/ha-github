@@ -84,6 +84,25 @@ export const GITHUB_PANEL_SCENES = (() => {
       o += bad ? C(234, 44, 5.5, "#f85149", 'stroke="#fff" stroke-width="1.2"') + L("M232 42l4 4M236 42l-4 4", "#fff", 1.5) : "";
       return o;
     },
+    runs(n, s) {
+      const k = (a, b) => (n ? b : a); let o = "";
+      const on = s.is === "on";
+      // Workshop wall with its windows
+      for (let x = LEFT + 10; x < RIGHT; x += 74) o += R(x, 8, 52, 22, k("#cfe6f5", "#1c2c49"), 2, `stroke="${k("#a9b8c6", "#3a4a60")}" stroke-width="1.6"`) + L(`M${x + 26} 8v22M${x} 19h52`, k("#a9b8c6", "#3a4a60"), 1.2);
+      // Conveyor from end to end, its rollers and legs
+      o += R(LEFT, 62, WIDTH, 5, k("#5b6876", "#2d3949")) + row(68.5, 3, 3, 9, 0, k("#8a97a5", "#50607a")) + row(75, 10, 4, 74, 20, k("#77848f", "#3c4a5e"));
+      // Parcels going to the testing gate, checked after it
+      const box = (x, c, d) => R(x, 48, 18, 14, c, 1.5) + R(x + 7, 48, 4, 14, d);
+      let boxes = "";
+      for (let x = LEFT + 6; x < 330; x += 42) if (x < 176 || x > 214) boxes += box(x, k("#d9a766", "#94714e"), k("#b98548", "#6f5236")) + (x > 214 ? tick(x + 9, 44, 4.5) : "");
+      o += on ? `<g class="gp-belt">${boxes}</g>` : boxes;
+      // Testing gate with its lamp and its screen
+      o += R(178, 26, 34, 36, "#1f6feb", 3) + R(182, 40, 26, 22, k("#12305f", "#0b1c3b"), 1.5) + R(181, 29.5, 28, 7, "#0d1b33", 1) + L("M183 33h5l2 -2.500l3 4.500l2 -2h12", "#4ade80", 1.2, on ? 'class="gp-blink"' : "");
+      o += R(193, 20, 4, 6, "#59636f") + C(195, 17, 4, on ? "#ffb020" : "#4ade80") + (on ? C(195, 17, 7, "#ffb020", 'opacity=".3" class="gp-blink"') : "");
+      // Robot arm putting a parcel down
+      o += R(268, 76, 20, 4, "#59636f", 1) + G("", L("M278 62V44L300 28L312 38", "#f0a020", 5) + C(278, 44, 3.6, "#59636f") + C(300, 28, 3.2, "#59636f") + L("M308 40l8 -1M309 40v5M316 39v5", "#59636f", 2));
+      return o;
+    },
     myissues(n, s) {
       const k = (a, b) => (n ? b : a); let o = "";
       const wd = k("#a9764a", "#6d4a31"), wd2 = k("#8b5d38", "#523622"), full = s.count > 0;
@@ -311,6 +330,7 @@ export function githubPanelSceneStyle() {
   // [light sky, dark sky, light floor [slab, joint, edge], dark floor, width of a slab]
   const looks = {
     owned: ["#edf1f7,#d3dbe8", "#1b2230,#273142", ["#dcb077", "#c79a5f", "#b98a5c"], ["#5b4630", "#4a3825", "#6b5335"], 40],
+    runs: ["#e3eaf1,#d5dee8", "#141d2c,#212d41", ["#a3adb8", "#8c97a3", "#77828f"], ["#39455a", "#2b3547", "#4b586d"], 37],
     myissues: ["#f1efe2,#dfe3cd", "#25281f,#33372a", ["#b98d6a", "#9d7350", "#8b6242"], ["#4a3527", "#3a291d", "#5f4635"], 24],
     mine: ["#cfe9f8,#eaf5ea", "#17223b,#22384a", ["#a7a29a", "#8f8a82", "#7d7870"], ["#3a3c42", "#2c2e34", "#4b4e55"], 9],
     repos: ["#d6cdf0,#fbdfd3", "#0e1433,#232c5c", ["#7a639f", "#6b558f", "#5d4a86"], ["#141a3a", "#0e1330", "#28315c"], 70],

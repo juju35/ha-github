@@ -411,3 +411,29 @@ async def test_branches_are_told_apart(hass, github, aioclient_mock: AiohttpClie
     # A query that failed leaves its branches unknown, the others are told apart
     assert [b["state"] for b in result.branches] == ["merged", "contained", None]
     assert result.error is None
+
+
+async def test_states_asked_again_only_after_a_move(hass, monkeypatch):
+    asked = []
+
+    async def states(_hass, _token, found):
+        asked.append([b["branch"] for b in found])
+        for b in found:
+            b.update({"state": None if b["branch"] == "odd" else "unmerged", "merged_pr": None, "ahead": 1})
+
+    monkeypatch.setattr(br, "_states", states)
+
+    async def fetch(head="h1", tip="t1", fork=False):
+        refs = [{"name": n, "target": {"oid": tip if n == "a" else "t9"}} for n in ("a", "b", "odd")]
+        repo = {"name": "me/x", "default": "main", "head": head, "fork": fork, "refs": refs}
+        rows = [{"repo": "me/x", "branch": n} for n in ("a", "b", "odd")]
+        await br._known_states(hass, "t", rows, br._marks([repo]))
+        assert [r["state"] for r in rows] == ["unmerged", "unmerged", None]
+        return asked.pop()
+
+    assert await fetch() == ["a", "b", "odd"]
+    # Told apart once; the one GitHub did not tell is asked again
+    assert await fetch() == ["odd"]
+    assert await fetch(tip="t2") == ["a", "odd"]
+    assert await fetch(tip="t2", head="h2") == ["a", "b", "odd"]
+    assert await fetch(tip="t2", head="h2", fork=True) == ["a", "b", "odd"]

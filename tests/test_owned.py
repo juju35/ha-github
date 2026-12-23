@@ -7,10 +7,10 @@ import pytest
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, flush_store
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
-from custom_components.github_card import owned
+from custom_components.github_card import items, owned
 from custom_components.github_card.branches import GRAPHQL_URL
 from custom_components.github_card.const import SIGNAL_OWNED_UPDATED
 
@@ -209,39 +209,42 @@ def test_downloads_total_counted_after_the_list():
     latest = {"name": "v2", "tagName": "v2", "url": "u", "releaseAssets": {"nodes": [{"downloadCount": 3}]}}
     repo = owned.repository(_node("ha-a", latestRelease=latest))
     assert repo["stats"]["latest_release_downloads"] == 3
-    assert repo["stats"]["downloads_total"] is None and repo["_count_releases"] is True
+    assert repo["stats"]["downloads_total"] is None
     assert owned._marketplace_file({"hacs": {"text": '{"name": "A", "filename": "a-card.js"}'}}) == "a-card.js"
     assert owned._marketplace_file({"hacs": {"text": "{"}}) == ""
     assert owned._marketplace_file({"hacs": None}) == ""
     # No release: nothing to count
-    assert "_count_releases" not in owned.repository(_node("ha-b"))
+    assert owned._owned([_page([_node("ha-b"), _node("ha-a", latestRelease=latest)])["data"]], 1.0).releases == {
+        "juju35/ha-a": latest
+    }
+
+
+def _latest(tag="v1", **files):
+    nodes = [{"name": n.replace("_", "."), "downloadCount": c} for n, c in files.items()]
+    return {"name": tag, "tagName": tag, "url": "u", "releaseAssets": {"nodes": nodes}}
+
+
+async def _totals(hass, refresh=True):
+    """The totals once what follows the list is read."""
+    result = await owned.async_owned(hass, refresh=refresh)
+    first = [r["stats"]["downloads_total"] for r in result.repositories]
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return first, [r["stats"]["downloads_total"] for r in result.repositories]
 
 
 async def test_downloads_total_every_release_of_every_repository(hass, github, aioclient_mock: AiohttpClientMocker):
-    latest = {"name": "v9", "tagName": "v9", "url": "u", "releaseAssets": {"nodes": [{"downloadCount": 1}]}}
+    page = _page([_node("ha-a", latestRelease=_latest("v9", a_js=70)), _node("ha-b")])
+    past = _releases({"a.fr.js": 20, "a.js": 21, "a.de.js": 20}, {"old-card.js": 9, "old-card.fr.js": 9}, cursor="c1")
+    # Only the file the Marketplace installs counts (not the language files), the first one of an older release
+    # without it; the latest release comes with the list, not counted twice
+    newest = _releases({"a.js": 70})
+    newest["nodes"][0]["tagName"] = "v9"
     answers = iter(
         [
-            _page(
-                [
-                    _node("ha-a", latestRelease=latest),
-                    _node("ha-b"),
-                ]
-            ),
-            # ha-a: two pages of releases; only the file the Marketplace installs counts (not the language files),
-            # the first asset of an older release without it
-            {
-                "data": {
-                    "repository": {
-                        "hacs": {"text": '{"filename": "a-card.js"}'},
-                        "releases": _releases(
-                            {"a-card.i18n.fr.js": 20, "a-card.js": 21, "a-card.i18n.de.js": 20},
-                            {"old-card.js": 9, "old-card.i18n.fr.js": 9},
-                            cursor="c1",
-                        ),
-                    }
-                }
-            },
-            {"data": {"repository": {"releases": _releases({"a-card.js": 70})}}},
+            page,
+            {"data": {"repository": {"hacs": {"text": '{"filename": "a.js"}'}, "releases": past}}},
+            {"data": {"repository": {"releases": newest}}},
+            _page([_node("ha-a", latestRelease=_latest("v9", a_js=75)), _node("ha-b")]),
         ]
     )
 
@@ -249,43 +252,83 @@ async def test_downloads_total_every_release_of_every_repository(hass, github, a
         return AiohttpClientMockResponse(method, url, json=next(answers))
 
     aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
-    result = await owned.async_owned(hass)
-    a, b = result.repositories
-    assert a["stats"]["downloads_total"] == 100 and "_count_releases" not in a
-    assert b["stats"]["downloads_total"] is None
+    # The list first, then the count of the former releases
+    assert await _totals(hass) == ([None, None], [100, None])
     assert aioclient_mock.call_count == 3
-    # From the cache: nothing counted again
-    assert (await owned.async_owned(hass)).repositories[0]["stats"]["downloads_total"] == 100
+    # From the cache: nothing asked; refreshed: the list alone, with the new downloads of the latest release
+    assert (await _totals(hass, refresh=False))[0] == [100, None]
     assert aioclient_mock.call_count == 3
+    assert await _totals(hass) == ([105, None], [105, None])
+    assert aioclient_mock.call_count == 4
 
 
-async def test_downloads_total_never_goes_down(hass, github, aioclient_mock: AiohttpClientMocker, monkeypatch):
-    monkeypatch.setattr(owned, "COUNT_RETRY_SECONDS", 0)
-    latest = {"name": "v1", "tagName": "v1", "url": "u", "releaseAssets": {"nodes": []}}
-    answers = iter(
-        [
-            _page([_node("ha-a", latestRelease=latest)]),
-            {"data": {"repository": {"releases": _releases({"a.js": 50})}}},
-            # Next fetch: a release deleted (lower), then a count that fails
-            _page([_node("ha-a", latestRelease=latest)]),
-            {"data": {"repository": {"releases": _releases({"a.js": 20})}}},
-            _page([_node("ha-a", latestRelease=latest)]),
-            *[{"errors": [{"message": "timeout"}]}] * 3,
-            _page([_node("ha-a", latestRelease=latest)]),
-            {"data": {"repository": {"releases": _releases({"a.js": 60})}}},
-        ]
+async def test_downloads_counted_again_after_a_release_or_a_day(hass, github, monkeypatch, hass_storage):
+    latest = [_latest("v1", a_js=5)]
+    monkeypatch.setattr(
+        "custom_components.github_card.branches.async_viewer_pages",
+        AsyncMock(side_effect=lambda *_: ([_page([_node("ha-a", latestRelease=latest[0])])["data"]], None)),
     )
+    asked = []
 
-    async def answer(method, url, data):
-        return AiohttpClientMockResponse(method, url, json=next(answers))
+    async def count(_session, _token, _name, tag):
+        asked.append(tag)
+        return {"tag": tag, "past": 50 * len(asked), "file": "a.js", "at": owned.time.time()}
 
-    aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
-    totals = [
-        (await owned.async_owned(hass, refresh=True)).repositories[0]["stats"]["downloads_total"] for _ in range(4)
-    ]
-    assert totals == [50, 50, 50, 60]
+    monkeypatch.setattr(owned, "_count_releases", count)
+    assert await _totals(hass) == ([None], [55])
+    assert await _totals(hass) == ([55], [55]) and asked == ["v1"]
+    # A new release: the last total known meanwhile, then the former latest one counted among the others
+    latest[0] = _latest("v2", a_js=0)
+    assert await _totals(hass) == ([55], [100]) and asked == ["v1", "v2"]
+    # After a restart: read from the storage, nothing asked
+    await flush_store(hass.data[owned.DOMAIN]["owned_kept"][0])
+    assert hass_storage["github_card.owned"]["data"]["downloads"]["juju35/ha-a"]["past"] == 100
+    hass.data[owned.DOMAIN].clear()
+    assert await _totals(hass) == ([100], [100]) and asked == ["v1", "v2"]
+    # A day later
+    kept = (await owned.async_kept(hass))["downloads"]["juju35/ha-a"]
+    kept["at"] -= owned.COUNT_AGE_SECONDS + 1
+    assert await _totals(hass) == ([100], [150]) and asked == ["v1", "v2", "v2"]
+
+
+async def test_two_refreshes_count_once(hass, github, monkeypatch):
+    page = _page([_node("ha-a", latestRelease=_latest("v1", a_js=5))])["data"]
+    monkeypatch.setattr(
+        "custom_components.github_card.branches.async_viewer_pages", AsyncMock(return_value=([page], None))
+    )
+    go, asked = asyncio.Event(), []
+
+    async def count(_session, _token, _name, tag):
+        asked.append(tag)
+        await go.wait()
+        return {"tag": tag, "past": 50, "file": "a.js", "at": owned.time.time()}
+
+    monkeypatch.setattr(owned, "_count_releases", count)
+    updates = []
+    async_dispatcher_connect(hass, SIGNAL_OWNED_UPDATED, callback(lambda: updates.append(1)))
+    await owned.async_owned(hass, refresh=True)
+    await asyncio.sleep(0)
+    second = await owned.async_owned(hass, refresh=True)
+    go.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert asked == ["v1"] and second.repositories[0]["stats"]["downloads_total"] == 55 and updates == [1]
+
+
+async def test_downloads_total_never_goes_down(hass, github, monkeypatch):
+    page = _page([_node("ha-a", latestRelease=_latest())])["data"]
+    monkeypatch.setattr(
+        "custom_components.github_card.branches.async_viewer_pages", AsyncMock(return_value=([page], None))
+    )
+    # A release deleted (lower), then a count that fails, then more
+    answers = iter([50, 20, "http_403", 60])
+
+    async def count(_session, _token, _name, tag):
+        past = next(answers)
+        return past if isinstance(past, str) else {"tag": tag, "past": past, "file": "", "at": 0}
+
+    monkeypatch.setattr(owned, "_count_releases", count)
+    assert [(await _totals(hass))[1][0] for _ in range(4)] == [50, 50, 50, 60]
     # The highest, saved for the next restarts
-    await hass.async_block_till_done()
     _store, seen = await owned._downloads_store(hass)
     assert seen == {"juju35/ha-a": 60}
 
@@ -306,7 +349,7 @@ async def test_downloads_count_asked_again(hass, github, aioclient_mock: Aiohttp
         return a if isinstance(a, AiohttpClientMockResponse) else AiohttpClientMockResponse(method, url, json=a)
 
     aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
-    assert (await owned.async_owned(hass)).repositories[0]["stats"]["downloads_total"] == 7
+    assert (await _totals(hass))[1] == [7]
 
 
 async def test_downloads_total_unknown_on_error(hass, github, aioclient_mock: AiohttpClientMocker, monkeypatch, caplog):
@@ -318,7 +361,7 @@ async def test_downloads_total_unknown_on_error(hass, github, aioclient_mock: Ai
         return AiohttpClientMockResponse(method, url, json=next(answers))
 
     aioclient_mock.post(GRAPHQL_URL, side_effect=answer)
-    assert (await owned.async_owned(hass)).repositories[0]["stats"]["downloads_total"] is None
+    assert (await _totals(hass))[1] == [None]
     assert "1 of 1 repositories not counted" in caplog.text and "RATE_LIMITED ×1" in caplog.text
 
 
@@ -362,7 +405,6 @@ async def test_owned_server_error_asked_again(hass, github, aioclient_mock: Aioh
 
 
 async def test_repo_items_one_repository_cached(hass, github, aioclient_mock: AiohttpClientMocker):
-    from custom_components.github_card import items
 
     node = {
         "number": 3,
@@ -400,7 +442,6 @@ async def test_repo_items_one_repository_cached(hass, github, aioclient_mock: Ai
 
 
 async def test_repo_items_missing_repository(hass, github, aioclient_mock: AiohttpClientMocker):
-    from custom_components.github_card import items
 
     aioclient_mock.post(
         GRAPHQL_URL,
@@ -528,7 +569,6 @@ async def test_turned_off_before_the_first_fetch_runs(hass):
 
 
 def test_todo_query_and_parse_leave_out_my_pull_requests():
-    from custom_components.github_card import items
 
     query = items.build_todo_query("juju35")
     assert '"user:juju35 is:open archived:false is:issue sort:updated-desc"' in query
@@ -573,7 +613,6 @@ def test_todo_query_and_parse_leave_out_my_pull_requests():
 
 
 async def test_owned_todo_cached_and_login_from_github(hass, github, aioclient_mock: AiohttpClientMocker):
-    from custom_components.github_card import items
 
     # No account device: the login is asked from GitHub first, then the search
     aioclient_mock.post(
@@ -614,7 +653,6 @@ def test_sidebar_totals_followed_others_plus_my_repositories():
 
 
 async def test_todo_counts_all_open_items_under_the_login(hass, github, aioclient_mock: AiohttpClientMocker):
-    from custom_components.github_card import items
 
     aioclient_mock.post(
         GRAPHQL_URL,
@@ -654,7 +692,6 @@ async def test_caches_forgotten_when_the_token_changes(hass):
 
 
 async def test_todo_reads_every_page_of_issues(hass, github, aioclient_mock: AiohttpClientMocker):
-    from custom_components.github_card import items
 
     node = {"title": "T", "url": "u", "comments": {"totalCount": 0}, "labels": {"nodes": []}}
 
@@ -694,29 +731,26 @@ async def test_downloads_without_assets(monkeypatch, assets, expected):
         return {"releases": _releases({}, assets)}, None
 
     monkeypatch.setattr(owned, "_releases_page", page)
-    repo = {"name": "owner/card", "stats": {}}
-    assert await owned._count_releases(None, "", repo) is None
-    assert repo["stats"]["downloads_total"] == expected
+    assert (await owned._count_releases(None, "", "owner/card", "v9"))["past"] == expected
 
 
-async def test_owned_cache_stays_complete_during_refresh(hass, github, aioclient_mock, monkeypatch):
-    previous = owned.Owned([{"name": "owner/a", "stats": {"downloads_total": 150}}])
-    hass.data.setdefault(owned.DOMAIN, {})[owned.CACHE] = previous
+async def test_owned_cache_stays_complete_during_refresh(hass, github, aioclient_mock):
+    """The totals known so far are in the list before it replaces the former one."""
+    _store, seen = await owned._downloads_store(hass)
+    seen.update({"juju35/a": 151, "juju35/b": 42})
     aioclient_mock.post(GRAPHQL_URL, json=_page([_node("a"), _node("b")]))
-
-    async def count(hass, repos):
-        repos[0]["stats"]["downloads_total"] = 151
-        assert owned.current_owned(hass) is previous
-        repos[1]["stats"]["downloads_total"] = 42
-
-    monkeypatch.setattr(owned, "_count_all_releases", count)
     result = await owned.async_owned(hass, refresh=True)
     assert owned.current_owned(hass) is result
     assert sum(r["stats"]["downloads_total"] for r in result.repositories) == 193
 
 
+async def test_todo_read_once_by_both_background_fetches(hass, github):
+    kept = items.Items(fetched_at=items.time.time() - 10)
+    hass.data.setdefault(owned.DOMAIN, {})["owned_todo"] = kept
+    assert await items.async_owned_todo(hass, refresh=True, max_age=50) is kept
+
+
 def test_closed_issues_commented_after_closing():
-    from custom_components.github_card import items
 
     query = items.build_todo_query("juju35")
     assert '"user:juju35 is:closed archived:false is:issue sort:updated-desc"' in query
@@ -920,7 +954,7 @@ async def test_the_list_does_not_wait_for_the_unreleased_commits(hass, github, m
     monkeypatch.setattr(
         "custom_components.github_card.branches.async_viewer_pages", AsyncMock(return_value=([page], None))
     )
-    monkeypatch.setattr(owned, "_count_all_releases", AsyncMock())
+    monkeypatch.setattr(owned, "_count_downloads", AsyncMock())
     answer = asyncio.Event()
 
     async def since(_session, _token, _repo):

@@ -62,4 +62,5 @@ export default [
   "Pull request collegate", "Aperta", "Unita", "Chiusa", "Issue collegate",
   "Audit di sicurezza", "L'assistente legge tutto il codice del repository e ti indica le vulnerabilità trovate, con gravità e correzione. Non modifica nulla senza il tuo consenso e non ne pubblica nessuna.", "Controlla tutti", "L'assistente verifica la sicurezza di tutti i tuoi repository ({n}), esclusi archiviati e fork, a gruppi. Ti indica le vulnerabilità, non modifica nulla senza il tuo consenso e non ne pubblica nessuna.",
   "Richieste GitHub rimanenti", "Si azzera alle {time}",
+  "CI in corso", "In corso", "In coda", "Release", "{n} in corso · {m} in coda", "Niente in corso", "Aggiornato ogni 30 s finché la scheda è aperta", "manuale", "pianificato", "pull request", "push", "passo {n}/{total}", "Annulla", "Annulla l’esecuzione", "Lascia continuare", "Annullare {workflow} su {repo}?", "Annullare la release di {repo}? Ciò che è già pubblicato resta.", "già terminata", "annullata",
 ];

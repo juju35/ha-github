@@ -62,4 +62,5 @@ export default [
   "Propojené pull requesty", "Otevřený", "Sloučený", "Zavřený", "Propojené issues",
   "Bezpečnostní audit", "Asistent přečte celý kód repozitáře a uvede nalezené zranitelnosti se závažností a opravou. Bez tvého souhlasu nic nezmění a žádnou nezveřejní.", "Audit všech", "Asistent po dávkách prověří bezpečnost všech tvých repozitářů ({n}) kromě archivovaných a forků. Uvede zranitelnosti, bez tvého souhlasu nic nezmění a žádnou nezveřejní.",
   "Zbývající požadavky GitHub", "Obnoví se v {time}",
+  "Probíhající CI", "Probíhá", "Čeká", "Vydání", "{n} probíhá · {m} čeká", "Nic neprobíhá", "Obnovuje se každých 30 s, dokud je karta otevřená", "ručně", "naplánováno", "pull request", "push", "krok {n}/{total}", "Zrušit", "Zrušit běh", "Nechat běžet", "Zrušit {workflow} v {repo}?", "Zrušit vydání {repo}? Co je již zveřejněno, zůstane.", "již dokončeno", "zrušeno",
 ];
