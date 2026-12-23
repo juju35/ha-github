@@ -712,7 +712,7 @@ test("My repositories: a failing CI on the default branch comes first, flagged, 
   p._ownedCiOnly = true;
   p._filterOwned(host);
   assert.deepEqual(rows.map((r) => r.hidden), [true, false, false]);
-  assert.equal(count.textContent, "2");
+  assert.equal(count.textContent, "2 / 3");
   p._ownedQuery = "y";
   p._filterOwned(host);
   assert.deepEqual(rows.map((r) => r.hidden), [true, false, true]);
@@ -949,11 +949,11 @@ test("My repositories: the search hides the rows in place", () => {
   p._ownedQuery = "HA-B";
   p._filterOwned(host);
   assert.deepEqual(rows.map((r) => r.hidden), [true, false]);
-  assert.equal(count.textContent, "1");
+  assert.equal(count.textContent, "1 / 2");
   assert.equal(empty.hidden, true);
   p._ownedQuery = "zzz";
   p._filterOwned(host);
-  assert.equal(count.textContent, "0");
+  assert.equal(count.textContent, "0 / 2");
   assert.equal(empty.hidden, false);
 });
 
@@ -1124,6 +1124,29 @@ test("one card per tab: the counter once, Refresh as a named icon", () => {
   p._drawMyIssues(host);
   assert.equal(host.innerHTML.split("Ouvertes").length - 1, 1);
   assert.match(host.innerHTML, /data-action="myissues-refresh" title="Actualiser" aria-label="Actualiser"/);
+});
+
+test("My repositories: a filter shows that it is on, and how many it leaves", () => {
+  const p = panel();
+  const host = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  p._owned = { repositories: [{ name: "juju35/ha-a", stats: {}, latest: {} }], fetched_at: 1, error: null };
+  p._drawOwned(host);
+  // A filter on: a button shows all the repositories again
+  assert.doesNotMatch(host.innerHTML, /owned-all/);
+  p._owned.repositories[0].unreleased = { tag: "v1.0.0", commits: [{ sha: "a", title: "feat: x" }] };
+  p._ownedWaitOnly = true;
+  p._drawOwned(host);
+  assert.match(host.innerHTML, /data-action="owned-all".*Tous les dépôts/);
+  p._ownedWaitOnly = false;
+  const count = { textContent: "" };
+  const rows = ["ha-a", "ha-b"].map((text) => ({ dataset: { text } }));
+  const list = { querySelectorAll: () => rows, querySelector: (sel) => (sel === ".owned-count" ? count : null) };
+  p._ownedQuery = "ha-a";
+  p._filterOwned(list);
+  assert.equal(count.textContent, "1 / 2");
+  p._ownedQuery = "";
+  p._filterOwned(list);
+  assert.equal(count.textContent, "2");
 });
 
 test("top bar: every tab has its own picture, day and night, without ids", () => {

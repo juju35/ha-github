@@ -230,8 +230,9 @@ class GitHubPanelOwned {
    * hundred repositories, and the field keeps its focus. A redraw (sort, refresh) applies it through `_ownedRows`. */
   _filterOwned(host) {
     const q = this._ownedQuery.trim().toLowerCase();
+    const rows = [...(host.querySelectorAll?.(".row[data-owned]") || [])];
     let shown = 0;
-    for (const row of host.querySelectorAll?.(".row[data-owned]") || []) {
+    for (const row of rows) {
       const show = (!q || row.dataset.text.includes(q)) && (!this._ownedCiOnly || row.dataset.ci === "failure") && (!this._ownedWaitOnly || Boolean(row.dataset.wait));
       row.hidden = !show;
       const next = row.nextElementSibling;
@@ -239,7 +240,8 @@ class GitHubPanelOwned {
       if (show) shown += 1;
     }
     const count = host.querySelector?.(".owned-count");
-    if (count) count.textContent = String(shown);
+    // "55 / 193" while the search or a filter hides some
+    if (count) count.textContent = shown < rows.length ? `${shown} / ${rows.length}` : String(shown);
     const empty = host.querySelector?.(".owned-empty");
     if (empty) empty.hidden = shown > 0;
   }
@@ -292,13 +294,17 @@ class GitHubPanelOwned {
     const failing = all.filter((r) => this._ownedCiFailing(r)).length;
     if (!failing) this._ownedCiOnly = false;
     const ciChip = failing
-      ? `<button class="act ci-chip" data-action="owned-ci-only" aria-pressed="${Boolean(this._ownedCiOnly)}">${githubPanelIcon("alert")}${esc(this._t("o_ci_failing", { n: failing }))}</button>`
+      ? `<button class="act ci-chip" data-action="owned-ci-only" aria-pressed="${Boolean(this._ownedCiOnly)}">${githubPanelIcon("alert")}${esc(this._t("o_ci_failing", { n: failing }))}${this._ownedCiOnly ? githubPanelIcon("close") : ""}</button>`
       : "";
     // The same for those waiting for a release
     const waiting = all.filter((r) => this._ownedWaiting(r)).length;
     if (!waiting) this._ownedWaitOnly = false;
     const waitChip = waiting
-      ? `<button class="act ci-chip wait-chip" data-action="owned-wait-only" aria-pressed="${Boolean(this._ownedWaitOnly)}">${githubPanelIcon("release")}${esc(this._t("o_waiting", { n: waiting }))}</button>`
+      ? `<button class="act ci-chip wait-chip" data-action="owned-wait-only" aria-pressed="${Boolean(this._ownedWaitOnly)}">${githubPanelIcon("release")}${esc(this._t("o_waiting", { n: waiting }))}${this._ownedWaitOnly ? githubPanelIcon("close") : ""}</button>`
+      : "";
+    // The rows a filter keeps are already the first ones: the head of the list says it is on, and turns it off
+    const clear = this._ownedCiOnly || this._ownedWaitOnly
+      ? `<button class="act" data-action="owned-all">${githubPanelIcon("close")}${esc(this._t("all_repos"))}</button>`
       : "";
     const sorts = GITHUB_PANEL_OWNED_SORTS.map(
       (v) => `<button data-owned-sort="${v}" aria-pressed="${v === this._ownedSort}">${esc(this._t(`sort_${v}`))}</button>`,
@@ -310,7 +316,7 @@ class GitHubPanelOwned {
           ${ciChip}${waitChip}</div>${waiting ? this._aiSheetHtml("releases") : ""}${this._aiSheetHtml("audits")}${notes}`,
         `${waiting ? this._aiButton("releases", this._t("ai_releases")) : ""}${this._aiAuditable().length ? this._aiButton("audits", this._t("ai_audit_all")) : ""}`, "owned-refresh")}
       <div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("owned"))} · <span class="owned-count">${rows.length}</span></h2>
+        <div class="lhead"><h2 class="lname">${esc(this._t("owned"))} · <span class="owned-count">${rows.length}</span></h2>${clear}
           <div class="seg" role="group" aria-label="${esc(this._t("sort_label"))}">${sorts}</div></div>
         <div class="rows">${rows.map((r) => this._ownedRowHtml(r)).join("")}<div class="note owned-empty"${rows.length ? " hidden" : ""}>${esc(this._t("empty"))}</div></div>
       </div>`;
@@ -325,14 +331,19 @@ class GitHubPanelOwned {
       this._loadOwnedTodo(true);
       if (this._ownedOpen) this._loadRepoItems(this._ownedOpen, true);
     });
-    host.querySelector("[data-action=owned-ci-only]")?.addEventListener("click", () => {
-      this._ownedCiOnly = !this._ownedCiOnly;
-      this._renderOwned();
-    });
-    host.querySelector("[data-action=owned-wait-only]")?.addEventListener("click", () => {
-      this._ownedWaitOnly = !this._ownedWaitOnly;
-      this._renderOwned();
-    });
+    const filter = (action, ciOnly, waitOnly) =>
+      host.querySelector(`[data-action=${action}]`)?.addEventListener("click", () => {
+        this._ownedCiOnly = ciOnly;
+        this._ownedWaitOnly = waitOnly;
+        this._renderOwned();
+        // The list may start at the bottom of the screen, or below: what the filter keeps comes into view
+        const list = host.querySelector(".owned-count")?.closest?.(".card");
+        if ((ciOnly || waitOnly) && list && list.getBoundingClientRect().top > window.innerHeight / 2) list.scrollIntoView({ block: "start" });
+      });
+    // One at a time: a repository rarely waits for a release with a failing CI
+    filter("owned-ci-only", !this._ownedCiOnly, false);
+    filter("owned-wait-only", false, !this._ownedWaitOnly);
+    filter("owned-all", false, false);
     const search = host.querySelector("input[data-owned-search]");
     search?.addEventListener("input", () => {
       this._ownedQuery = search.value;
@@ -348,7 +359,7 @@ class GitHubPanelOwned {
         }
         this._renderOwned();
       });
-    for (const button of host.querySelectorAll("[data-action^=owned-]:not([data-action=owned-expand]):not([data-action=owned-refresh]):not([data-action=owned-ci-only]):not([data-action=owned-wait-only])"))
+    for (const button of host.querySelectorAll("[data-action^=owned-]:not([data-action=owned-expand]):not([data-action=owned-refresh]):not([data-action=owned-ci-only]):not([data-action=owned-wait-only]):not([data-action=owned-all])"))
       button.addEventListener("click", () => this._ownedFollowAction(button.dataset.action, button.dataset.repo));
     for (const button of host.querySelectorAll("[data-action=owned-expand]"))
       button.addEventListener("click", () => {
