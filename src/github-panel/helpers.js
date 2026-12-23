@@ -107,6 +107,7 @@ export const GITHUB_PANEL_LATEST = [
 // The account's counters in the head of My repositories: [key, label, icon, tone]
 export const GITHUB_PANEL_ACCOUNT_STATS = [
   ["followers", "d_followers", "group", "blue"],
+  ["following", "d_following", "account", "blue"],
   ["public_repos", "d_public_repos", "code", "acc"],
   ["public_gists", "d_public_gists", "copy", "blue"],
 ];

@@ -128,7 +128,7 @@ const panelMock = {
   },
   // All my repositories, followed or not, with the counters and latest activity of the Repositories tab
   "github_card/owned": {
-    account: { followers: 128, public_repos: 42, public_gists: 6 },
+    account: { followers: 128, following: 34, public_repos: 42, public_gists: 6 },
     repositories: [
       ["ha-calendar-card", 38, 2, 0, null, "2026-11-25T10:00:00Z", {}],
       ["ha-iptv", 126, 4, 2, 880, "2026-11-26T18:00:00Z", { release: "v3.2.0", ci: "failure" }],

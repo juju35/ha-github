@@ -939,10 +939,11 @@ async def test_the_list_does_not_wait_for_the_unreleased_commits(hass, github, m
 
 async def test_account_counters(hass, github, read_account, aioclient_mock: AiohttpClientMocker):
     url = "https://api.github.com/users/juju35"
-    aioclient_mock.get(url, json={"login": "juju35", "followers": 128, "public_repos": 190, "public_gists": 3})
+    counters = {"followers": 128, "following": 34, "public_repos": 190, "public_gists": 3}
+    aioclient_mock.get(url, json={"login": "juju35", **counters})
     result = owned.Owned([], "juju35", 1)
     await read_account(hass, result)
-    assert result.as_dict()["account"] == {"followers": 128, "public_repos": 190, "public_gists": 3}
+    assert result.as_dict()["account"] == counters
     # GitHub does not answer: the former ones
     hass.data[owned.DOMAIN][owned.CACHE] = result
     aioclient_mock.clear_requests()

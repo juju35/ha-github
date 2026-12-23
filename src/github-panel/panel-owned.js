@@ -98,14 +98,21 @@ class GitHubPanelOwned {
     return r.stats?.[key] ?? null;
   }
 
-  /** My account's followers, public repositories and public gists, after the totals (nothing when GitHub did not say). */
-  _accountTilesHtml() {
+  /** The head's counters, in pairs: what I maintain (public repositories and gists, open issues and pull requests), then
+   * its audience (stars and downloads, followers and following). Without the account's when GitHub did not say. */
+  _ownedTilesHtml(sum) {
+    const [stars, issues, pulls, downloads] = this._kpiTiles(sum, true);
+    const [followers, following, repos, gists] = this._accountTiles();
+    return [repos, gists, issues, pulls, stars, downloads, followers, following].filter(Boolean).join("");
+  }
+
+  _accountTiles() {
     const account = this._owned?.account;
-    if (!account) return "";
+    if (!account) return [];
     const esc = githubPanelEsc;
     return GITHUB_PANEL_ACCOUNT_STATS.map(([key, label, icon, tone]) =>
       `<div class="tile"><span class="ic ${tone}">${githubPanelIcon(icon)}</span><div class="kv"><b>${esc(this._compact(account[key] ?? 0))}</b><span>${esc(this._t(label))}</span></div></div>`,
-    ).join("");
+    );
   }
 
   _ownedDetailHtml(r) {
@@ -267,7 +274,7 @@ class GitHubPanelOwned {
     ).join("");
     host.innerHTML = `
       ${top({ tone: this._owned.error || failing ? "bad" : "", text: [this._t("b_repos", { n: all.length }), failing ? this._t("o_ci_failing", { n: failing }) : ""].filter(Boolean).join(" · ") }, sub,
-        `<div class="kpis">${this._kpiTilesHtml(sum, true)}${this._accountTilesHtml()}</div>
+        `<div class="kpis">${this._ownedTilesHtml(sum)}</div>
         <div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-owned-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._ownedQuery)}"></label>
           ${ciChip}${waitChip}${waiting ? this._aiButton("releases", this._t("ai_releases")) : ""}${this._aiAuditable().length ? this._aiButton("audits", this._t("ai_audit_all")) : ""}<span class="grow"></span><button class="act quiet" data-action="owned-refresh"${this._ownedBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${waiting ? this._aiSheetHtml("releases") : ""}${this._aiSheetHtml("audits")}${notes}`)}
       <div class="card list">

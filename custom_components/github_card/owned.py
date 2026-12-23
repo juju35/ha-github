@@ -100,7 +100,7 @@ PARALLEL_COUNTS = 2  # repositories counted at once (GitHub limits bursts)
 COUNT_TRIES = 3  # a page turned down is asked again twice
 COUNT_RETRY_SECONDS = 5  # pause before asking again, longer each time
 
-ACCOUNT_KEYS = ("followers", "public_repos", "public_gists")
+ACCOUNT_KEYS = ("followers", "following", "public_repos", "public_gists")
 UNRELEASED_PAGE = 30  # commits read at once since the latest release of a repository, up to four pages
 UNRELEASED_PAGES = 4
 UNRELEASED_PARALLEL = 4
@@ -113,7 +113,7 @@ class Owned:
     login: str | None = None
     fetched_at: float | None = None
     error: str | None = None
-    account: dict[str, int] | None = None  # the account's followers, public repositories and public gists
+    account: dict[str, int] | None = None  # the account's counters (ACCOUNT_KEYS)
 
     def as_dict(self) -> dict[str, Any]:
         return {

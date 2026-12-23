@@ -1033,7 +1033,7 @@ test("structured errors show the message or code and a failed refresh keeps owne
 
 test("My repositories displays the exact downloads total", () => {
   const p = panel();
-  const html = p._kpiTilesHtml((key) => (key === "latest_release_downloads" ? 1234567 : null), true);
+  const html = p._ownedTilesHtml((key) => (key === "latest_release_downloads" ? 1234567 : null));
   assert.ok(html.includes(p._nf(false).format(1234567)));
 });
 
@@ -1514,13 +1514,13 @@ test("Ask AI: the audit of all my repositories, without the archived ones and th
   assert.equal(url.searchParams.get("repositories").split(",").length, 10);
 });
 
-test("My repositories: the account's followers, public repositories and gists in the head", () => {
+test("My repositories: the head's counters in pairs, the account's among them", () => {
   const p = panel();
+  const labels = () => [...p._ownedTilesHtml(() => 5).matchAll(/<b>([^<]*)<\/b><span>([^<]*)</g)].map((m) => `${m[2]} ${m[1]}`);
   p._owned = { repositories: [], account: null };
-  assert.equal(p._accountTilesHtml(), "");
-  p._owned.account = { followers: 128, public_repos: 190, public_gists: 0 };
-  const html = p._accountTilesHtml();
-  assert.match(html, /<b>128<\/b><span>Abonnés<[\s\S]*<b>190<\/b><span>Dépôts publics<[\s\S]*<b>0<\/b><span>Gists publics</);
+  assert.deepEqual(labels(), ["Issues ouvertes 5", "Pull requests ouvertes 5", "Étoiles 5", "Téléchargements 5"]);
+  p._owned.account = { followers: 128, following: 34, public_repos: 190, public_gists: 0 };
+  assert.deepEqual(labels(), ["Dépôts publics 190", "Gists publics 0", "Issues ouvertes 5", "Pull requests ouvertes 5", "Étoiles 5", "Téléchargements 5", "Abonnés 128", "Abonnements 34"]);
 });
 
 test("Repositories: its tab shows with a followed repository of another account, or opened from Settings", () => {

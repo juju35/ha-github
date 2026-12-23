@@ -89,7 +89,7 @@ export const GITHUB_PANEL_KEYS = [
   // The top bar hidden for nobody, everyone or the users who are not administrators
   "hide_off", "hide_all", "hide_non_admin",
   // The unfolded repository and the account, drawn by the panel: counters, latest activity, account (the card's words)
-  "d_stars", "d_forks", "d_watchers", "d_issues", "d_pulls", "d_merged_pulls", "d_discussions", "d_downloads", "d_latest_release", "d_latest_tag", "d_latest_commit", "d_latest_issue", "d_latest_pull_request", "d_latest_discussion", "d_followers", "d_public_repos", "d_public_gists",
+  "d_stars", "d_forks", "d_watchers", "d_issues", "d_pulls", "d_merged_pulls", "d_discussions", "d_downloads", "d_latest_release", "d_latest_tag", "d_latest_commit", "d_latest_issue", "d_latest_pull_request", "d_latest_discussion", "d_followers", "d_following", "d_public_repos", "d_public_gists",
   // Issues and Pull requests: the links of the listed items copied to the clipboard
   "copy_links", "links_copied",
   // New repository tab (GitHub CLI): the form, its result and its errors

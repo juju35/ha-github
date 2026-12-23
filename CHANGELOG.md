@@ -3,7 +3,7 @@
 ## 3.3.0 - 2026-12-23
 
 ### Features
-- Show your followers, public repositories and public gists in the head of My repositories, whether the sensors of the account are enabled or not; the Account part of the Repositories tab is gone.
+- Show your followers, following, public repositories and public gists in the head of My repositories, whether the sensors of the account are enabled or not; the Account part of the Repositories tab is gone.
 - Hide the Repositories tab without a followed repository of another account. **Settings → Add a repository** opens it to follow one.
 
 ### Fixes
