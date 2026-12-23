@@ -43,6 +43,9 @@ class GitHubPanelSettings {
           <div class="seg" role="group" aria-label="${esc(this._t("s_owned_refresh"))}">${seg}<button data-owned-refresh="other" aria-pressed="${other}">${esc(this._t("other"))}</button></div>
           ${field}<small class="note">${esc(this._t("s_owned_refresh_hint"))}</small></div>
         <div class="rows">${toggle("owned_hide_archived", "s_owned_hide_archived", "s_owned_hide_archived_hint")}</div>
+        <label class="ctl"><span>${esc(this._t("s_release_ignore"))}</span>
+          <div class="field"><input type="text" data-key="release_ignore" value="${esc(this._value("release_ignore") ?? "")}" placeholder="ci, docs, chore(deps)" spellcheck="false" autocapitalize="off"></div>
+          <small>${esc(this._t("s_release_ignore_hint"))}</small></label>
         <div class="rows${minutes ? "" : " off"}">${toggle("owned_notify_issues", "s_notify_issues", "s_owned_notify_hint", !minutes)}${toggle("owned_notify_pulls", "s_notify_pulls", "", !minutes)}${toggle("owned_notify_releases", "s_notify_releases", "", !minutes)}${toggle("owned_notify_ci", "s_notify_ci", "s_notify_ci_hint", !minutes)}</div>
       </div>`;
   }

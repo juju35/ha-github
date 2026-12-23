@@ -94,6 +94,10 @@ CONF_OWNED_NOTIFY_RELEASES = "owned_notify_releases"
 CONF_OWNED_NOTIFY_CI = "owned_notify_ci"
 # My repositories: the archived ones hidden from the list and its totals
 CONF_OWNED_HIDE_ARCHIVED = "owned_hide_archived"
+# My repositories: the commits that do not make a repository wait for a release (Conventional Commits types, with a
+# scope or not); a breaking change ("!") always does
+CONF_RELEASE_IGNORE = "release_ignore"
+DEFAULT_RELEASE_IGNORE = "ci, docs, test, style, chore(deps), chore(deps-dev)"
 DEFAULTS = {
     CONF_FILTER: "",
     CONF_SUGGEST_STARRED: True,
@@ -108,6 +112,7 @@ DEFAULTS = {
     CONF_OWNED_NOTIFY_RELEASES: False,
     CONF_OWNED_NOTIFY_CI: False,
     CONF_OWNED_HIDE_ARCHIVED: False,
+    CONF_RELEASE_IGNORE: DEFAULT_RELEASE_IGNORE,
     CONF_HIDE_TOOLBAR: HIDE_TOOLBAR_OFF,
     CONF_PHONE_HEADER: "normal",
     CONF_BRANCH_AGE_DAYS: DEFAULT_BRANCH_AGE_DAYS,

@@ -147,4 +147,6 @@ export const GITHUB_PANEL_KEYS = [
   "bot_all", "bot_all_update", "bot_confirm", "bot_confirm_update", "bot_check", "bot_behind_hint", "bot_go", "bot_go_update", "bot_stop", "bot_close", "bot_ready", "bot_behind", "bot_running", "bot_blocked", "bot_repos", "bot_merged", "bot_updated", "bot_left",
   // Branches: the merged ones told apart
   "b_f_all", "b_f_done", "b_f_open", "b_f_none", "b_merged", "b_merged_hint", "b_contained", "b_contained_hint", "b_since", "b_since_hint", "b_ahead_hint", "b_unchecked", "b_confirm_lost",
+  // My repositories waiting for a release
+  "o_to_release", "o_waiting", "o_waiting_since", "s_release_ignore", "s_release_ignore_hint",
 ];

@@ -291,6 +291,20 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     .bprog { height:6px; border-radius:3px; margin-top:8px; overflow:hidden; background:color-mix(in srgb, var(--primary-text-color) 12%, transparent); }
     .bprog i { display:block; height:100%; border-radius:3px; background:#8250df; transition:width .3s; }
     @container (max-width:600px) { .botrow .act.mg.botgo { padding:6px 12px; } .botrow .act.mg.botgo span { display:inline; } .botrow .crow { flex-wrap:wrap; justify-content:flex-end; padding-bottom:10px; } .botrow .crow > .row { flex:1 1 100%; } .botrow .cnt { flex:1 1 100%; justify-content:flex-start; padding-left:50px; } }
+    /* My repositories waiting for a release */
+    .row.rel-wait { border-color:color-mix(in srgb, #0969da 45%, transparent); background:color-mix(in srgb, #0969da 7%, var(--gh-sec, transparent)); }
+    .rev.wait { color:color-mix(in srgb, #0969da 60%, var(--primary-text-color)); background:color-mix(in srgb, #0969da 16%, transparent); }
+    .row a.rev.wait:hover { text-decoration:underline; }
+    .act.ci-chip.wait-chip { color:color-mix(in srgb, #0969da 60%, var(--primary-text-color)); border-color:color-mix(in srgb, #0969da 45%, transparent); }
+    .act.ci-chip.wait-chip .i { color:inherit; }
+    .act.ci-chip.wait-chip[aria-pressed=true] { border-color:#0969da; box-shadow:inset 0 0 0 1px #0969da; }
+    .wsec { margin:4px 0 12px; }
+    .wlist { display:flex; flex-direction:column; border-radius:10px; overflow:hidden; background:var(--gh-sec); }
+    .wcommit { display:flex; align-items:center; gap:10px; padding:8px 12px; font-size:13.5px; color:var(--primary-text-color); text-decoration:none; }
+    .wcommit + .wcommit { border-top:1px solid var(--divider-color, rgba(127,127,127,.15)); }
+    .wcommit:hover .t { text-decoration:underline; }
+    .wcommit .t { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .wcommit code { font-size:12px; color:var(--secondary-text-color); }
     /* Branches: merged or not */
     .rev.mrgd { color:color-mix(in srgb, #8250df 60%, var(--primary-text-color)); background:color-mix(in srgb, #8250df 15%, transparent); }
     .bst { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }

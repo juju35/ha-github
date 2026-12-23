@@ -1399,3 +1399,24 @@ test("Branches: the merged ones told apart, filtered, and a warning before delet
   assert.deepEqual(names(), ["since", "new"]);
   assert.doesNotMatch(p._branchStateHtml({ ...p._branches.branches[0], merged_pr: { number: 1, url: "javascript:alert(1)" } }), /javascript/);
 });
+
+test("My repositories: those awaiting a release come first, without the commits that need none", () => {
+  const p = panel();
+  const repo = (name, titles, extra) => ({ name: `juju35/${name}`, branch: "main", stats: {}, latest: {}, unreleased: titles ? { tag: "v1.0.0", ahead: titles.length, commits: titles.map((title, i) => ({ title, sha: `${i}`.repeat(40) })) } : null, ...extra });
+  p._settings = { release_ignore: "ci, docs, test, style, chore(deps), chore(deps-dev)" };
+  const count = (...titles) => p._waitingCommits(repo("x", titles)).length;
+  for (const title of ["feat: a", "fix(card): a", "chore: a", "perf: a", "refactor: a", "Add a thing", "ci!: a", "chore(deps)!: a", "FEAT: a"]) assert.equal(count(title), 1, title);
+  for (const title of ["ci: a", "docs: a", "docs(readme): a", "test: a", "style: a", "chore(deps): a", "chore(deps-dev): a", "Merge pull request #1 from x"]) assert.equal(count(title), 0, title);
+  p._owned = { repositories: [repo("a", null), repo("b", ["docs: a"]), repo("c", ["fix: a", "feat: b", "fix: c", "ci: d"]), repo("d", null, { ci: { state: "failure", url: "u" } }), repo("e", ["fix: a"], { archived: true })] };
+  assert.deepEqual([...p._ownedRows().map((r) => r.name.split("/")[1])], ["d", "c", "a", "b", "e"]);
+  const html = p._ownedRowHtml(p._owned.repositories[2]);
+  assert.match(html, /rel-wait/);
+  assert.match(html, /compare\/v1\.0\.0\.\.\.main"[^>]*fix 2 · feat 1[^>]*>À releaser · 3</);
+  assert.doesNotMatch(p._ownedRowHtml(p._owned.repositories[1]), /rel-wait|À releaser/);
+  assert.match(p._waitingDetailHtml(p._owned.repositories[2]), /En attente de release depuis v1\.0\.0 · 3/);
+  // The choice of Settings
+  p._settings = { release_ignore: "fix, feat" };
+  assert.equal(p._ownedWaiting(p._owned.repositories[1]), 1);
+  p._settings = { release_ignore: "" };
+  assert.equal(count("ci: a"), 1);
+});

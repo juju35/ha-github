@@ -66,6 +66,7 @@ from .const import (
     CONF_OWNED_REFRESH_MINUTES,
     CONF_PHONE_HEADER,
     CONF_REFRESH_MINUTES,
+    CONF_RELEASE_IGNORE,
     CONF_REPO_HOMEPAGE,
     CONF_REPO_RULESETS_FROM,
     CONF_REPO_TOPICS,
@@ -531,6 +532,7 @@ async def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConn
         ),
         vol.Optional(CONF_OWNED_REFRESH_MINUTES): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_REFRESH_MINUTES)),
         vol.Optional(CONF_OWNED_HIDE_ARCHIVED): bool,
+        vol.Optional(CONF_RELEASE_IGNORE): vol.All(str, vol.Length(max=MAX_FILTER_LENGTH)),
         vol.Optional(CONF_OWNED_NOTIFY_ISSUES): bool,
         vol.Optional(CONF_OWNED_NOTIFY_PULLS): bool,
         vol.Optional(CONF_OWNED_NOTIFY_RELEASES): bool,
@@ -552,7 +554,8 @@ async def _ws_update_settings(hass: HomeAssistant, connection: websocket_api.Act
         return
     current = settings(entry)
     updated = {key: msg.get(key, current[key]) for key in DEFAULTS}
-    updated[CONF_FILTER] = ", ".join(p.strip() for p in updated[CONF_FILTER].split(",") if p.strip())
+    for key in (CONF_FILTER, CONF_RELEASE_IGNORE):
+        updated[key] = ", ".join(p.strip() for p in updated[key].split(",") if p.strip())
     # A key an older version saved (include_starred…) is dropped too
     if updated != current or set(entry.options) - set(DEFAULTS):
         hass.config_entries.async_update_entry(entry, options=updated)

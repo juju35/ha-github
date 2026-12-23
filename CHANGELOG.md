@@ -6,6 +6,7 @@
 - Tell the merged branches apart in the Branches tab: **Merged #n** when the last commit of the branch is the one its pull request merged (squash and rebase merges included), **On main** when all its commits are on the default branch, **Commits since #n** when some were added after the merge, else the number of commits the default branch lacks.
 - Filter the branches: all, already merged, not merged. **Select all shown** then ticks the merged ones at once.
 - Before deleting, say how many of the ticked branches are not merged.
+- Point out the repositories awaiting a release in My repositories: they come first (after a failing CI) with the number of commits of the default branch since the latest release, a filter shows only them, and unfolding one lists these commits. CI, documentation, test, style and dependency commits do not count; Settings → My repositories changes the list.
 
 ## 3.1.0 - 2026-12-23
 

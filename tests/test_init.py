@@ -76,6 +76,7 @@ async def test_config_flow_single_entry(hass):
         "owned_notify_releases": False,
         "owned_notify_ci": False,
         "owned_hide_archived": False,
+        "release_ignore": "ci, docs, test, style, chore(deps), chore(deps-dev)",
         "hide_toolbar": "off",
         "phone_header": "normal",
         "branch_age_days": 1,

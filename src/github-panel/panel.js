@@ -86,6 +86,7 @@ export class GitHubPanel extends HTMLElement {
     this._branchConfirm = false;
     this._branchResult = null; // the last deletion's results
     this._merge = null; // the pull request being merged: { key, sha, busy, error } (null: none asked)
+    this._ownedWaitOnly = false; // My repositories: only those waiting for a release
     this._bot = null; // the Dependabot pull requests merged together: { step: ask | run | done, … }
     this._pages = new Map(); // the position of the first item shown of each long list (none: 0)
     this._gh = null; // the GitHub CLI on the Home Assistant host: { installed, authenticated, login, error }

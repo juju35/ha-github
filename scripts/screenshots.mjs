@@ -133,7 +133,7 @@ const panelMock = {
     repositories: [
       ["ha-calendar-card", 38, 2, 0, null, "2026-11-25T10:00:00Z", {}],
       ["ha-iptv", 126, 4, 2, 880, "2026-11-26T18:00:00Z", { release: "v3.2.0", ci: "failure" }],
-      ["ha-parcel", 1840, 3, 1, 12400, "2026-11-27T08:00:00Z", { release: "v1.4.0" }],
+      ["ha-parcel", 1840, 3, 1, 12400, "2026-11-27T08:00:00Z", { release: "v1.4.0", waiting: ["feat: carrier logos in the mini card", "fix: keep the order of the parcels", "perf: draw the list once"] }],
       ["ha-weather-card", 412, 1, 0, 3100, "2026-11-20T10:00:00Z", { release: "v2.9.1", ci: "pending" }],
       ["dotfiles", 3, 0, 0, null, "2026-09-02T10:00:00Z", { private: true }],
       ["old-addon", 17, 0, 0, null, "2025-03-02T10:00:00Z", { archived: true, fork: true }],
@@ -146,6 +146,9 @@ const panelMock = {
       pushed,
       // The CI of the default branch: failing on one repository (shown first), running on another, passing elsewhere
       ci: f.archived ? null : { state: f.ci || "success", branch: "main", url: `https://github.com/juju35/${name}/commit/c0ffee42d1b7/checks` },
+      // Commits since its latest release: it waits for one
+      branch: "main",
+      unreleased: f.waiting ? { tag: f.release, ahead: f.waiting.length, commits: f.waiting.map((title, i) => ({ title, sha: `c0ffee${i}d1b7` })) } : null,
       stats: { stargazers_count: stars, forks_count: Math.round(stars / 9), subscribers_count: Math.round(stars / 40) + 1, issues_count: issues, pulls_count: pulls,
         merged_pulls_count: stars % 97, discussions_count: 0, latest_release_downloads: downloads },
       latest: {
@@ -215,7 +218,7 @@ const panelMock = {
   "github_card/settings": { settings: { filter: "", suggest_starred: true, ignore_archived: true, notify_issues: true, notify_pulls: false, notify_releases: false, refresh_minutes: 15, hide_toolbar: false,
     repo_visibility: "public", repo_homepage: "https://example.org/projects/{name}/", repo_topics: "home-assistant", repo_empty_commit: true,
     repo_squash_only: true, repo_squash_pr: true, repo_delete_branch: true, repo_auto_merge: false, repo_no_wiki: true,
-    repo_protect_branch: true, repo_protect_tags: true, repo_rulesets_from: "", branch_age_days: 7 } },
+    repo_protect_branch: true, repo_protect_tags: true, repo_rulesets_from: "", branch_age_days: 7, release_ignore: "ci, docs, test, style, chore(deps), chore(deps-dev)" } },
 };
 
 // --disable-partial-raster: a repaint redraws whole tiles. With partial raster, only the changed area of a tile is

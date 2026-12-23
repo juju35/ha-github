@@ -75,8 +75,9 @@ class GitHubPanelOwned {
   _ownedRows(search = true) {
     const q = search ? this._ownedQuery.trim().toLowerCase() : "";
     const rows = this._ownedShown().filter((r) => !q || `${r.name} ${r.description || ""}`.toLowerCase().includes(q));
-    // The repositories whose default branch's CI fails come first, whatever the order
-    const failing = (a, b) => this._ownedCiFailing(b) - this._ownedCiFailing(a);
+    // The repositories whose default branch's CI fails come first, then those waiting for a release, whatever the order
+    const waiting = new Map(rows.map((r) => [r, this._ownedWaiting(r)]));
+    const failing = (a, b) => this._ownedCiFailing(b) - this._ownedCiFailing(a) || waiting.get(b) - waiting.get(a);
     const byName = (a, b) => a.name.localeCompare(b.name);
     const key = { stars: "stargazers_count", issues: "issues_count", pulls: "pulls_count" }[this._ownedSort];
     if (this._ownedSort === "pushed") return rows.sort((a, b) => failing(a, b) || String(b.pushed || "").localeCompare(String(a.pushed || "")) || byName(a, b));
@@ -100,7 +101,7 @@ class GitHubPanelOwned {
   _ownedDetailHtml(r) {
     const tiles = this._statTilesHtml(GITHUB_PANEL_REPO_STATS, (key) => ({ v: this._ownedValue(r, key) }));
     const latest = GITHUB_PANEL_LATEST.map(([key, icon]) => [key, icon, r.latest?.[key] || null]);
-    return `${this._detailBodyHtml(tiles, latest)}${this._repoItemsHtml(r.name)}`;
+    return `${this._waitingDetailHtml(r)}${this._detailBodyHtml(tiles, latest)}${this._repoItemsHtml(r.name)}`;
   }
 
   /** The open pull requests, then the open issues, of a repository unfolded in My repositories (loaded on unfolding). */
@@ -155,6 +156,7 @@ class GitHubPanelOwned {
       `<a class="rev flag ${tone} ci" href="${esc(r.ci.url)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t(tip, { branch: r.ci.branch || "main" }))}">${esc(this._t(label))}</a>`;
     const ci = this._ownedCiFailing(r) ? ciFlag("bad", "checks_failing", "o_ci_failing_on") : "";
     const running = r.ci?.state === "pending" ? ciFlag("warn", "checks_pending", "o_ci_running_on") : "";
+    const wait = this._waitingFlagHtml(r);
     const link = `<a class="link" href="https://github.com/${esc(r.name)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t("open_github"))}" aria-label="${esc(this._t("open_github"))}">${githubPanelIcon("open")}</a>`;
     const details = esc(this._t("details"));
     // Your repositories are followed (or no longer) from here; stopping asks first, as in Repositories
@@ -167,11 +169,11 @@ class GitHubPanelOwned {
     const follow = followed
       ? `<button class="act quiet" data-action="owned-unfollow" data-repo="${esc(r.name)}"${disabled}>${esc(this._t("unfollow"))}</button>`
       : `<button class="act" data-action="owned-follow" data-repo="${esc(r.name)}"${disabled}>${githubPanelIcon("plus")}${esc(this._t("follow"))}</button>`;
-    return `<div class="row${open ? " open" : ""}${r.archived ? " dim" : ""}${ci ? " ci-bad" : ""}" data-owned="${esc(r.name)}" data-ci="${ci ? "failure" : ""}" data-text="${esc(`${r.name} ${r.description || ""}`.toLowerCase())}">
+    return `<div class="row${open ? " open" : ""}${r.archived ? " dim" : ""}${ci ? " ci-bad" : wait ? " rel-wait" : ""}" data-owned="${esc(r.name)}" data-ci="${ci ? "failure" : ""}" data-wait="${wait ? 1 : ""}" data-text="${esc(`${r.name} ${r.description || ""}`.toLowerCase())}">
         <button class="chev" data-action="owned-expand" data-repo="${esc(r.name)}" aria-expanded="${open}" title="${details}" aria-label="${details}">${githubPanelIcon("chevron")}</button>
         <span class="ic${r.archived ? "" : " acc"}">${githubPanelIcon("code")}</span>
         <button class="who fold" data-action="owned-expand" data-repo="${esc(r.name)}" aria-expanded="${open}" title="${esc(r.description || this._t("details"))}">${this._repoWho(r.name)}</button>
-        ${ci}${running}${flags}<span class="info">${this._countsHtml((key) => this._ownedValue(r, key))}</span>${link}${follow}</div>
+        ${ci}${wait}${running}${flags}<span class="info">${this._countsHtml((key) => this._ownedValue(r, key))}</span>${link}${follow}</div>
       ${open ? `<div class="detail" data-repo="${esc(r.name)}">${this._ownedDetailHtml(r)}</div>` : ""}`;
   }
 
@@ -181,7 +183,7 @@ class GitHubPanelOwned {
     const q = this._ownedQuery.trim().toLowerCase();
     let shown = 0;
     for (const row of host.querySelectorAll?.(".row[data-owned]") || []) {
-      const show = (!q || row.dataset.text.includes(q)) && (!this._ownedCiOnly || row.dataset.ci === "failure");
+      const show = (!q || row.dataset.text.includes(q)) && (!this._ownedCiOnly || row.dataset.ci === "failure") && (!this._ownedWaitOnly || Boolean(row.dataset.wait));
       row.hidden = !show;
       const next = row.nextElementSibling;
       if (next?.classList?.contains("detail")) next.hidden = !show;
@@ -242,6 +244,12 @@ class GitHubPanelOwned {
     const ciChip = failing
       ? `<button class="act ci-chip" data-action="owned-ci-only" aria-pressed="${Boolean(this._ownedCiOnly)}">${githubPanelIcon("alert")}${esc(this._t("o_ci_failing", { n: failing }))}</button>`
       : "";
+    // The same for those waiting for a release
+    const waiting = all.filter((r) => this._ownedWaiting(r)).length;
+    if (!waiting) this._ownedWaitOnly = false;
+    const waitChip = waiting
+      ? `<button class="act ci-chip wait-chip" data-action="owned-wait-only" aria-pressed="${Boolean(this._ownedWaitOnly)}">${githubPanelIcon("release")}${esc(this._t("o_waiting", { n: waiting }))}</button>`
+      : "";
     const sorts = GITHUB_PANEL_OWNED_SORTS.map(
       (v) => `<button data-owned-sort="${v}" aria-pressed="${v === this._ownedSort}">${esc(this._t(`sort_${v}`))}</button>`,
     ).join("");
@@ -249,7 +257,7 @@ class GitHubPanelOwned {
       ${top({ tone: this._owned.error || failing ? "bad" : "", text: [this._t("b_repos", { n: all.length }), failing ? this._t("o_ci_failing", { n: failing }) : ""].filter(Boolean).join(" · ") }, sub,
         `<div class="kpis">${this._kpiTilesHtml(sum, true)}</div>
         <div class="chips"><label class="search">${githubPanelIcon("search")}<input type="search" data-owned-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._ownedQuery)}"></label>
-          ${ciChip}<span class="grow"></span><button class="act quiet" data-action="owned-refresh"${this._ownedBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes}`)}
+          ${ciChip}${waitChip}<span class="grow"></span><button class="act quiet" data-action="owned-refresh"${this._ownedBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes}`)}
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("owned"))} · <span class="owned-count">${rows.length}</span></h2>
           <div class="seg" role="group" aria-label="${esc(this._t("sort_label"))}">${sorts}</div></div>
@@ -270,6 +278,10 @@ class GitHubPanelOwned {
       this._ownedCiOnly = !this._ownedCiOnly;
       this._renderOwned();
     });
+    host.querySelector("[data-action=owned-wait-only]")?.addEventListener("click", () => {
+      this._ownedWaitOnly = !this._ownedWaitOnly;
+      this._renderOwned();
+    });
     const search = host.querySelector("input[data-owned-search]");
     search?.addEventListener("input", () => {
       this._ownedQuery = search.value;
@@ -285,7 +297,7 @@ class GitHubPanelOwned {
         }
         this._renderOwned();
       });
-    for (const button of host.querySelectorAll("[data-action^=owned-]:not([data-action=owned-expand]):not([data-action=owned-refresh]):not([data-action=owned-ci-only])"))
+    for (const button of host.querySelectorAll("[data-action^=owned-]:not([data-action=owned-expand]):not([data-action=owned-refresh]):not([data-action=owned-ci-only]):not([data-action=owned-wait-only])"))
       button.addEventListener("click", () => this._ownedFollowAction(button.dataset.action, button.dataset.repo));
     for (const button of host.querySelectorAll("[data-action=owned-expand]"))
       button.addEventListener("click", () => {
