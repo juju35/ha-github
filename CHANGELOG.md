@@ -20,6 +20,8 @@
 - Clear the notification of a failing CI when it passes again, even if a background fetch caught it running in between.
 - Say when GitHub refuses the issues and pull requests, rather than showing none; the former lists stay on the screen.
 - Say in the log when GitHub reads only a part of your repositories.
+- Show how many repositories a search or a filter leaves, out of all of them ("55 / 193").
+- Make it plain that **Waiting for a release** or the failing CI filter is on: the list comes into view, the button gets a cross, and another above the list shows all the repositories again.
 - Say why the settings could not be saved.
 - Keep the caret in the fields of New repository and Settings when the panel reloads in the background.
 - Say in the log when GitHub gives only the first pages of a search.
