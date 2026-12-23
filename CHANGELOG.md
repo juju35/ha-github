@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.2.1 - 2026-12-23
+
+### Fixes
+- Show the repositories awaiting a release with many repositories: none was marked, GitHub refusing to compare so many at once. Their latest commits are read instead, and the log says when some could not be.
+
+### Performance
+- Show My repositories at once again: the commits awaiting a release are read after the list, in the background, and only for the repositories with a new commit or release since the last time.
+
 ## 3.2.0 - 2026-12-23
 
 ### Features
