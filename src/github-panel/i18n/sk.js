@@ -50,4 +50,9 @@ export default [
   "Zlyhané CI: {n}", "CI zlyhalo na {branch}: otvoriť kontroly", "CI prebieha na {branch}: otvoriť kontroly",
   "Zlyhané CI", "Upozornenie, keď CI predvolenej vetvy začne zlyhávať, odstránené, keď znova prejde.",
   "Hlavička v telefóne", "Normálna", "Vysoká",
+  "Zlúčiť", "Zlučuje sa…", "Zlúčiť #{number} do {base}?", "Squash: jediný commit vo vetve.", "So zlučovacím commitom.", "Rebase: jeho commity na konci vetvy.", "Kontroly zlyhali: nedá sa zlúčiť.", "Kontroly prebiehajú: zlúčiť sa dá, keď prejdú.", "Recenzent požiadal o zmeny.", "Koncept: najprv ho na GitHube označte ako pripravený na kontrolu.", "Konflikty so základnou vetvou: najprv ich vyriešte.", "Konflikty", "Nezlúčené. {error}", "Už nie je otvorený.", "Boli odoslané nové commity: skontrolujte ich a zlúčte znova.", "Pravidlá vetvy nie sú splnené: chýba recenzia alebo kontrola, alebo treba vetvu aktualizovať.", "GitHub ešte zisťuje, či sa dá zlúčiť: skúste to o chvíľu.", "Účet gh nemôže zlučovať v tomto repozitári.",
+  "Pull request sa na GitHube nenašiel.", "GitHub neodpovedal včas: obnovte, aby ste zistili, či bol zlúčený.",
+  "Predchádzajúca strana", "Nasledujúca strana", "{from}–{to} z {total}",
+  "{n} na stranu", "Zobraziť všetko", "Položiek na stranu",
+  "Aktualizovať", "Aktualizuje sa…", "Aktualizovať #{number} podľa {base}?", "Rebase: jeho commity sa prepíšu na koniec základnej vetvy a kontroly sa spustia znova.", "Zaostáva za {base}: najprv aktualizujte vetvu.", "Zaostáva", "Neaktualizované. {error}",
 ];

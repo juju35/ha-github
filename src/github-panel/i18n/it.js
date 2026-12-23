@@ -50,4 +50,9 @@ export default [
   "{n} CI non riuscite", "CI non riuscita su {branch}: apri i controlli", "CI in corso su {branch}: apri i controlli",
   "CI non riuscita", "Una notifica quando la CI di un ramo predefinito inizia a fallire, rimossa quando torna a passare.",
   "Intestazione sul telefono", "Normale", "Alta",
+  "Unisci", "Unione in corso…", "Unire #{number} in {base}?", "Squash: un solo commit sul branch.", "Con un commit di merge.", "Rebase: i suoi commit in cima al branch.", "Controlli falliti: impossibile unire.", "Controlli in corso: si potrà unire quando saranno superati.", "Un revisore ha richiesto modifiche.", "Bozza: contrassegnala prima come pronta per la revisione su GitHub.", "Conflitti con il branch di base: risolvili prima.", "Conflitti", "Non unita. {error}", "Non è più aperta.", "Sono stati inviati nuovi commit: controllali, poi unisci di nuovo.", "Le regole del branch non sono rispettate: manca una revisione o un controllo, oppure il branch va aggiornato.", "GitHub sta ancora calcolando se si può unire: riprova tra un momento.", "L'account di gh non può unire in questo repository.",
+  "Pull request non trovata su GitHub.", "GitHub non ha risposto in tempo: aggiorna per vedere se è stata unita.",
+  "Pagina precedente", "Pagina successiva", "{from}–{to} di {total}",
+  "{n} per pagina", "Mostra tutto", "Elementi per pagina",
+  "Aggiorna", "Aggiornamento…", "Aggiornare #{number} con {base}?", "Rebase: i suoi commit vengono riscritti sul branch di base e i controlli rieseguiti.", "In ritardo su {base}: aggiorna prima il suo branch.", "In ritardo", "Non aggiornata. {error}",
 ];

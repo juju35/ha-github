@@ -50,4 +50,9 @@ export default [
   "{n} CI fehlgeschlagen", "CI auf {branch} fehlgeschlagen: Checks öffnen", "CI läuft auf {branch}: Checks öffnen",
   "Fehlgeschlagene CI", "Eine Benachrichtigung, wenn die CI eines Standard-Branches fehlschlägt, entfernt sobald sie wieder durchläuft.",
   "Kopfzeile auf dem Smartphone", "Normal", "Hoch",
+  "Mergen", "Wird gemergt…", "#{number} in {base} mergen?", "Squash: ein einziger Commit auf dem Branch.", "Mit einem Merge-Commit.", "Rebase: die Commits am Ende des Branches.", "Prüfungen fehlgeschlagen: Mergen nicht möglich.", "Prüfungen laufen noch: Mergen möglich, sobald sie bestanden sind.", "Ein Reviewer hat Änderungen angefordert.", "Entwurf: zuerst auf GitHub als bereit zum Review markieren.", "Konflikte mit dem Basis-Branch: zuerst lösen.", "Konflikte", "Nicht gemergt. {error}", "Er ist nicht mehr offen.", "Neue Commits wurden gepusht: prüfen und erneut mergen.", "Die Regeln des Branches sind nicht erfüllt: Ein Review oder eine Prüfung fehlt, oder der Branch muss aktualisiert werden.", "GitHub ermittelt noch, ob gemergt werden kann: gleich erneut versuchen.", "Das gh-Konto darf in diesem Repository nicht mergen.",
+  "Pull Request auf GitHub nicht gefunden.", "GitHub hat nicht rechtzeitig geantwortet: aktualisieren, um zu sehen, ob gemergt wurde.",
+  "Vorherige Seite", "Nächste Seite", "{from}–{to} von {total}",
+  "{n} pro Seite", "Alle anzeigen", "Einträge pro Seite",
+  "Aktualisieren", "Wird aktualisiert…", "#{number} mit {base} aktualisieren?", "Rebase: die Commits werden auf dem Basis-Branch neu geschrieben und die Prüfungen laufen erneut.", "Hinter {base}: zuerst den Branch aktualisieren.", "Veraltet", "Nicht aktualisiert. {error}",
 ];

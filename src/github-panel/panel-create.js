@@ -21,6 +21,7 @@ class GitHubPanelCreate {
     this._renderCreate();
     this._renderSettings();
     this._renderBranches();
+    this._renderMerge();
   }
 
   /** A value of the form: what was typed, else the default of Settings. `homepage`: the website template of

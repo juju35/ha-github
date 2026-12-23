@@ -14,7 +14,8 @@ export const githubPanelEsc = (value) =>
 
 // A selector finding again, after a redraw, the control that had the focus (its tag, first class and data-*), or null.
 export const githubPanelFocusKey = (el) => {
-  const q = (v) => String(v).replace(/["\\]/g, "\\$&");
+  // A line break inside a selector's string makes it invalid (the keys of branches and pull requests have some)
+  const q = (v) => String(v).replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a ");
   const attrs = [...(el.attributes || [])].filter((a) => a.name.startsWith("data-")).map((a) => `[${a.name}="${q(a.value)}"]`);
   const cls = el.classList?.[0] ? `[class~="${q(el.classList[0])}"]` : "";
   return attrs.length || cls ? `${el.localName}${cls}${attrs.join("")}` : null;

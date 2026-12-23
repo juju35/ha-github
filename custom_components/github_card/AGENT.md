@@ -25,6 +25,10 @@ custom_components/github_card/
 ├── branches.py      # Branches tab: one paginated GraphQL query (viewer's own repos, not archived) with the github
 │                    # entry's token, default branches left out, cached 5 min; deleted with gh api DELETE git/refs/heads/…
 │                    # only (the integration's token may not), default branch refused
+├── merge.py         # async_update_branch: a branch behind its base rebased first (updatePullRequestBranch, REBASE)
+│                    # async_merge: merge a pull request with gh: read again on GitHub first (gh api graphql), refused when its checks run
+│                    # or fail, on a conflict, a draft, unmet branch rules or a newer commit than the one shown (sha); async_states: the few
+│                    # pull requests waiting for their checks, read every 30 s by the panel
 ├── gh_cli.py        # The GitHub CLI on the HA host: gh auth status (cached 1 min); gh repo create, then the protections in
 │                    # steps (empty commit on main via git + gh auth git-credential, merge settings via gh api PATCH,
 │                    # topics, rulesets built-in or copied from a template) — no shell, values checked first; defaults

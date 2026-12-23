@@ -280,6 +280,33 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     .crow .rd:hover { color:var(--gh-ink); }
     .crow .rd:focus-visible { outline:2px solid var(--gh-accent); outline-offset:1px; }
     .crow .rd .i { width:18px; height:18px; }
+    /* The pager under a long list */
+    .pager { display:flex; align-items:center; justify-content:center; gap:12px; padding:12px 0 2px; font-size:13px; color:var(--secondary-text-color); font-variant-numeric:tabular-nums; }
+    .pager { flex-wrap:wrap; }
+    .pgs { font:inherit; color:var(--primary-text-color); height:36px; padding:0 10px; border-radius:18px; cursor:pointer; background:var(--card-background-color, #fff);
+           border:1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+    .pgs:focus-visible { outline:2px solid var(--gh-accent); outline-offset:1px; }
+    .act.pg { width:36px; height:36px; padding:0; justify-content:center; box-sizing:border-box; }
+    .act.pg .i { width:20px; height:20px; }
+    .act.pg.prev .i { transform:rotate(180deg); }
+    .card.list, .rsec { scroll-margin-top:140px; }
+    /* A pull request and its Merge button in one tile, the confirmation under them */
+    .mrow { border-radius:10px; background:var(--gh-sec); border:1px solid transparent; box-sizing:border-box; }
+    .mrow.asking { border-color:color-mix(in srgb, var(--tone-good) 45%, transparent); }
+    .mrow .crow { padding-right:10px; }
+    .mrow a.row.item { background:none; border:0; }
+    .mrow .crow:has(a.item:hover) { background:color-mix(in srgb, var(--gh-accent) 7%, transparent); border-radius:10px; }
+    .act.mg, .act.mgo { flex:none; color:color-mix(in srgb, #8250df 60%, var(--primary-text-color)); border-color:color-mix(in srgb, #8250df 55%, transparent); }
+    .act.mg:hover:not([disabled]), .act.mgo:hover:not([disabled]) { background:color-mix(in srgb, #8250df 10%, transparent); }
+    .act.mg.up, .act.mgo.up { color:color-mix(in srgb, var(--tone-warn) 50%, var(--primary-text-color)); border-color:color-mix(in srgb, var(--tone-warn) 60%, transparent); }
+    .act.mg.up .i, .act.mgo.up .i { color:inherit; }
+    .act.mg.up:hover:not([disabled]), .act.mgo.up:hover:not([disabled]) { background:color-mix(in srgb, var(--tone-warn) 10%, transparent); }
+    .mask { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 10px 10px 58px; border-top:1px solid var(--divider-color, rgba(127,127,127,.15)); }
+    .mask .mtext { flex:1 1 220px; min-width:0; }
+    .mask .note { padding:2px 0; }
+    .mask .b { display:flex; gap:8px; margin-left:auto; }
+    .mrow.asking:has(.mask.warn) { border-color:color-mix(in srgb, var(--tone-warn) 55%, transparent); }
+    @container (max-width:600px) { .act.mg { padding:8px; } .act.mg span { display:none; } .mask { padding-left:10px; } }
     .ic.gold { color:#9a6b00; background:rgba(232,168,0,.18); }
     .ic.blue { color:color-mix(in srgb, #3b82f6 75%, var(--primary-text-color)); background:color-mix(in srgb, #3b82f6 16%, transparent); }
     .row { border-top:0; padding:8px 10px 8px 8px; min-height:56px; border-radius:10px; background:var(--gh-sec); box-sizing:border-box; border:1px solid transparent; }

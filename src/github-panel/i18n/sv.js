@@ -50,4 +50,9 @@ export default [
   "{n} CI misslyckas", "CI misslyckas på {branch}: öppna kontrollerna", "CI körs på {branch}: öppna kontrollerna",
   "Misslyckad CI", "En avisering när CI för en standardgren börjar misslyckas, borttagen när den går igenom igen.",
   "Sidhuvud på telefon", "Normal", "Hög",
+  "Slå ihop", "Slår ihop…", "Slå ihop #{number} med {base}?", "Squash: en enda commit på grenen.", "Med en sammanslagningscommit.", "Rebase: dess commits överst på grenen.", "Kontroller misslyckades: kan inte slås ihop.", "Kontroller pågår: kan slås ihop när de är godkända.", "En granskare har begärt ändringar.", "Utkast: markera den först som redo för granskning på GitHub.", "Konflikter med basgrenen: lös dem först.", "Konflikter", "Inte sammanslagen. {error}", "Den är inte längre öppen.", "Nya commits har pushats: kontrollera dem och slå ihop igen.", "Grenens regler är inte uppfyllda: en granskning eller kontroll saknas, eller så måste grenen uppdateras.", "GitHub avgör fortfarande om den kan slås ihop: försök igen om en stund.", "gh-kontot får inte slå ihop i detta repo.",
+  "Pull request hittades inte på GitHub.", "GitHub svarade inte i tid: uppdatera för att se om den slogs ihop.",
+  "Föregående sida", "Nästa sida", "{from}–{to} av {total}",
+  "{n} per sida", "Visa alla", "Objekt per sida",
+  "Uppdatera", "Uppdaterar…", "Uppdatera #{number} med {base}?", "Rebase: dess commits skrivs om ovanpå basgrenen och kontrollerna körs igen.", "Efter {base}: uppdatera grenen först.", "Efter", "Inte uppdaterad. {error}",
 ];

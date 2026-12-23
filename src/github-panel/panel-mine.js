@@ -1,4 +1,4 @@
-import { githubPanelEsc, githubPanelIcon } from "./helpers.js";
+import { githubPanelEsc, githubPanelIcon, githubPanelKeepView } from "./helpers.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
@@ -25,8 +25,12 @@ class GitHubPanelMine {
 
   _renderMine() {
     this._syncScene();
-    const host = this.shadowRoot.getElementById?.("mine");
+    const host = this.shadowRoot?.getElementById?.("mine");
     if (!host) return;
+    githubPanelKeepView(host, () => this._drawMine(host));
+  }
+
+  _drawMine(host) {
     const esc = githubPanelEsc;
     const top = (pill, sub, body) => `<div class="card top">${this._banner("pr", this._t("mine"), pill, sub)}<div class="cbody">${body}</div></div>`;
     // Not opened yet, or the fetch is in flight: show loading.
@@ -35,6 +39,7 @@ class GitHubPanelMine {
       return;
     }
     const pulls = this._mine.pulls || [];
+    const { rows, pager } = this._page("mine", pulls);
     const notes = [];
     if (this._mine.error) notes.push(`<div class="note bad" role="status">${esc(this._t("items_error", { error: this._mine.error }))}</div>`);
     host.innerHTML = `
@@ -42,7 +47,7 @@ class GitHubPanelMine {
         `<div class="chips"><span class="grow"></span><button class="act quiet" data-action="refresh"${this._mineBusy ? " disabled" : ""}>${githubPanelIcon("refresh")}${esc(this._t("refresh"))}</button></div>${notes.join("")}`)}
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("open_n", { n: pulls.length }))}</h2></div>
-        <div class="rows">${pulls.length ? pulls.map((i) => this._itemHtml(i, "pulls", true)).join("") : `<div class="note">${esc(this._t("no_mine"))}</div>`}</div>
+        <div class="rows">${pulls.length ? rows.map((i) => this._pullHtml(i, "mine", true)).join("") : `<div class="note">${esc(this._t("no_mine"))}</div>`}</div>${pager}
       </div>`;
     host.querySelector("[data-action=refresh]")?.addEventListener("click", () => this._loadMine(true));
   }

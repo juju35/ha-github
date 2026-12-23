@@ -50,4 +50,9 @@ export default [
   "{n} CI com falhas", "CI com falhas em {branch}: abrir as verificações", "CI em curso em {branch}: abrir as verificações",
   "CI com falhas", "Uma notificação quando a CI de um ramo predefinido começa a falhar, removida quando volta a passar.",
   "Cabeçalho no telemóvel", "Normal", "Alto",
+  "Fundir", "A fundir…", "Fundir #{number} em {base}?", "Squash: um único commit no ramo.", "Com um commit de fusão.", "Rebase: os seus commits no topo do ramo.", "Verificações falhadas: não é possível fundir.", "Verificações em curso: será possível fundir quando passarem.", "Um revisor pediu alterações.", "Rascunho: marque-o primeiro como pronto para revisão no GitHub.", "Conflitos com o ramo base: resolva-os primeiro.", "Conflitos", "Não fundido. {error}", "Já não está em aberto.", "Foram enviados novos commits: verifique-os e volte a fundir.", "As regras do ramo não estão cumpridas: falta uma revisão ou verificação, ou o ramo tem de ser atualizado.", "O GitHub ainda está a calcular se é possível fundir: tente novamente dentro de momentos.", "A conta do gh não pode fundir neste repositório.",
+  "Pull request não encontrado no GitHub.", "O GitHub não respondeu a tempo: atualize para ver se foi fundido.",
+  "Página anterior", "Página seguinte", "{from}–{to} de {total}",
+  "{n} por página", "Mostrar tudo", "Itens por página",
+  "Atualizar", "A atualizar…", "Atualizar #{number} com {base}?", "Rebase: os seus commits são reescritos sobre o ramo base e as verificações repetidas.", "Atrasado em relação a {base}: atualize primeiro o ramo.", "Atrasado", "Não atualizado. {error}",
 ];
