@@ -59,9 +59,11 @@ const page_html = (theme, width) => `<!doctype html><html><head><meta charset="u
 // An open pull request and issue of ha-parcel, in To handle and in its unfolded row (My repositories)
 const PARCEL_PR = { repo: "juju35/ha-parcel", number: 98, title: "Add the carrier logos", url: "https://github.com/juju35/ha-parcel/pull/98", author: "octo-dev",
   updated: new Date(NOW - 2 * 3600e3).toISOString(), comments: 2, labels: [{ name: "enhancement", color: "a2eeef" }], draft: false, review: "APPROVED",
-  checks: "SUCCESS", mergeable: "MERGEABLE", sha: "c0ffee42d1b7", base: "main", method: "squash", can_merge: true };
+  checks: "SUCCESS", mergeable: "MERGEABLE", sha: "c0ffee42d1b7", base: "main", method: "squash", can_merge: true,
+  linked: [{ repo: "juju35/ha-parcel", number: 101, title: "Support a new carrier", url: "https://github.com/juju35/ha-parcel/issues/101", state: "open" }] };
 const PARCEL_ISSUE = { repo: "juju35/ha-parcel", number: 101, title: "Support a new carrier", url: "https://github.com/juju35/ha-parcel/issues/101", author: "sample-user",
-  updated: new Date(NOW - 5 * 3600e3).toISOString(), comments: 4, labels: [{ name: "carrier", color: "fbca04" }] };
+  updated: new Date(NOW - 5 * 3600e3).toISOString(), comments: 4, labels: [{ name: "carrier", color: "fbca04" }],
+  linked: [{ repo: "juju35/ha-parcel", number: 98, title: "Add the carrier logos", url: "https://github.com/juju35/ha-parcel/pull/98", state: "open" }] };
 const panelMock = {
   "github_card/repositories": {
     configured: true,
@@ -177,7 +179,8 @@ const panelMock = {
     issues: [
       PARCEL_ISSUE,
       { repo: "juju35/ha-calendar-card", number: 12, title: "Week view starts on Sunday", url: "https://github.com/juju35/ha-calendar-card/issues/12", author: "another-user",
-        updated: new Date(NOW - 2 * 86400e3).toISOString(), comments: 1, labels: [{ name: "bug", color: "d73a4a" }] },
+        updated: new Date(NOW - 2 * 86400e3).toISOString(), comments: 1, labels: [{ name: "bug", color: "d73a4a" }],
+        linked: [{ repo: "juju35/ha-calendar-card", number: 14, title: "First day of the week from Home Assistant", url: "https://github.com/juju35/ha-calendar-card/pull/14", state: "draft" }, { repo: "juju35/ha-calendar-card", number: 13, title: "Read the first day of the week", url: "https://github.com/juju35/ha-calendar-card/pull/13", state: "merged" }] },
       { repo: "juju35/ha-iptv", number: 58, title: "EPG for Stalker portals", url: "https://github.com/juju35/ha-iptv/issues/58", author: "octo-dev",
         updated: new Date(NOW - 4 * 86400e3).toISOString(), comments: 3, labels: [] },
     ],

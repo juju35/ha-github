@@ -52,7 +52,7 @@ class GitHubPanelAi {
   /** What a request is about: `{ intro, task, repos, body }`, null when nothing is to be asked. */
   _aiRequest(key) {
     const lines = (items, search) => {
-      const shown = items.slice(0, GITHUB_PANEL_AI_ITEMS).map((i) => `- https://github.com/${i.repo}/${search.kind}/${i.number}`);
+      const shown = items.slice(0, GITHUB_PANEL_AI_ITEMS).map((i) => `- https://github.com/${i.repo}/${search.kind}/${i.number}${(i.linked || []).filter((p) => p.state === "open" || p.state === "draft").map((p) => ` (pull request already open: ${p.repo}#${p.number})`).join("")}`);
       const left = items.length - shown.length;
       return [...shown, left > 0 ? `- and ${left} more: ${search.url}` : ""].filter(Boolean).join("\n");
     };
@@ -66,7 +66,7 @@ class GitHubPanelAi {
 
 1. Read each issue and its comments. Sort them: bug, feature, question, duplicate, already fixed on the default branch.
 2. Give me a table: issue, kind, likely cause, proposed fix, effort.
-3. For each one you can fix with confidence, open one pull request that links the issue ("Fixes #n"), with tests. Do not merge it.
+3. For each one you can fix with confidence and that has no pull request open yet, open one pull request that links the issue ("Fixes #n"), with tests. Do not merge it.
 4. For the others, say what is missing. Do not comment on or close an issue without my agreement.`,
         body: `Open issues:\n${lines(items, { kind: "issues", url: `https://github.com/issues?q=is:open+is:issue+user:${login}` })}`,
       };

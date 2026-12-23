@@ -1451,3 +1451,30 @@ test("Ask AI: no button without an assistant; the prompt, its link and the estim
   assert.ok(p._aiPrompt(issues).length < 7000);
   assert.doesNotMatch(p._aiRequest("pulls").body, /pull\/1$/m);
 });
+
+test("Issues: the pull requests linked to one, with their state", () => {
+  const p = panel();
+  const issue = { repo: "juju35/a", number: 1, title: "Bug", url: "https://github.com/juju35/a/issues/1", linked: [{ repo: "juju35/a", number: 2, title: "Fix <b>", url: "https://github.com/juju35/a/pull/2", state: "open" }, { repo: "juju35/b", number: 3, title: "Old", url: "javascript:alert(1)", state: "merged" }] };
+  const html = p._itemHtml(issue, "issues");
+  assert.match(html, /^<div class="irow"><a class="row item"/);
+  assert.match(html, /pull\/2"[\s\S]*>#2<[\s\S]*Fix &lt;b&gt;[\s\S]*rev good">Ouverte/);
+  assert.match(html, /href="https:\/\/github\.com\/juju35\/b\/pull\/3"[\s\S]*>juju35\/b #3<[\s\S]*rev mrgd">Mergée/);
+  assert.doesNotMatch(html, /javascript/);
+  assert.doesNotMatch(p._itemHtml({ ...issue, linked: [] }, "issues"), /irow|lprs/);
+  // Ask AI leaves alone the one already being fixed
+  p._ownedTodo = { issues: [issue], pulls: [] };
+  assert.match(p._aiRequest("issues").body, /issues\/1 \(pull request already open: juju35\/a#2\)$/);
+});
+
+test("Pull requests: the issues linked to one, with or without its Merge button", () => {
+  const p = panel();
+  const pull = { repo: "juju35/a", number: 2, title: "Fix", url: "https://github.com/juju35/a/pull/2", sha: "abc", can_merge: true, linked: [{ repo: "juju35/a", number: 1, title: "Bug", url: "", state: "closed" }] };
+  const link = /href="https:\/\/github\.com\/juju35\/a\/issues\/1"[\s\S]*>#1<[\s\S]*rev mrgd">Fermée/;
+  assert.match(p._pullHtml(pull, "mine"), /^<div class="irow">/);
+  assert.match(p._pullHtml(pull, "mine"), link);
+  p._gh = { authenticated: true };
+  const html = p._pullHtml(pull, "mine");
+  assert.match(html, /^<div class="mrow">/);
+  assert.match(html, link);
+  assert.equal(html.match(/class="lprs"/g).length, 1);
+});

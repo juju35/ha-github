@@ -383,3 +383,25 @@ def test_dependabot_pull_requests_are_the_bots_only():
         node = {**NODE, "author": author, "repository": {"nameWithOwner": "juju35/a"}}
         _issues, pulls = parse_todo({"viewer": {"login": "juju35"}, "issues": {}, "pulls": {"nodes": [node]}})
         assert [p["dependabot"] for p in pulls] == [expected]
+
+
+def test_linked_pull_requests_of_an_issue():
+    def pull(number, state, draft=False):
+        return {"number": number, "title": "t", "url": "u", "state": state, "isDraft": draft, "repository": None}
+
+    nodes = [pull(1, "CLOSED", True), pull(2, "MERGED"), pull(3, "OPEN", True), None, pull(4, "OPEN")]
+    issue = {**NODE, "linked": {"nodes": nodes}, "repository": {"nameWithOwner": "juju35/a"}}
+    issues, _pulls = parse_todo({"viewer": {"login": "juju35"}, "issues": {"nodes": [issue]}, "pulls": {}})
+    assert [(p["number"], p["state"]) for p in issues[0]["linked"]] == [
+        (4, "open"),
+        (3, "draft"),
+        (2, "merged"),
+        (1, "closed"),
+    ]
+
+
+def test_linked_issues_of_a_pull_request():
+    linked = {"number": 7, "title": "Bug", "url": "u", "state": "CLOSED", "repository": {"nameWithOwner": "juju35/b"}}
+    node = {**NODE, "linked": {"nodes": [linked]}, "repository": {"nameWithOwner": "juju35/a"}}
+    _issues, pulls = parse_todo({"viewer": {"login": "juju35"}, "issues": {}, "pulls": {"nodes": [node]}})
+    assert pulls[0]["linked"] == [{"repo": "juju35/b", "number": 7, "title": "Bug", "url": "u", "state": "closed"}]

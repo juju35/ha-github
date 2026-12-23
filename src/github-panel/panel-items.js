@@ -114,6 +114,12 @@ class GitHubPanelItems {
   // `hideAuthor`: the My pull requests tab, where every pull request is the viewer's own, so "by me" is noise.
 
   _itemHtml(item, kind, hideAuthor = false, hideRepo = false) {
+    const row = this._itemRowHtml(item, kind, hideAuthor, hideRepo);
+    const linked = this._linkedHtml(item, kind);
+    return linked ? `<div class="irow">${row}${linked}</div>` : row;
+  }
+
+  _itemRowHtml(item, kind, hideAuthor, hideRepo) {
     const esc = githubPanelEsc;
     const meta = [
       hideRepo ? `#${esc(item.number)}` : `${esc(item.repo)} #${esc(item.number)}`,
@@ -151,6 +157,22 @@ class GitHubPanelItems {
         <div class="who"><span class="n t">${esc(item.title)}</span><span class="s">${meta.join(" · ")}</span></div>
         ${pills.length ? `<span class="cnt">${pills.join("")}</span>` : ""}
       </a>`;
+  }
+
+  /** The pull requests linked to an issue, or the issues linked to a pull request (`kind`: pulls), under it: their
+   * number, title and state, each a link of its own. */
+  _linkedHtml(item, kind) {
+    const issues = kind === "pulls";
+    const esc = githubPanelEsc;
+    const states = { open: ["good", "lp_open"], draft: ["muted", "draft"], merged: ["mrgd", "lp_merged"], closed: [issues ? "mrgd" : "bad", "lp_closed"] };
+    const rows = (item.linked || []).map((p) => {
+      const url = /^https:\/\/github\.com\//.test(p.url) ? p.url : `https://github.com/${p.repo}/${issues ? "issues" : "pull"}/${encodeURIComponent(p.number)}`;
+      const [tone, label] = states[p.state] || states.closed;
+      // The repository only when it is another one than the issue's
+      const where = p.repo && p.repo !== item.repo ? `${p.repo} ` : "";
+      return `<a class="lpr" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${githubPanelIcon(issues ? "issue" : p.state === "merged" ? "merge" : "pr")}<span class="num">${esc(where)}#${esc(p.number)}</span><span class="t">${esc(p.title)}</span><span class="rev ${tone}">${esc(this._t(label))}</span></a>`;
+    });
+    return rows.length ? `<div class="lprs" role="group" aria-label="${esc(this._t(issues ? "lp_issues" : "lp_label"))}">${rows.join("")}</div>` : "";
   }
 
   /** When the items were last fetched, for the header's line: "updated 4 minutes ago". */

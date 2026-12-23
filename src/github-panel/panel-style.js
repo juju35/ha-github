@@ -305,6 +305,20 @@ ${githubPanelSceneStyle()}    .bhead { position:absolute; left:0; top:0; bottom:
     .wcommit:hover .t { text-decoration:underline; }
     .wcommit .t { flex:1; min-width:0; overflow-wrap:anywhere; }
     .wcommit code { font-size:12px; color:var(--secondary-text-color); }
+    /* The pull requests linked to an issue, in its tile */
+    .irow { min-width:0; border-radius:10px; background:var(--gh-sec); }
+    .irow > a.row.item { background:none; border:0; }
+    .irow > a.row.item:hover { background:color-mix(in srgb, var(--gh-accent) 7%, transparent); }
+    .crow > .irow { flex:1; } .crow.dim > .irow { opacity:.7; }
+    .lprs { display:flex; flex-direction:column; gap:2px; padding:0 10px 8px 52px; }
+    .lpr { display:flex; align-items:center; gap:8px; min-width:0; padding:5px 8px; border-radius:8px; font-size:13px; color:var(--primary-text-color); text-decoration:none; }
+    .lpr:hover { background:color-mix(in srgb, var(--gh-accent) 9%, transparent); } .lpr:hover .t { text-decoration:underline; }
+    .lpr:focus-visible { outline:2px solid var(--gh-accent); outline-offset:-1px; }
+    .lpr > .i { width:16px; height:16px; flex:none; color:var(--gh-ink); }
+    .lpr .num { flex:none; color:var(--secondary-text-color); }
+    .lpr .t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .lpr .rev { flex:none; }
+    @container (max-width:600px) { .lprs { padding-left:10px; } .lpr { flex-wrap:wrap; } .lpr .t { order:3; flex:1 1 100%; white-space:normal; } }
     /* Ask AI */
     .ailogo { display:inline-flex; width:18px; height:18px; flex:none; color:var(--primary-text-color); }
     .ailogo svg { width:100%; height:100%; }

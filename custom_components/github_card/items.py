@@ -38,6 +38,19 @@ _FIELDS = (
     "number title url createdAt updatedAt author { __typename login } comments { totalCount } "
     "labels(first: 6) { nodes { name color } }"
 )
+# The pull requests that close an issue once merged ("Fixes #n", or linked by hand on GitHub), the merged and closed
+# ones too
+LINKED_FIRST = 5
+_ISSUE_FIELDS = (
+    f"{_FIELDS} linked: closedByPullRequestsReferences(first: {LINKED_FIRST}, includeClosedPrs: true) "
+    "{ nodes { number title url state isDraft repository { nameWithOwner } } }"
+)
+# The other way round: the issues a pull request closes once merged
+_PULL_FIELDS = (
+    f"{_FIELDS} linked: closingIssuesReferences(first: {LINKED_FIRST}) "
+    "{ nodes { number title url state repository { nameWithOwner } } }"
+)
+_LINKED_ORDER = {"open": 0, "draft": 1, "merged": 2, "closed": 3}
 _ORDER = f"states: OPEN, first: {PER_REPO}, orderBy: {{field: UPDATED_AT, direction: DESC}}"
 
 
@@ -99,10 +112,27 @@ def build_query(repos: list[str], merge: bool = False) -> str:
         owner, name = repo.split("/", 1)
         parts.append(
             f"r{i}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ nameWithOwner{repo_fields} "
-            f"issues({_ORDER}) {{ totalCount nodes {{ {_FIELDS} }} }} "
-            f"pullRequests({_ORDER}) {{ totalCount nodes {{ {_FIELDS} isDraft reviewDecision{pull_fields} }} }} }}"
+            f"issues({_ORDER}) {{ totalCount nodes {{ {_ISSUE_FIELDS} }} }} "
+            f"pullRequests({_ORDER}) {{ totalCount nodes {{ {_PULL_FIELDS} isDraft reviewDecision{pull_fields} }} }} }}"
         )
     return "query { viewer { login } " + " ".join(parts) + " }"
+
+
+def linked_items(node: dict[str, Any]) -> list[dict[str, Any]]:
+    """The pull requests linked to an issue, or the issues linked to a pull request: the open ones first, then the
+    merged and the closed ones."""
+    items = [
+        {
+            "repo": (n.get("repository") or {}).get("nameWithOwner") or "",
+            "number": n["number"],
+            "title": n.get("title") or "",
+            "url": n.get("url") or "",
+            "state": "draft" if n.get("isDraft") and n.get("state") == "OPEN" else str(n.get("state") or "").lower(),
+        }
+        for n in (node.get("linked") or {}).get("nodes") or []
+        if n and n.get("number")
+    ]
+    return sorted(items, key=lambda p: _LINKED_ORDER.get(p["state"], len(_LINKED_ORDER)))
 
 
 def _item(repo: str, node: dict[str, Any], pull: bool) -> dict[str, Any]:
@@ -119,6 +149,7 @@ def _item(repo: str, node: dict[str, Any], pull: bool) -> dict[str, Any]:
             {"name": lb.get("name", ""), "color": lb.get("color", "")}
             for lb in (node.get("labels") or {}).get("nodes") or []
         ],
+        "linked": linked_items(node),
     }
     if pull:
         item["draft"] = bool(node.get("isDraft"))
@@ -288,7 +319,7 @@ def build_mine_query(after: str | None = None) -> str:
         "query { viewer { login } "
         f"search(query: {json.dumps(MINE_SEARCH)}, type: ISSUE, first: {PER_REPO}{_cursor(after)}) {{ "
         f"pageInfo {{ hasNextPage endCursor }} nodes {{ "
-        f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision {MERGE_FIELDS} "
+        f"... on PullRequest {{ {_PULL_FIELDS} isDraft reviewDecision {MERGE_FIELDS} "
         f"repository {{ nameWithOwner {MERGE_REPO_FIELDS} }} }} }} }} }}"
     )
 
@@ -371,7 +402,7 @@ def _todo_issues_search(login: str, after: str | None = None) -> str:
     return (
         f"issues: search(query: {json.dumps(query)}, type: ISSUE, first: {TODO_ISSUES_PAGE}{_cursor(after)}) {{ "
         f"issueCount pageInfo {{ hasNextPage endCursor }} "
-        f"nodes {{ ... on Issue {{ {_FIELDS} repository {{ nameWithOwner }} }} }} }}"
+        f"nodes {{ ... on Issue {{ {_ISSUE_FIELDS} repository {{ nameWithOwner }} }} }} }}"
     )
 
 
@@ -385,7 +416,7 @@ def _closed_search(login: str) -> str:
     query = f"user:{login} is:closed archived:false is:issue sort:updated-desc"
     return (
         f"closed: search(query: {json.dumps(query)}, type: ISSUE, first: {CLOSED_FIRST}) {{ nodes {{ ... on Issue {{ "
-        f"id {_FIELDS} closedAt repository {{ nameWithOwner }} "
+        f"id {_ISSUE_FIELDS} closedAt repository {{ nameWithOwner }} "
         f"recent: comments(last: {CLOSED_COMMENTS}) {{ nodes {{ createdAt url author {{ __typename login }} }} }} "
         "} } }"
     )
@@ -396,7 +427,7 @@ def _todo_pulls_search(login: str, after: str | None = None) -> str:
     return (
         f"pulls: search(query: {json.dumps(query)}, type: ISSUE, first: {TODO_FIRST}{_cursor(after)}) {{ "
         f"issueCount pageInfo {{ hasNextPage endCursor }} nodes {{ "
-        f"... on PullRequest {{ {_FIELDS} isDraft reviewDecision {MERGE_FIELDS} "
+        f"... on PullRequest {{ {_PULL_FIELDS} isDraft reviewDecision {MERGE_FIELDS} "
         f"repository {{ nameWithOwner {MERGE_REPO_FIELDS} }} }} }} }}"
     )
 

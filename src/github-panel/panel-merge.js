@@ -24,8 +24,8 @@ class GitHubPanelMerge {
   /** A pull request's row with its Merge button (gh signed in, and a repository you may write to), then its
    * confirmation or its error under it. `scope`: the list it is in (the same one can show in two lists). */
   _pullHtml(item, scope, hideAuthor = false, hideRepo = false) {
-    const row = this._itemHtml(item, "pulls", hideAuthor, hideRepo);
-    if (!this._gh?.authenticated || !item.can_merge || !item.sha) return row;
+    if (!this._gh?.authenticated || !item.can_merge || !item.sha) return this._itemHtml(item, "pulls", hideAuthor, hideRepo);
+    const row = this._itemRowHtml(item, "pulls", hideAuthor, hideRepo);
     const esc = githubPanelEsc;
     const key = `${scope}\n${item.repo}\n${item.number}`;
     const m = this._merge?.key === key ? this._merge : null;
@@ -38,7 +38,7 @@ class GitHubPanelMerge {
     const button = under
       ? ""
       : `<button class="act mg${update ? " up" : ""}" data-merge="ask" data-key="${esc(key)}" data-sha="${esc(item.sha)}" title="${title}" aria-label="${title}"${blocked || this._merge?.busy ? " disabled" : ""}>${githubPanelIcon(icon)}<span>${esc(this._t(m?.busy ? busy : label))}</span></button>`;
-    return `<div class="mrow${under ? " asking" : ""}"><div class="crow">${row}${button}</div>${under}</div>`;
+    return `<div class="mrow${under ? " asking" : ""}"><div class="crow">${row}${button}</div>${this._linkedHtml(item, "pulls")}${under}</div>`;
   }
 
   /** The text of an answer of github_card/merge_pull or update_branch (gh's own message when it has none). */
