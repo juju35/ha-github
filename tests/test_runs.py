@@ -162,3 +162,11 @@ async def test_cancel_only_a_listed_run(hass, github, gh):
     assert await runs.async_cancel(hass, "juju35/a", 2) == {"ok": False, "error": "over"}
     gh_cli.async_status.return_value = {"installed": True, "authenticated": False}
     assert (await runs.async_cancel(hass, "juju35/a", 2))["error"] == "gh_not_authenticated"
+
+
+async def test_more_repositories_than_a_query_takes_are_all_followed(hass, github, asked):
+    repos = [_repo(f"r{i}", _commit("x", _suite(i + 1))) for i in range(150)]
+    former = runs.Runs([], 1.0, None, runs.time.time(), [r["id"] for r in repos])
+    hass.data.setdefault(runs.DOMAIN, {})["runs"] = former
+    asked.answers = [{"nodes": repos[:60]}, {"nodes": repos[60:120]}, {"nodes": repos[120:]}]
+    assert len((await runs.async_runs(hass)).runs) == 150 and len(asked) == 3

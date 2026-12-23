@@ -356,7 +356,7 @@ def _refs_page(data: dict[str, Any] | None, alias: str) -> dict[str, Any] | None
 
 
 async def _more_refs(hass: HomeAssistant, token: str, repos: list[dict[str, Any]]) -> bool:
-    """Read the remaining branches of the repositories with more than 100 (``cursor`` set) into their ``refs``: the
+    """Read the remaining branches of the repositories with more than 20 (``cursor`` set) into their ``refs``: the
     follow-up queries of a round run side by side. False when some could not be read — a fork beyond the cap aside,
     whose unread branches are the oldest ones, of the upstream project."""
     session = async_get_clientsession(hass)

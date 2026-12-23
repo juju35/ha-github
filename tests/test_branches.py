@@ -1,11 +1,12 @@
 """Branches of the token user's repositories: the GraphQL pages, the cache, and deleting branches."""
 
+import re
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker, AiohttpClientMockResponse
 
 from custom_components.github_card import branches as br
 from custom_components.github_card.const import DOMAIN
@@ -437,3 +438,36 @@ async def test_states_asked_again_only_after_a_move(hass, monkeypatch):
     assert await fetch(tip="t2") == ["a", "odd"]
     assert await fetch(tip="t2", head="h2") == ["a", "b", "odd"]
     assert await fetch(tip="t2", head="h2", fork=True) == ["a", "b", "odd"]
+
+
+async def test_every_branch_beyond_the_first_twenty_is_read(hass, aioclient_mock: AiohttpClientMocker):
+    MockConfigEntry(domain="github", data={"access_token": "x"}).add_to_hass(hass)
+    sizes = {"big": 245, "mid": 21, "edge": 20, "small": 3}
+    asked = []
+
+    def refs(name, start, first):
+        end = min(sizes[name], start + first)
+        nodes = [{"name": f"b{i}", "target": {"oid": f"{name}{i}"}} for i in range(start, end)]
+        return {"pageInfo": {"hasNextPage": end < sizes[name], "endCursor": str(end)}, "nodes": nodes}
+
+    async def answer(method, url, data):
+        query = data["query"]
+        asked.append(query)
+        if "viewer" in query:
+            first = int(re.search(r'refs/heads/", first: (\d+)', query)[1])
+            default = {"name": "main", "target": {"oid": "h"}}
+            repos = [
+                {"nameWithOwner": f"me/{n}", "defaultBranchRef": default, "refs": refs(n, 0, first)} for n in sizes
+            ]
+            return AiohttpClientMockResponse(method, url, json=_page(repos))
+        found = re.findall(r'(r\d+): repository\(owner: "me", name: "(\w+)"\).*?after: "(\d+)"', query)
+        return AiohttpClientMockResponse(
+            method, url, json={"data": {alias: {"refs": refs(n, int(after), 100)} for alias, n, after in found}}
+        )
+
+    aioclient_mock.post(br.GRAPHQL_URL, side_effect=answer)
+    result = await br.async_branches(hass)
+    read = {n: {b["branch"] for b in result.branches if b["repo"] == f"me/{n}"} for n in sizes}
+    assert {n: len(b) for n, b in read.items()} == sizes and len(result.branches) == sum(sizes.values())
+    # The list, then three rounds for the biggest one; the other queries tell the merged branches apart
+    assert not result.partial and sum("compare(" not in q for q in asked) == 4

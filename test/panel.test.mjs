@@ -1609,3 +1609,20 @@ test("Running CI: shown while something runs, the releases first, jobs of the un
   p._tab = "owned";
   assert.ok(!p._tabs().includes("runs"));
 });
+
+test("Running CI: a long list is paginated, a filter goes back to its first page", () => {
+  const p = panel();
+  const host = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  p.shadowRoot.getElementById = (id) => (id === "runs" ? host : null);
+  const runs = Array.from({ length: 45 }, (_, i) => ({ id: i + 1, repo: `a/r${i + 1}`, workflow: "CI", title: "x", status: "queued", started: `2026-01-01T00:00:${String(i).padStart(2, "0")}Z` }));
+  p._runs = { runs, error: null };
+  const rows = () => (host.innerHTML.match(/<a class="link"/g) || []).length;
+  p._renderRuns();
+  assert.equal(rows(), 20);
+  p._pageClick({ target: { closest: () => ({ disabled: false, dataset: { page: "runs", to: "40" }, classList: { contains: () => false } }) } });
+  assert.equal(rows(), 5);
+  // Fewer runs at the next round: the last page left
+  p._runs = { runs: runs.slice(0, 10), error: null };
+  p._renderRuns();
+  assert.equal(rows(), 10);
+});

@@ -178,11 +178,13 @@ async def async_runs(hass: HomeAssistant, refresh: bool = False, follow: bool = 
         elif not follow or not cached.ids or now - (cached.fetched_at or 0) < FOLLOW_SECONDS:
             return cached
         else:
-            answer = await _post(async_get_clientsession(hass), token, follow_query(cached.ids[:MAX_FOLLOWED]))
-            if answer is None:
+            session = async_get_clientsession(hass)
+            chunks = [cached.ids[i : i + MAX_FOLLOWED] for i in range(0, len(cached.ids), MAX_FOLLOWED)]
+            answers = await asyncio.gather(*(_post(session, token, follow_query(chunk)) for chunk in chunks))
+            if None in answers:
                 return cached
             # A run just over leaves; its repository is followed until the next search, for the runs that come after it
-            runs, _ids = parse(answer.get("nodes") or [])
+            runs, _ids = parse([node for answer in answers for node in answer.get("nodes") or []])
             result = Runs(runs, now, None, cached.found_at, cached.ids)
         if _token(hass)[0] != token:
             return Runs(error="account_changed")

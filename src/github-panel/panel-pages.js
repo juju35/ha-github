@@ -65,6 +65,7 @@ class GitHubPanelPages {
     this._renderMine();
     this._renderMyIssues();
     this._renderOwned();
+    this._renderRuns();
   }
 
   /** The lists back to their first page (the repository filter changed). */
@@ -80,6 +81,7 @@ class GitHubPanelPages {
     this._pages.set(key, Number(to));
     if (key === "issues" || key === "pulls") this._renderItems(key);
     else if (key === "mine") this._renderMine();
+    else if (key === "runs") this._renderRuns();
     else if (key.startsWith("my-")) this._renderMyIssues();
     else this._renderOwned();
     // The focus stays on the pager, and the list shows from its first row
