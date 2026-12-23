@@ -456,7 +456,7 @@ test("New repository: the tab only once gh is signed in; an address to it waits 
   assert.ok(!p._tabShown("create"));
   p._hass.callWS = async () => ({ installed: true, authenticated: true, login: "juju35", error: null });
   await p._loadGh();
-  assert.deepEqual([...p._tabs()], ["owned", "myissues", "mine", "repos", "issues", "pulls", "branches", "create", "settings"]);
+  assert.deepEqual([...p._tabs()], ["owned", "runs", "myissues", "mine", "repos", "issues", "pulls", "branches", "create", "settings"]);
   // An older integration without the command: no tab
   p._hass.callWS = async () => {
     throw new Error("unknown_command");
@@ -1606,7 +1606,7 @@ test("My repositories: the GitHub requests left, coloured when few remain", asyn
   assert.equal(p._rate.rest.remaining, 4900);
 });
 
-test("Running CI: shown while something runs, the releases first, jobs of the unfolded run, a run cancelled", async () => {
+test("Running CI: always shown, the releases first, jobs of the unfolded run, a run cancelled", async () => {
   const calls = [];
   const p = panel(calls);
   const run = (id, more) => ({ id, repo: `juju35/ha-${id}`, workflow: "Validate", event: "push", branch: "main", pr: null, title: "x", status: "in_progress", release: false, version: null, started: `2026-01-01T00:00:0${id}Z`, url: "u", ...more });
@@ -1619,10 +1619,9 @@ test("Running CI: shown while something runs, the releases first, jobs of the un
     return { jobs: [{ name: "Tests", status: "in_progress", step: "pytest", done: 4, total: 9 }, { name: "Lint", status: "completed", conclusion: "cancelled", seconds: 72 }] };
   };
   p._gh = { authenticated: true };
-  assert.ok(!p._tabs().includes("runs"));
+  assert.ok(p._tabs().includes("runs"));
   await p._loadRuns();
   assert.equal(calls[0].follow, false, "another tab is open: only whether something runs");
-  assert.ok(p._tabs().includes("runs"));
   assert.equal(p._tabCount("runs"), 4);
   assert.deepEqual([...p._runRows().map((r) => r.id)], [3, 1, 4, 2]);
   p._runFilter = "wait";
@@ -1647,12 +1646,15 @@ test("Running CI: shown while something runs, the releases first, jobs of the un
   assert.equal(p._tabCount("runs"), 3);
   p._gh = null;
   assert.doesNotMatch(p._runHtml(runs[0]), /data-run-stop/);
-  // Nothing left: the tab stays while it is open
+  // Nothing left: the tab stays, and says so
   runs = [];
+  const host = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [], contains: () => false };
+  p.shadowRoot.getElementById = (id) => (id === "runs" ? host : null);
   await p._loadRuns();
-  assert.ok(p._tabs().includes("runs"));
+  assert.match(host.innerHTML, /vempty.*Aucune CI en cours/s);
+  assert.doesNotMatch(host.innerHTML, /data-run-filter/);
   p._tab = "owned";
-  assert.ok(!p._tabs().includes("runs"));
+  assert.ok(p._tabs().includes("runs"));
 });
 
 test("Running CI: a long list is paginated, a filter goes back to its first page", () => {

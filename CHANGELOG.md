@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.5.0 - 2026-12-23
+
+### Features
+- Always show the Running CI tab: it says when nothing runs.
+
 ## 3.4.0 - 2026-12-23
 
 ### Features

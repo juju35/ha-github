@@ -367,7 +367,6 @@ export class GitHubPanel extends HTMLElement {
   _tabs() {
     return GITHUB_PANEL_TABS.filter((tab) => {
       if (tab === "create") return Boolean(this._gh?.authenticated);
-      if (tab === "runs") return this._runsShown();
       if (tab === "issues" || tab === "pulls") return Boolean(this._overviewOk) && this._hasFollowed();
       if (tab === "repos") return Boolean(this._overviewOk) && this._reposUsed();
       return true;
@@ -410,7 +409,7 @@ export class GitHubPanel extends HTMLElement {
     if (!GITHUB_PANEL_TABS.includes(tab) || !this._tabShown(tab)) return;
     this._showTab(tab, focus);
     if (tab !== "repos" && this._followOpen) this._followOpen = false;
-    // A tab shown while it is open only (Repositories opened from Settings, Running CI with nothing left) goes away
+    // A tab shown while it is open only (Repositories opened from Settings) goes away
     this._syncTabs();
     const base = (this._panel?.url_path || "github-config").replace(/^\//, "");
     try {
