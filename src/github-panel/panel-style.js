@@ -80,6 +80,8 @@ export const GITHUB_PANEL_STYLE = `${ghSceneStyle()}
     .act.bad { color:color-mix(in srgb, var(--tone-bad) 40%, var(--primary-text-color, #212121)); border-color:color-mix(in srgb, var(--tone-bad) 60%, transparent); }
     .act[disabled] { opacity:.5; cursor:default; }
     .act:focus-visible, .tab:focus-visible, a:focus-visible, input:focus-visible { outline:2px solid var(--gh-accent); outline-offset:1px; }
+    /* The rounded field shows the focus itself: no second frame around its text */
+    .search input:focus-visible, .field input:focus-visible, .field textarea:focus-visible { outline:0; }
     .list { display:flex; flex-direction:column; }
     .row { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--divider-color, rgba(127,127,127,.15)); min-height:36px; }
     .row:first-child { border-top:0; }
@@ -239,6 +241,7 @@ export const GITHUB_PANEL_STYLE = `${ghSceneStyle()}
     .vempty b { font-size:15px; font-weight:500; color:var(--primary-text-color); }
     @media (max-width:600px) {
       main { padding:10px; } .card.list.view { padding:12px; } .card.top > .vhead { padding:12px 12px 0; }
+      .card.top > .cbody { padding:12px; } .cbody > .chips > .search { flex:1 1 100%; box-sizing:border-box; }
       .vhead { flex-wrap:wrap; } .vhead > .thead { min-width:0; } .vtools { order:3; flex:1 1 100%; }
       .vtools > * { flex:1 1 auto; justify-content:center; } .vtools > .search { flex:1 1 100%; width:auto; box-sizing:border-box; }
     }

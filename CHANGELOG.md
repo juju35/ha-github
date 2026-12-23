@@ -7,6 +7,9 @@
 - The standard prompts now fit any repository. The one for pull requests drafts the review for its author, instead of taking the pull request over in a new one. They also ask for a documentation kept up to date, with the logos of the brands the project supports.
 - No longer count the `chore` commits among those awaiting a release, whatever their scope; a breaking one (`chore!`) still does. A list of your own in **Settings** stays as it is.
 
+### Fixes
+- Draw a single frame around the search and text fields being typed in, and give the search the whole width of a phone.
+
 ## 3.5.0 - 2026-12-23
 
 ### Features
