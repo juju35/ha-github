@@ -545,7 +545,7 @@ test("New repository: the defaults of Settings, the website template, and this r
   assert.equal(p._settings.repo_protect_tags, false);
 });
 
-test("Branches: loaded when the tab opens, the age of Settings applied, oldest first, searched", async () => {
+test("Branches: loaded when the tab opens, today's included, oldest first, searched", async () => {
   const calls = [];
   const p = panel(calls);
   const day = 86400000;
@@ -566,12 +566,7 @@ test("Branches: loaded when the tab opens, the age of Settings applied, oldest f
   p._showTab("branches");
   await new Promise((r) => setImmediate(r));
   assert.ok(calls.some((c) => c.type === "github_card/branches" && c.refresh === false));
-  // Default age: 1 day
-  assert.deepEqual([...p._branchRows().map((b) => b.branch)], ["old", "feat/x"]);
-  p._settings = { branch_age_days: 30 };
-  assert.deepEqual([...p._branchRows().map((b) => b.branch)], ["old"]);
-  p._settings = { branch_age_days: 0 };
-  assert.equal(p._branchRows().length, 3);
+  assert.deepEqual([...p._branchRows().map((b) => b.branch)], ["old", "feat/x", "fresh"]);
   p._branchQuery = "HA-B";
   assert.deepEqual([...p._branchRows().map((b) => b.branch)], ["feat/x"]);
   assert.match(p._branchHtml(p._branchRows()[0]), /tree\/feat\/x/);
@@ -586,7 +581,6 @@ test("Branches: only the ticked branches shown are deleted, then leave the list"
   const calls = [];
   const p = panel(calls);
   const iso = new Date(Date.now() - 5 * 86400000).toISOString();
-  p._settings = { branch_age_days: 1 };
   p._branches = {
     branches: [
       { repo: "juju35/ha-a", branch: "a", date: iso, default: "main", pr: null },
@@ -958,7 +952,7 @@ test("My repositories: the search hides the rows in place", () => {
   assert.equal(empty.hidden, false);
 });
 
-test("Branches: the tab shows how many are old enough, the search aside; read hourly for it, afresh on the tab", async () => {
+test("Branches: the tab shows how many there are, the search aside; read hourly for it, afresh on the tab", async () => {
   const calls = [];
   const p = panel(calls);
   const at = (branch, days) => ({ repo: "juju35/ha-a", branch, date: new Date(Date.now() - days * 86400000).toISOString() });
@@ -973,7 +967,7 @@ test("Branches: the tab shows how many are old enough, the search aside; read ho
   assert.equal(calls.length, 1);
   assert.equal(calls[0].max_age, 3600);
   p._branchQuery = "older";
-  assert.equal(p._tabCount("branches"), 2);
+  assert.equal(p._tabCount("branches"), 3);
   assert.ok(p._branchesStale());
   // Its tab opened during that read: read afresh right after
   p._branches = null;
@@ -1152,7 +1146,7 @@ test("Branches: a refused read says why and never claims there are none; an empt
   assert.doesNotMatch(host.innerHTML, /vempty|stpill/);
   p._branches = { branches: [], repositories: 24, fetched_at: 1, error: null };
   p._renderBranches();
-  assert.match(host.innerHTML, /vempty.*Rien à nettoyer.*plus d’un jour/s);
+  assert.match(host.innerHTML, /vempty.*Rien à nettoyer.*Aucune branche, hors/s);
   // A search that finds nothing keeps its field, and does not say that all is clean
   p._branchQuery = "zzz";
   p._renderBranches();
@@ -1472,7 +1466,6 @@ test("Branches: the merged ones told apart, filtered, and a warning before delet
   const at = (branch, extra) => ({ repo: "juju35/ha-a", branch, date: "2026-01-01T00:00:00Z", default: "main", pr: null, merged_pr: null, ahead: null, ...extra });
   const pr = { number: 12, url: "https://github.com/juju35/ha-a/pull/12" };
   p._branches = { branches: [at("merged", { state: "merged", merged_pr: pr, ahead: 4 }), at("onmain", { state: "contained", ahead: 0 }), at("since", { state: "since", merged_pr: pr, ahead: 5 }), at("new", { state: "unmerged", ahead: 3 }), at("unknown", { state: null })] };
-  p._settings = { branch_age_days: 0 };
   const [merged, onmain, since, fresh, unknown] = p._branches.branches.map((b) => p._branchStateHtml(b));
   assert.match(merged, /pull\/12"[^>]*>Mergée #12</);
   assert.match(onmain, />Sur main</);

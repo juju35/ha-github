@@ -1,9 +1,9 @@
-import { GITHUB_PANEL_MAX_BRANCH_AGE, GITHUB_PANEL_MAX_REFRESH, GITHUB_PANEL_MIN_REFRESH } from "./core.js";
+import { GITHUB_PANEL_MAX_REFRESH, GITHUB_PANEL_MIN_REFRESH } from "./core.js";
 import { githubPanelEsc, githubPanelHideMode, githubPanelIcon, githubPanelKeepView } from "./helpers.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 
-// Settings tab: the repositories suggested, notifications, refresh intervals, My repositories, gh, branches,
+// Settings tab: the repositories suggested, notifications, refresh intervals, My repositories, gh,
 // new repositories and the top bar.
 // Its methods join GitHubPanel (githubPanelMixin): the panel stays one element, split per tab for reading.
 class GitHubPanelSettings {
@@ -96,12 +96,6 @@ class GitHubPanelSettings {
       ${this._ownedSettingsHtml(toggle)}
       ${this._aiSettingsHtml()}
       ${this._ghSettingsHtml()}
-      <div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("s_group_branches"))}</h2></div>
-        <label class="ctl"><span>${esc(this._t("s_branch_age"))}</span>
-          <div class="field"><input type="number" inputmode="numeric" data-key="branch_age_days" min="0" max="${GITHUB_PANEL_MAX_BRANCH_AGE}" step="1" value="${esc(String(this._value("branch_age_days") ?? 1))}"></div>
-          <small>${esc(this._t("s_branch_age_hint"))}</small></label>
-      </div>
       ${this._newRepoSettingsHtml()}
       <div class="card list">
         <div class="lhead"><h2 class="lname">${esc(this._t("s_group_panel"))}</h2></div>
@@ -241,10 +235,6 @@ class GitHubPanelSettings {
     if ("owned_refresh_minutes" in draft) {
       const n = Math.round(Number(draft.owned_refresh_minutes));
       draft.owned_refresh_minutes = Number.isFinite(n) ? Math.min(GITHUB_PANEL_MAX_REFRESH, Math.max(0, n)) : this._settings.owned_refresh_minutes;
-    }
-    if ("branch_age_days" in draft) {
-      const n = Math.round(Number(draft.branch_age_days));
-      draft.branch_age_days = Number.isFinite(n) ? Math.min(GITHUB_PANEL_MAX_BRANCH_AGE, Math.max(0, n)) : this._settings.branch_age_days;
     }
     this._saveError = "";
     try {

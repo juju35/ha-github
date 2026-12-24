@@ -4,6 +4,7 @@
 
 ### Features
 - **Ask AI** on the Branches tab also asks for the GitHub CLI commands that delete the obsolete branches, ready to copy: the assistant still deletes nothing itself.
+- List every branch in the Branches tab, today's included, and count them in its badge: the minimum age is gone from **Settings**.
 
 ## 3.6.0 - 2026-12-23
 

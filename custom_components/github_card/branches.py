@@ -5,8 +5,8 @@ token user's own repositories, archived ones left out, 50 per page): every branc
 date of its last commit and its open pull request, if any. A repository with more than 20 branches has the rest
 read by follow-up queries, side by side, newest first. In a fork, only the user's own branches are kept: an open pull
 request from it, or its last commit theirs and no branch of that name in the upstream project (a branch of the
-upstream project it carries is not theirs, even when its last commit is a contribution of theirs). The panel keeps
-the ones older than the age set in Settings. Kept a few minutes; ``refresh`` asks GitHub again.
+upstream project it carries is not theirs, even when its last commit is a contribution of theirs). Kept a few
+minutes; ``refresh`` asks GitHub again.
 
 Each branch is then told apart (``state``): ``merged``, its last commit is the one a merged pull request had — also
 true of a squash or a rebase, whose commits are other ones on the default branch —, ``contained``, all its commits are

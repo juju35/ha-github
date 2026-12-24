@@ -56,7 +56,6 @@ from .const import (
     AI_ASSISTANTS,
     AI_PROMPTS,
     CONF_AI_ASSISTANT,
-    CONF_BRANCH_AGE_DAYS,
     CONF_FILTER,
     CONF_HIDE_TOOLBAR,
     CONF_IGNORE_ARCHIVED,
@@ -81,7 +80,6 @@ from .const import (
     DOMAIN,
     HIDE_TOOLBAR_CHOICES,
     MAX_AI_PROMPT_LENGTH,
-    MAX_BRANCH_AGE_DAYS,
     MAX_FILTER_LENGTH,
     MAX_REFRESH_MINUTES,
     MIN_REFRESH_MINUTES,
@@ -412,7 +410,7 @@ async def _ws_repo_items(hass: HomeAssistant, connection: websocket_api.ActiveCo
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_branches(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
-    """The branches of the token user's repositories (the panel keeps those older than the age of Settings)."""
+    """The branches of the token user's repositories."""
     connection.send_result(msg["id"], (await async_branches(hass, msg["refresh"], msg["max_age"])).as_dict())
 
 
@@ -599,7 +597,6 @@ async def _ws_settings(hass: HomeAssistant, connection: websocket_api.ActiveConn
         vol.Optional(CONF_OWNED_NOTIFY_PULLS): bool,
         vol.Optional(CONF_OWNED_NOTIFY_RELEASES): bool,
         vol.Optional(CONF_OWNED_NOTIFY_CI): bool,
-        vol.Optional(CONF_BRANCH_AGE_DAYS): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_BRANCH_AGE_DAYS)),
         # Defaults of the New repository tab
         vol.Optional(CONF_REPO_VISIBILITY): vol.In(VISIBILITIES),
         vol.Optional(CONF_REPO_HOMEPAGE): vol.All(str, vol.Length(max=MAX_HOMEPAGE)),

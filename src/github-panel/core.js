@@ -19,8 +19,8 @@
  *   GitHub API (github_card/items, cached 5 minutes by the integration; Refresh asks GitHub again);
  * - My pull requests: the open pull requests you authored, in any repository (not only the followed ones), from a
  *   GitHub search (github_card/mine, cached 5 minutes; loaded when the tab opens, Refresh asks GitHub again);
- * - Branches: the branches of your own repositories (the default ones left out) whose last commit is older than
- *   the age set in Settings, with their open pull request, the merged ones told apart; tick some and delete them (github_card/branches,
+ * - Branches: the branches of your own repositories (the default ones left out),
+ *   with their open pull request, the merged ones told apart; tick some and delete them (github_card/branches,
  *   github_card/delete_branches);
  * - New repository: shown only when the GitHub CLI (gh) is installed on the Home Assistant host and signed in
  *   (github_card/gh_status); creates a repository with gh — name, owner, description, website, topics, visibility
@@ -35,8 +35,6 @@ export const GITHUB_PANEL_VERSION = "3.6.0";
 export const GITHUB_PANEL_TABS = ["owned", "runs", "myissues", "mine", "repos", "issues", "pulls", "branches", "create", "settings"];
 // The tab of the base address (/github-config), the first one
 export const GITHUB_PANEL_HOME = "owned";
-// Upper bound of the minimum age of the Branches tab, in days (kept in step with const.py)
-export const GITHUB_PANEL_MAX_BRANCH_AGE = 3650;
 // Topics of a new repository: at most this many (kept in step with gh_cli.py)
 export const GITHUB_PANEL_MAX_TOPICS = 20;
 // Protections of a new repository, in the order they are applied (kept in step with REPO_PROTECTIONS of const.py),
@@ -106,9 +104,9 @@ export const GITHUB_PANEL_KEYS = [
   "p_empty_commit", "p_empty_commit_hint", "p_squash_only", "p_squash_pr", "p_delete_branch", "p_auto_merge", "p_no_wiki",
   "p_protect_branch", "p_protect_branch_hint", "p_protect_tags", "p_protect_tags_hint", "p_rulesets_from", "p_rulesets_from_hint",
   "c_steps_failed", "c_step_failed", "step_empty_commit", "step_merge", "step_topics", "step_rulesets", "c_err_invalid_rulesets_from",
-  // Branches tab, and its minimum age in Settings
-  "branches", "b_summary", "b_repos", "b_none", "b_select_all", "b_delete", "b_confirm", "b_deleted", "b_failed", "b_open_pr", "b_days",
-  "b_default_branch", "b_invalid", "s_group_branches", "s_branch_age", "s_branch_age_hint",
+  // Branches tab
+  "branches", "b_repos", "b_none", "b_select_all", "b_delete", "b_confirm", "b_deleted", "b_failed", "b_open_pr", "b_days",
+  "b_default_branch", "b_invalid",
   // Settings: the GitHub CLI on the Home Assistant host
   "s_group_gh", "s_gh_ok", "s_gh_missing", "s_gh_signed_out", "s_gh_hint",
   // My repositories tab: every repository of the account, its flags, and its order by last push
@@ -162,6 +160,6 @@ export const GITHUB_PANEL_KEYS = [
   "runs", "r_running", "r_queued", "r_releases", "r_summary", "r_none", "r_sub", "r_manual", "r_schedule", "r_pr", "r_push", "r_step", "r_cancel", "r_cancel_run", "r_keep", "r_ask", "r_ask_release", "r_over", "r_cancelled",
   "pg_page",
   "b_moved",
-  "b_clean", "b_none_day",
+  "b_clean",
   "ai_own_intro", "s_ai_prompts", "s_ai_rules", "s_ai_own", "s_ai_standard", "s_ai_prompts_hint", "s_ai_rules_hint",
 ];

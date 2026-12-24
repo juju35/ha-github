@@ -38,12 +38,6 @@ class GitHubPanelBranches {
     return `${b.repo}\n${b.branch}`;
   }
 
-  /** The minimum age of Settings, in days (0: every branch). */
-  _branchAge() {
-    const n = Number(this._settings?.branch_age_days ?? 1);
-    return Number.isFinite(n) && n >= 0 ? n : 1;
-  }
-
   /** Nothing is lost by deleting it: merged by a pull request, or all its commits on the default branch. */
   _branchDone(b) {
     return b.state === "merged" || b.state === "contained";
@@ -70,17 +64,10 @@ class GitHubPanelBranches {
     return `<a class="rev ${tone}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t(`${key}_hint`, { number }))}">${esc(this._t(key, { number }))}</a>`;
   }
 
-  /** The branches older than the age of Settings, oldest first: those of the tab and its badge. */
-  _branchOld() {
-    const days = this._branchAge();
-    const cutoff = Date.now() - days * 86400000;
-    return (this._branches?.branches || []).filter((b) => !(days > 0) || Date.parse(b.date || "") < cutoff);
-  }
-
-  /** Those matching the search. */
+  /** The branches matching the search, oldest first. */
   _branchFound() {
     const q = this._branchQuery.trim().toLowerCase();
-    return this._branchOld().filter((b) => !q || `${b.repo}/${b.branch}`.toLowerCase().includes(q));
+    return (this._branches?.branches || []).filter((b) => !q || `${b.repo}/${b.branch}`.toLowerCase().includes(q));
   }
 
   /** For the badge, when the panel opens: this is the heaviest list to read, one of the last hour will do. */
@@ -121,7 +108,6 @@ class GitHubPanelBranches {
     const host = this.shadowRoot?.getElementById?.("branches");
     if (!host) return;
     const esc = githubPanelEsc;
-    const days = this._branchAge();
     const head = (pill, sub, tools, action) =>
       this._viewHead(this._banner("branch", this._t("branches"), pill, sub), tools, action, this._branchBusy || this._branchesBusy);
     if (!this._branches || (this._branchesBusy && !this._branches.branches)) {
@@ -173,7 +159,7 @@ class GitHubPanelBranches {
     const unread = this._branches.error && !this._branches.fetched_at;
     const pill = unread
       ? null
-      : { tone: this._branches.error ? "bad" : found.length ? "warn" : "good", text: found.length || searched ? this._t("b_summary", { n: found.length, days }) : "0" };
+      : { tone: this._branches.error ? "bad" : found.length ? "warn" : "good", text: String(found.length) };
     const tools = found.length || searched
       ? `<label class="search">${githubPanelIcon("search")}<input type="search" data-branch-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._branchQuery)}"></label>${rows.length ? this._aiButton("branches", this._t("ai_branches")) : ""}`
       : "";
@@ -183,7 +169,7 @@ class GitHubPanelBranches {
         ? `<div class="note">${esc(this._t(found.length ? "b_f_none" : "empty"))}</div>`
         : unread
           ? ""
-          : this._emptyHtml(this._t("b_clean"), days === 1 ? this._t("b_none_day") : this._t("b_none", { days }));
+          : this._emptyHtml(this._t("b_clean"), this._t("b_none"));
     host.innerHTML = `
       <div class="card list view">${head(pill, sub, tools, "refresh")}${this._aiSheetHtml("branches")}${notes.join("")}
         ${found.length ? `<div class="chips bfilter" role="group" aria-label="${esc(this._t("branches"))}">${filters}</div>` : ""}

@@ -91,7 +91,6 @@ async def test_config_flow_single_entry(hass):
         **dict.fromkeys(AI_PROMPTS, ""),
         "hide_toolbar": "off",
         "phone_header": "normal",
-        "branch_age_days": 1,
         **REPO_DEFAULTS,
     }
     again = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})

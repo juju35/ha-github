@@ -192,9 +192,6 @@ async def test_panel_commands(hass, entry, github, hass_ws_client, aioclient_moc
     await client.send_json_auto_id({"type": f"{DOMAIN}/branches", "refresh": True})
     msg = await client.receive_json()
     assert msg["result"]["branches"][0]["branch"] == "dev"
-    await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "branch_age_days": 30})
-    msg = await client.receive_json()
-    assert msg["result"]["settings"]["branch_age_days"] == 30
     await client.send_json_auto_id({"type": f"{DOMAIN}/update_settings", "ai_prompt_rules": "My rules"})
     msg = await client.receive_json()
     assert msg["result"]["settings"]["ai_prompt_rules"] == "My rules"

@@ -354,8 +354,6 @@ export class GitHubPanel extends HTMLElement {
     this._renderCreate();
     this._renderBranches();
     this._renderOwned();
-    // The age of the branches counted
-    this._updateTabBadges();
   }
 
   // ── Tabs ──

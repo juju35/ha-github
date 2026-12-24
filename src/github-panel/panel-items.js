@@ -11,7 +11,7 @@ class GitHubPanelItems {
   /** Open issues or pull requests across the followed repositories, for the tab badge; null for other tabs or before loading. */
   _tabCount(tab) {
     if (tab === "runs") return this._runs?.runs?.length || null;
-    if (tab === "branches") return this._branches?.fetched_at ? this._branchOld().length : null;
+    if (tab === "branches") return this._branches?.fetched_at ? this._branches.branches.length : null;
     if (tab === "mine") return this._mine?.fetched_at ? this._mine.pulls.length : null;
     // My repositories: the open pull requests of others (its To handle); My issues: the open issues — of all my
     // repositories, To handle's counts

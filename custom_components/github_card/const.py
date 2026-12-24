@@ -76,10 +76,6 @@ REPO_DEFAULTS = {
     CONF_REPO_PROTECT_TAGS: True,
     CONF_REPO_RULESETS_FROM: "",
 }
-# Branches tab: the branches whose last commit is older than this many days (0: every branch but the default one)
-CONF_BRANCH_AGE_DAYS = "branch_age_days"
-DEFAULT_BRANCH_AGE_DAYS = 1
-MAX_BRANCH_AGE_DAYS = 3650
 DEFAULT_REFRESH_MINUTES = 15
 MIN_REFRESH_MINUTES = 1
 MAX_REFRESH_MINUTES = 1440
@@ -125,7 +121,6 @@ DEFAULTS = {
     **dict.fromkeys(AI_PROMPTS, ""),
     CONF_HIDE_TOOLBAR: HIDE_TOOLBAR_OFF,
     CONF_PHONE_HEADER: "normal",
-    CONF_BRANCH_AGE_DAYS: DEFAULT_BRANCH_AGE_DAYS,
     **REPO_DEFAULTS,
 }
 MAX_FILTER_LENGTH = 500
