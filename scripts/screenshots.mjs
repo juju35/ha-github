@@ -12,8 +12,9 @@ import { shots } from "./screenshot-shots.mjs";
 import { writeIfChanged } from "./screenshot-write.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-// Every page reads the same fixed moment, so that a capture never depends on when the run happened.
-const NOW = Date.now();
+// Every page reads the same fixed moment, whatever the day of the run: the ages drawn (branches, "3 weeks ago") would
+// otherwise change the captures every day. Later than every date of the mock data.
+const NOW = Date.UTC(2026, 11, 24, 11, 0);
 const cardJs = readFileSync(`${root}custom_components/github_card/frontend/github-card.js`, "utf8");
 const panelJs = readFileSync(`${root}custom_components/github_card/frontend/github-panel.js`, "utf8");
 
