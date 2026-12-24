@@ -63,10 +63,10 @@ class GitHubPanelItems {
     try {
       this._items = await this._hass.callWS({ type: "github_card/items", refresh: true });
     } catch (err) {
-      this._items = { issues: [], pulls: [], totals: {}, error: this._errorText(err) };
+      this._items = this._dropped(err) ? former : { issues: [], pulls: [], totals: {}, error: this._errorText(err) };
     }
     // Not read this time: the former lists stay, with why
-    if (this._items.error && former?.fetched_at) this._items = { ...former, error: this._items.error };
+    if (this._items?.error && former?.fetched_at) this._items = { ...former, error: this._items.error };
     this._itemsBusy = false;
     this._renderItems("issues");
     this._renderItems("pulls");

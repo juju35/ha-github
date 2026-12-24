@@ -1068,6 +1068,59 @@ test("structured errors show the message or code and a failed refresh keeps owne
   assert.equal(p._owned.error, undefined);
 });
 
+test("a load dropped with the connection shows no GitHub error, keeps the lists and is tried again", async () => {
+  // As the websocket client rejects: a pending request, then one sent while disconnected
+  for (const lost of [{ type: "result", success: false, error: { code: 3, message: "Connection lost" } }, 3]) {
+    const p = panel();
+    p.isConnected = true;
+    p._tab = "owned";
+    p._failed = false;
+    p._owned = p._ownedTodo = p._mine = p._branches = p._runs = p._gh = null;
+    const answers = {
+      owned: { repositories: [{ name: "owner/card" }] },
+      owned_todo: { issues: [], pulls: [], fetched_at: 1 },
+      mine: { pulls: [], fetched_at: 1 },
+      branches: { branches: [], fetched_at: 1 },
+      runs: { runs: [] },
+      gh_status: { installed: true, authenticated: true },
+      settings: { settings: {} },
+      repositories: { configured: true, followed: [], offered: [] },
+    };
+    let down = true;
+    p._hass.callWS = async (msg) => {
+      if (down) throw lost;
+      return answers[msg.type.split("/")[1]];
+    };
+    timers.length = 0;
+    await p._loadOwned();
+    assert.equal(p._owned, null); // still loading, not "0 repositories"
+    assert.equal(p._ownedBusy, false);
+    assert.equal(p._failed, true);
+    assert.equal(timers.filter((t) => t.ms === 2000).length, 1);
+    await p._reload();
+    await new Promise((r) => setTimeout(r));
+    for (const key of ["_owned", "_mine", "_branches", "_runs", "_gh"]) assert.equal(p[key], null, key);
+    assert.equal(p._ownedTodo.error, undefined);
+    assert.ok(!p._message);
+    down = false;
+    await p._reload();
+    await new Promise((r) => setTimeout(r));
+    assert.equal(p._owned.repositories.length, 1);
+    assert.equal(p._ownedTodo.fetched_at, 1);
+    assert.equal(p._failed, false);
+    // A Refresh dropped keeps the list, read again on the way back
+    down = true;
+    await p._loadOwned(true);
+    assert.equal(p._owned.repositories.length, 1);
+    assert.equal(p._owned.error, undefined);
+    assert.equal(p._ownedLost, true);
+    down = false;
+    await p._reload();
+    await new Promise((r) => setTimeout(r));
+    assert.equal(p._ownedLost, false);
+  }
+});
+
 test("My repositories displays the exact downloads total", () => {
   const p = panel();
   const html = p._ownedTilesHtml((key) => (key === "latest_release_downloads" ? 1234567 : null));
