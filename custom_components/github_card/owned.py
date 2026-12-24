@@ -490,13 +490,36 @@ def _known_unreleased(hass: HomeAssistant, repos: list[dict[str, Any]]) -> list[
     return pending
 
 
+async def _branch_point(
+    session: aiohttp.ClientSession, token: str, repo: dict[str, Any]
+) -> tuple[str | None, str | None]:
+    """The commit of the default branch the latest release starts from, when its own commit is not on that branch
+    (None: GitHub knows none), or why GitHub did not say."""
+    try:
+        async with session.get(
+            f"https://api.github.com/repos/{repo['name']}/compare/{repo['released_sha']}...{repo['branch']}",
+            params={"per_page": 1},
+            headers=_headers(token),
+            timeout=aiohttp.ClientTimeout(total=30),
+        ) as resp:
+            if resp.status == 404:  # no common history, or a commit since removed
+                return None, None
+            if resp.status != 200:
+                return None, f"http_{resp.status}"
+            return (await resp.json())["merge_base_commit"]["sha"], None
+    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+        return None, type(err).__name__
+
+
 async def _commits_since(
     session: aiohttp.ClientSession, token: str, repo: dict[str, Any]
 ) -> dict[str, Any] | str | None:
     """The commits of the default branch since the latest release, newest first (None: none), or why GitHub did not
     say. Read from the newest one down to the commit of the release: GitHub's own comparison (``compare``) of many
-    repositories exceeds the resources it allows a query."""
+    repositories exceeds the resources it allows a query. It is only asked about a release whose commit is not met,
+    such as one tagged on a branch then squashed: its commits are those since that branch left the default one."""
     commits: list[dict[str, str]] = []
+    met = False
     for page in range(1, UNRELEASED_PAGES + 1):
         try:
             async with session.get(
@@ -512,11 +535,17 @@ async def _commits_since(
             return type(err).__name__
         for node in nodes:
             if node["sha"] == repo["released_sha"]:
-                nodes = []
+                met, nodes = True, []
                 break
             commits.append({"title": node["commit"]["message"].split("\n", 1)[0], "sha": node["sha"]})
         if len(nodes) < UNRELEASED_PAGE:
             break
+    if commits and not met:
+        base, why = await _branch_point(session, token, repo)
+        if why:
+            return why
+        end = next((n for n, commit in enumerate(commits) if commit["sha"] == base), len(commits))
+        commits = commits[:end]
     tag = repo["latest"]["latest_release"]["tag"]
     return {"tag": tag, "ahead": len(commits), "commits": commits} if commits else None
 
