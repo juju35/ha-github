@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- **Awaiting a release**: a release tagged on a branch then squashed into the default one no longer counts the whole history of the repository as awaiting a release, only the commits since that branch.
+
 ## 3.7.0 - 2026-12-24
 
 ### Features

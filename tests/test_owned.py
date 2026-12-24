@@ -877,6 +877,7 @@ def _commits(*rows):
 
 
 COMMITS = "https://api.github.com/repos/juju35/{}/commits"
+COMPARE = "https://api.github.com/repos/juju35/{}/compare/old...main"
 
 
 async def test_commits_since_the_latest_release(hass, github, aioclient_mock: AiohttpClientMocker):
@@ -895,8 +896,9 @@ async def test_commits_since_the_latest_release(hass, github, aioclient_mock: Ai
 
     aioclient_mock.clear_requests()
     aioclient_mock.get(COMMITS.format("a"), json=_commits(*((f"s{i}", "fix: x") for i in range(30))))
+    aioclient_mock.get(COMPARE.format("a"), json={"merge_base_commit": {"sha": "old"}})
     assert (await owned._commits_since(session, "t", repo))["ahead"] == 120
-    assert aioclient_mock.call_count == 4
+    assert aioclient_mock.call_count == 5
 
     aioclient_mock.clear_requests()
     aioclient_mock.get(COMMITS.format("a"), json=_commits(("old", "chore: c")))
@@ -904,6 +906,26 @@ async def test_commits_since_the_latest_release(hass, github, aioclient_mock: Ai
     aioclient_mock.clear_requests()
     aioclient_mock.get(COMMITS.format("a"), status=403)
     assert await owned._commits_since(session, "t", repo) == "http_403"
+
+
+async def test_commits_since_a_release_off_the_default_branch(hass, github, aioclient_mock: AiohttpClientMocker):
+    """A release tagged on a branch then squashed: from where the branch left the default one, not the whole history."""
+    session = async_get_clientsession(hass)
+    repo = owned.repository(_released_repo("a"))
+    history = _commits(("h1", "ci: new"), ("h0", "chore: squashed"), ("base", "fix: b"), ("x", "feat: first"))
+
+    async def since(**compare):
+        aioclient_mock.clear_requests()
+        aioclient_mock.get(COMMITS.format("a"), json=history)
+        aioclient_mock.get(COMPARE.format("a"), **compare)
+        return await owned._commits_since(session, "t", repo)
+
+    found = await since(json={"merge_base_commit": {"sha": "base"}})
+    assert (found["ahead"], [c["sha"] for c in found["commits"]]) == (2, ["h1", "h0"])
+    assert await since(json={"merge_base_commit": {"sha": "h1"}}) is None
+    assert (await since(status=404))["ahead"] == 4  # no common history: every commit
+    assert await since(status=502) == "http_502"  # read again next time
+    assert await since(exc=TimeoutError()) == "TimeoutError"
 
 
 async def test_unreleased_asked_only_after_a_change(hass, github, monkeypatch, caplog):
