@@ -23,7 +23,7 @@ class GitHubPanelRuns {
       this._runs = { ...answer, runs: answer?.runs || [] };
       if (this._runOpen && follow) await this._loadJobs(this._runOpen);
     } catch (err) {
-      this._runs = { runs: this._runs?.runs || [], error: this._errorText(err) };
+      if (!this._dropped(err)) this._runs = { runs: this._runs?.runs || [], error: this._errorText(err) };
     }
     this._runsBusy = false;
     if (this._runsAgain) {
@@ -56,7 +56,7 @@ class GitHubPanelRuns {
     try {
       this._runJobs.set(id, await this._hass.callWS({ type: "github_card/run_jobs", repo: run.repo, run: id }));
     } catch (err) {
-      this._runJobs.set(id, { jobs: [], error: this._errorText(err) });
+      if (!this._dropped(err)) this._runJobs.set(id, { jobs: [], error: this._errorText(err) });
     }
   }
 

@@ -218,13 +218,30 @@ export class GitHubPanel extends HTMLElement {
     }, delay);
   }
 
+  /** Whether a load failed because the connection to Home Assistant dropped (page in the background, computer asleep,
+   * Home Assistant restarting), not GitHub: nothing to say about GitHub then, what is shown stays and the load is
+   * tried again. The websocket client rejects with its code 3, bare or in an `error`. */
+  _dropped(err) {
+    const lost = [err, err?.code, err?.error, err?.error?.code].includes(3) || this._errorText(err) === "Connection lost";
+    if (!lost) return false;
+    this._loadFailed = true;
+    // During a reload, its end plans the retry of the lot; one already planned is enough
+    if (!this._reloading && !this._failed) this._retry(true);
+    return true;
+  }
+
   async _reload() {
     this._loadFailed = false;
+    this._reloading = true;
+    // My repositories, when its last load was dropped with the connection
+    if (this._tab === "owned" && (!this._owned || this._ownedLost) && !this._ownedBusy) this._loadOwned();
+    if (this._ownedOpen && !this._repoItems.has(this._ownedOpen)) this._loadRepoItems(this._ownedOpen);
     // To handle of My repositories at once (cached by the integration): the tab's badge
     await Promise.all([this._loadSettings(), this._load(), this._loadGh(), this._loadOwnedTodo()]);
     this._loadRuns();
     // The branches last, not at once with the others: GitHub refuses heavy queries that pile up
     this._loadMine().then(() => this._loadBranchesBadge());
+    this._reloading = false;
     // One retry for the lot, whichever failed
     this._retry(this._loadFailed);
   }
@@ -331,8 +348,10 @@ export class GitHubPanel extends HTMLElement {
       // The error of a failed load goes once a load succeeds (a retry, the connection back).
       if (this._message && this._message === this._loadError) this._message = null;
     } catch (err) {
-      this._message = { tone: "bad", text: this._t("error", { error: err?.message || err }) };
-      this._loadError = this._message;
+      if (!this._dropped(err)) {
+        this._message = { tone: "bad", text: this._t("error", { error: err?.message || err }) };
+        this._loadError = this._message;
+      }
       this._overview = this._overview || { configured: true, followed: [], offered: [], offered_error: true };
       this._loadFailed = true;
     }

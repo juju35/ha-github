@@ -13,9 +13,9 @@ class GitHubPanelCreate {
     try {
       this._gh = (await this._hass.callWS({ type: "github_card/gh_status", refresh })) || null;
       if (!this._gh) throw new Error("no status");
-    } catch (_err) {
-      // An older integration, or the connection gone: no tab (it comes back with the next load)
-      this._gh = { installed: false, authenticated: false, login: null, error: null };
+    } catch (err) {
+      // An older integration: no tab. The connection gone: the former status stays until the next load
+      if (!this._dropped(err)) this._gh = { installed: false, authenticated: false, login: null, error: null };
     }
     this._syncTabs();
     this._renderCreate();

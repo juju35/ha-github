@@ -21,10 +21,15 @@ class GitHubPanelBranches {
     try {
       this._branches = await this._hass.callWS({ type: "github_card/branches", refresh, ...(maxAge ? { max_age: maxAge } : {}) });
     } catch (err) {
-      this._branches = { branches: [], error: this._errorText(err) };
+      this._branches = this._dropped(err) ? former : { branches: [], error: this._errorText(err) };
     }
-    if (this._branches.error && former?.fetched_at) this._branches = { ...former, error: this._branches.error };
+    if (this._branches?.error && former?.fetched_at) this._branches = { ...former, error: this._branches.error };
     this._branchesBusy = false;
+    // Never read, the connection dropped: still loading, and what is ticked stays
+    if (!this._branches) {
+      this._renderBranches();
+      return;
+    }
     // A branch no longer listed is no longer ticked
     const keys = new Set((this._branches.branches || []).map((b) => this._branchKey(b)));
     for (const key of [...this._branchSel]) if (!keys.has(key)) this._branchSel.delete(key);

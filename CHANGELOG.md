@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 3.7.1 - 2026-12-24
 
 ### Fixes
 - **Awaiting a release**: a release tagged on a branch then squashed into the default one no longer counts the whole history of the repository as awaiting a release, only the commits since that branch.
+- A panel left open no longer ends on "GitHub could not be queried (Connection lost)": when the connection to Home Assistant drops, the lists stay as they are and load again by themselves once it is back.
 
 ## 3.7.0 - 2026-12-24
 

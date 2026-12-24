@@ -21,8 +21,10 @@ class GitHubPanelOwned {
       const result = await this._hass.callWS({ type: "github_card/owned", refresh });
       if (result.error) throw result.error;
       this._owned = result;
+      this._ownedLost = false;
     } catch (err) {
-      this._owned = { repositories: this._owned?.repositories ?? [], error: this._errorText(err) };
+      this._ownedLost = this._dropped(err);
+      if (!this._ownedLost) this._owned = { repositories: this._owned?.repositories ?? [], error: this._errorText(err) };
     }
     this._ownedBusy = false;
     this._renderOwned();
@@ -83,7 +85,7 @@ class GitHubPanelOwned {
     try {
       this._ownedTodo = await this._hass.callWS({ type: "github_card/owned_todo", refresh });
     } catch (err) {
-      this._ownedTodo = { issues: [], pulls: [], error: this._errorText(err) };
+      this._ownedTodo = this._dropped(err) ? former : { issues: [], pulls: [], error: this._errorText(err) };
     }
     // Not read this time: the former lists stay, with why
     if (this._ownedTodo.error && former?.fetched_at) this._ownedTodo = { ...former, busy: false, error: this._ownedTodo.error };
@@ -179,9 +181,14 @@ class GitHubPanelOwned {
     try {
       data = await this._hass.callWS({ type: "github_card/repo_items", repo, refresh });
     } catch (err) {
-      data = { error: this._errorText(err) };
+      // Dropped with the connection: forgotten, so it is read again with the next load
+      data = this._dropped(err) ? null : { error: this._errorText(err) };
     }
     if (this._repoItems.get(repo)?.seq !== seq) return;
+    if (!data) {
+      this._repoItems.delete(repo);
+      return;
+    }
     this._repoItems.set(repo, data);
     if (this._ownedOpen === repo) this._renderOwned();
   }
