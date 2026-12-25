@@ -582,6 +582,20 @@ test("Branches: loaded when the tab opens, the age of Settings applied, oldest f
   assert.match(p._branchHtml(p._branchRows()[0]), /data-branch=/);
 });
 
+test("Branches: without a minimum age, the counter does not read as older than 0 days", () => {
+  const p = panel();
+  p._branches = { branches: [{ repo: "juju35/ha-a", branch: "a", date: "2026-01-01T00:00:00Z", default: "main", pr: null, state: "unmerged", ahead: 1 }] };
+  const host = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  p.shadowRoot.getElementById = (id) => (id === "branches" ? host : null);
+  const drawn = (days) => {
+    p._settings = { branch_age_days: days };
+    p._renderBranches();
+    return host.innerHTML;
+  };
+  assert.match(drawn(1), /1 de plus de 1 j/);
+  assert.doesNotMatch(drawn(0), /de plus de/);
+});
+
 test("Branches: only the ticked branches shown are deleted, then leave the list", async () => {
   const calls = [];
   const p = panel(calls);
