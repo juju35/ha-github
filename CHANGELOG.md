@@ -5,6 +5,10 @@
 ### Features
 - **Cards**: a round button at the top right of the header opens the panel on My repositories. Only the administrators see it, like the panel.
 
+### Fixes
+- **Branches**: the branches are compared with the default one again when GitHub finds the query too costly ("Resource limits for this query exceeded"): smaller queries, then its REST API for those left out.
+- **Branches**: with a minimum age of 0 days, the counter no longer reads "older than 0 d".
+
 ## 3.7.1 - 2026-12-24
 
 ### Fixes

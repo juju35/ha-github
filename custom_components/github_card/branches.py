@@ -11,7 +11,8 @@ the ones older than the age set in Settings. Kept a few minutes; ``refresh`` ask
 Each branch is then told apart (``state``): ``merged``, its last commit is the one a merged pull request had — also
 true of a squash or a rebase, whose commits are other ones on the default branch —, ``contained``, all its commits are
 on the default branch, ``since``, commits were added after its pull request was merged, or ``unmerged``; None when
-GitHub did not say.
+GitHub did not say. Those the GraphQL query left out (GitHub turns down a comparison it finds too costly: "Resource
+limits for this query exceeded") are asked of the REST API, whose quota is another one.
 
 A branch is deleted with the GitHub CLI signed in on the host (``gh api --method DELETE
 repos/{repo}/git/refs/heads/{branch}``): the GitHub integration's token may not delete branches. The default branch
@@ -54,8 +55,9 @@ REF_BATCH = 10  # repositories per follow-up query
 UPSTREAM_BATCH = 50  # branch names looked up in upstream projects per query
 REFS_ORDER = "orderBy: {field: TAG_COMMIT_DATE, direction: DESC}"  # newest first: one's own work is read first
 DELETE_PARALLEL = 4
-STATE_BATCH = 20  # branches compared with their default branch per query
+STATE_BATCH = 5  # branches compared with their default branch per query: GitHub limits what one may cost
 STATE_PARALLEL = 4
+STATE_REST_MAX = 100  # branches asked of the REST API per fetch, two requests each; the rest at the next one
 REPO_RE = re.compile(r"^[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$")
 # A branch name git accepts (no '..', no control characters, spaces, '~^:?*[\', no leading '-' or '/', no '.lock')
 BRANCH_RE = re.compile(
@@ -190,6 +192,8 @@ def branches_of(repos: list[dict[str, Any]], login: str | None) -> list[dict[str
                     "default": repo["default"],
                     "sha": (ref.get("target") or {}).get("oid"),
                     "pr": {"number": pr["number"], "url": pr["url"]} if pr else None,
+                    # Where the pull requests of a fork are
+                    **({"parent": repo["parent"]} if repo["fork"] and repo.get("parent") else {}),
                 }
             )
     branches.sort(key=lambda b: (b["date"] or "", b["repo"].casefold(), b["branch"]))
@@ -271,6 +275,8 @@ def branch_state(node: Any) -> dict[str, Any]:
         state, pull = "contained", None
     elif pull:
         state = "since"
+    elif ref.get("associatedPullRequests") is None:
+        return unknown  # its pull requests were not read: it may be merged
     elif ahead:
         state = "unmerged"
     else:
@@ -282,8 +288,55 @@ def branch_state(node: Any) -> dict[str, Any]:
     }
 
 
+async def _get(session: aiohttp.ClientSession, token: str, path: str) -> Any:
+    """The answer of the REST API, or None when it failed."""
+    try:
+        async with session.get(
+            f"https://api.github.com/repos/{path}", headers=_headers(token), timeout=aiohttp.ClientTimeout(total=30)
+        ) as resp:
+            resp.raise_for_status()
+            return await resp.json()
+    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+        _LOGGER.debug("GitHub did not answer %s: %s", path.split("?")[0], type(err).__name__)
+        return None
+
+
+async def _rest_node(session: aiohttp.ClientSession, token: str, branch: dict[str, Any]) -> dict[str, Any]:
+    """What ``build_state_query`` asks for one branch, read from the REST API: an answer for ``branch_state``."""
+    repo, tip = branch["repo"], branch["sha"]
+    head = quote(f"{repo.split('/', 1)[0]}:{branch['branch']}", safe="")
+    compared, pulls = await asyncio.gather(
+        # The second page: the first one carries the changed files with it
+        _get(session, token, f"{repo}/compare/{quote(branch['default'], safe='')}...{tip}?per_page=1&page=2"),
+        _get(session, token, f"{branch.get('parent') or repo}/pulls?state=closed&head={head}&per_page=10"),
+    )
+    merged = [
+        {
+            "number": pr["number"],
+            "url": pr["html_url"],
+            "headRefOid": pr["head"]["sha"],
+            "baseRefName": pr["base"]["ref"],
+            "isCrossRepository": bool(branch.get("parent")),
+        }
+        for pr in (pulls if isinstance(pulls, list) else [])
+        if pr.get("merged_at")
+    ]
+    ahead = compared.get("ahead_by") if isinstance(compared, dict) else None
+    return {
+        "ref": {
+            "target": {"oid": tip},
+            "associatedPullRequests": {"nodes": merged} if isinstance(pulls, list) else None,
+        },
+        "defaultBranchRef": {
+            "name": branch["default"],
+            "compare": {"aheadBy": ahead, "headTarget": {"oid": tip}},
+        },
+    }
+
+
 async def _states(hass: HomeAssistant, token: str, branches: list[dict[str, Any]]) -> None:
-    """Tell apart the merged branches (``branch_state``, into each branch); a failed query leaves them unknown."""
+    """Tell apart the merged branches (``branch_state``, into each branch): by GraphQL, then by REST for those it left
+    out. One neither told stays unknown."""
     session = async_get_clientsession(hass)
     semaphore = asyncio.Semaphore(STATE_PARALLEL)
 
@@ -293,7 +346,15 @@ async def _states(hass: HomeAssistant, token: str, branches: list[dict[str, Any]
         for i, branch in enumerate(batch):
             branch.update(branch_state(data.get(f"b{i}")))
 
+    async def _rest(branch: dict[str, Any]) -> None:
+        async with semaphore:
+            branch.update(branch_state(await _rest_node(session, token, branch)))
+
     await asyncio.gather(*(_batch(branches[i : i + STATE_BATCH]) for i in range(0, len(branches), STATE_BATCH)))
+    left = [b for b in branches if not b["state"] and b.get("sha") and b.get("default")]
+    await asyncio.gather(*(_rest(b) for b in left[:STATE_REST_MAX]))
+    if unknown := sum(not b["state"] for b in branches):
+        _LOGGER.warning("GitHub Card: %d of %d branches not compared with their default one", unknown, len(branches))
 
 
 def _marks(repos: list[dict[str, Any]]) -> dict[tuple[str, str], tuple[str, str]]:
@@ -348,6 +409,9 @@ async def _post(session: aiohttp.ClientSession, token: str, query: str) -> dict[
             return None
         # Errors beside the data (a repository not readable): its alias comes back empty, the others are kept
         data = body.get("data") if isinstance(body, dict) else None
+        if isinstance(body, dict) and body.get("errors"):
+            why = {str((e or {}).get("message") or "error") for e in body["errors"]}
+            _LOGGER.debug("A follow-up query was answered only in part: %s", "; ".join(sorted(why)[:3]))
         return data if isinstance(data, dict) else None
     return None
 

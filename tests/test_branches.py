@@ -406,6 +406,8 @@ def _state(tip="t1", pulls=(), ahead=3, compared="t1", base="main"):
         # Another commit was compared (a tag of that name, a push meanwhile): never said to be on main
         (_state(ahead=0, compared="other"), None, None),
         ({"ref": None, "defaultBranchRef": None}, None, None),
+        # Its pull requests were not read: not said to be unmerged
+        ({**_state(), "ref": {"target": {"oid": "t1"}, "associatedPullRequests": None}}, None, None),
         ({**_state(), "defaultBranchRef": {"name": "main", "compare": None}}, None, None),
         (None, None, None),
     ],
@@ -431,6 +433,39 @@ async def test_branches_are_told_apart(hass, github, aioclient_mock: AiohttpClie
     # A query that failed leaves its branches unknown, the others are told apart
     assert [b["state"] for b in result.branches] == ["merged", "contained", None]
     assert result.error is None
+
+
+async def test_branches_graphql_leaves_out_are_asked_of_rest(hass, aioclient_mock: AiohttpClientMocker):
+    limits = {"data": {"b0": None}, "errors": [{"message": "Resource limits for this query exceeded."}]}
+    aioclient_mock.post(br.GRAPHQL_URL, json=limits)
+
+    def rest(repo, sha, head, ahead, pulls, parent=None):
+        aioclient_mock.get(
+            f"{API}/repos/{repo}/compare/main...{sha}?per_page=1&page=2",
+            **({"status": 502} if ahead is None else {"json": {"ahead_by": ahead}}),
+        )
+        aioclient_mock.get(
+            f"{API}/repos/{parent or repo}/pulls?state=closed&head=me%3A{head}&per_page=10",
+            **({"status": 502} if pulls is None else {"json": pulls}),
+        )
+
+    def pull(number, sha, merged="2026-12-01T00:00:00Z", base="main"):
+        url = f"https://github.com/me/x/pull/{number}"
+        return {"number": number, "html_url": url, "merged_at": merged, "head": {"sha": sha}, "base": {"ref": base}}
+
+    rest("me/x", "s1", "feat%2Fa", 3, [pull(9, "s1")])
+    rest("me/x", "s2", "closed", 2, [pull(8, "s2", merged=None)])
+    rest("me/x", "s3", "same", 0, [])
+    rest("me/x", "s4", "unread", 2, None)
+    rest("me/fork", "s5", "up", 1, [pull(7, "s5", base="develop")], parent="them/fork")
+    rows = [
+        {"repo": "me/x", "branch": name, "default": "main", "sha": sha}
+        for name, sha in (("feat/a", "s1"), ("closed", "s2"), ("same", "s3"), ("unread", "s4"))
+    ]
+    rows.append({"repo": "me/fork", "branch": "up", "default": "main", "sha": "s5", "parent": "them/fork"})
+    await br._states(hass, "t", rows)
+    assert [b["state"] for b in rows] == ["merged", "unmerged", "contained", None, "merged"]
+    assert rows[0]["merged_pr"] == {"number": 9, "url": "https://github.com/me/x/pull/9"}
 
 
 async def test_states_asked_again_only_after_a_move(hass, monkeypatch):
@@ -459,7 +494,7 @@ async def test_states_asked_again_only_after_a_move(hass, monkeypatch):
     assert await fetch(tip="t2", head="h2", fork=True) == ["a", "b", "odd"]
 
 
-async def test_every_branch_beyond_the_first_twenty_is_read(hass, aioclient_mock: AiohttpClientMocker):
+async def test_every_branch_beyond_the_first_twenty_is_read(hass, aioclient_mock: AiohttpClientMocker, monkeypatch):
     MockConfigEntry(domain="github", data={"access_token": "x"}).add_to_hass(hass)
     sizes = {"big": 245, "mid": 21, "edge": 20, "small": 3}
     asked = []
@@ -485,6 +520,7 @@ async def test_every_branch_beyond_the_first_twenty_is_read(hass, aioclient_mock
         )
 
     aioclient_mock.post(br.GRAPHQL_URL, side_effect=answer)
+    monkeypatch.setattr(br, "_rest_node", AsyncMock(return_value={}))
     result = await br.async_branches(hass)
     read = {n: {b["branch"] for b in result.branches if b["repo"] == f"me/{n}"} for n in sizes}
     assert {n: len(b) for n, b in read.items()} == sizes and len(result.branches) == sum(sizes.values())

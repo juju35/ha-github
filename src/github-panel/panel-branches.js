@@ -178,7 +178,7 @@ class GitHubPanelBranches {
     const unread = this._branches.error && !this._branches.fetched_at;
     const pill = unread
       ? null
-      : { tone: this._branches.error ? "bad" : found.length ? "warn" : "good", text: found.length || searched ? this._t("b_summary", { n: found.length, days }) : "0" };
+      : { tone: this._branches.error ? "bad" : found.length ? "warn" : "good", text: days > 0 && (found.length || searched) ? this._t("b_summary", { n: found.length, days }) : String(found.length) };
     const tools = found.length || searched
       ? `<label class="search">${githubPanelIcon("search")}<input type="search" data-branch-search placeholder="${esc(this._t("search"))}" aria-label="${esc(this._t("search"))}" value="${esc(this._branchQuery)}"></label>${rows.length ? this._aiButton("branches", this._t("ai_branches")) : ""}`
       : "";
@@ -188,7 +188,7 @@ class GitHubPanelBranches {
         ? `<div class="note">${esc(this._t(found.length ? "b_f_none" : "empty"))}</div>`
         : unread
           ? ""
-          : this._emptyHtml(this._t("b_clean"), days === 1 ? this._t("b_none_day") : this._t("b_none", { days }));
+          : this._emptyHtml(this._t("b_clean"), days > 0 ? this._t(days === 1 ? "b_none_day" : "b_none", { days }) : "");
     host.innerHTML = `
       <div class="card list view">${head(pill, sub, tools, "refresh")}${this._aiSheetHtml("branches")}${notes.join("")}
         ${found.length ? `<div class="chips bfilter" role="group" aria-label="${esc(this._t("branches"))}">${filters}</div>` : ""}
