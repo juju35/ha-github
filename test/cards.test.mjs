@@ -217,3 +217,11 @@ test("the header's button opens the panel on My repositories, only with the pane
     assert.doesNotMatch(render(lib.GitHubCard, config, hass()).html, /open-panel" href/);
   }
 });
+
+test("the header's button comes and goes with the panel, without waiting for a new state", () => {
+  const { card } = render(lib.GitHubCard, {}, hass());
+  card.hass = { ...hass(), panels: { "github-config": {} } };
+  assert.match(card._html, /class="open-panel"/);
+  card.hass = { ...hass(), panels: {} };
+  assert.doesNotMatch(card._html, /class="open-panel" href/);
+});
