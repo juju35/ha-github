@@ -11,4 +11,5 @@ export default [
   "Repositories i kompakt visning", "Zoomknap", "Skifter mellem hele kortet og kompakt visning", "Sprog", "Automatisk",
   "Ingen repositories fulgt", "Tilføj dine repositories i GitHub-integrationen for at se dem her.", "GitHub-integrationen følger ingen af kortets repositories.", "Åbn GitHub-integrationen",
   "Animeret illustration", "Illustrationens tema", "Automatisk (følger temaet)", "Dag", "Nat",
+  "Åbn panelet",
 ];

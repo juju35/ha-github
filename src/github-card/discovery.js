@@ -107,7 +107,7 @@ export const renderSignature = (hass, config = {}) => {
   const want = new Set((config?.repositories || []).map((x) => String(x).trim().toLowerCase()).filter(Boolean));
   const repos = want.size ? gh.repos.filter((r) => want.has(r.name.toLowerCase()) || want.has(r.label.toLowerCase())) : gh.repos;
   const users = config?.show_account === false ? [] : gh.users;
-  return [hass.entities, hass.devices, hass.language, hass.locale, hass.themes?.darkMode, config, ...trackedIds({ repos, users }).map((id) => hass.states[id])];
+  return [hass.entities, hass.devices, hass.language, hass.locale, hass.themes?.darkMode, !!hass.panels?.["github-config"], config, ...trackedIds({ repos, users }).map((id) => hass.states[id])];
 };
 
 export const sameSignature = (a, b) => !!a && a.length === b.length && a.every((v, i) => v === b[i]);

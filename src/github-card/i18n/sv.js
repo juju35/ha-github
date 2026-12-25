@@ -11,4 +11,5 @@ export default [
   "Repon i kompakt vy", "Zoomknapp", "Växlar mellan hela kortet och kompakt vy", "Språk", "Automatiskt",
   "Inga repon följs", "Lägg till dina repon i GitHub-integrationen för att se dem här.", "GitHub-integrationen följer inget av kortets repon.", "Öppna GitHub-integrationen",
   "Animerad illustration", "Illustrationens tema", "Automatiskt (följer temat)", "Dag", "Natt",
+  "Öppna panelen",
 ];

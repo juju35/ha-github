@@ -11,4 +11,5 @@ export default [
   "Repositórios na vista compacta", "Botão de zoom", "Alterna entre o cartão completo e a vista compacta", "Idioma", "Automático",
   "Nenhum repositório seguido", "Adicione os seus repositórios à integração GitHub para os ver aqui.", "A integração GitHub não segue nenhum dos repositórios do cartão.", "Abrir a integração GitHub",
   "Ilustração animada", "Tema da ilustração", "Automático (segue o tema)", "Dia", "Noite",
+  "Abrir o painel",
 ];

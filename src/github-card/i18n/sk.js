@@ -11,4 +11,5 @@ export default [
   "Repozitáre v kompaktnom zobrazení", "Tlačidlo priblíženia", "Prepína medzi celou kartou a kompaktným zobrazením", "Jazyk", "Automaticky",
   "Žiadny sledovaný repozitár", "Pridajte svoje repozitáre do integrácie GitHub, aby ste ich videli tu.", "Integrácia GitHub nesleduje žiadny z repozitárov karty.", "Otvoriť integráciu GitHub",
   "Animovaná ilustrácia", "Téma ilustrácie", "Automaticky (podľa témy)", "Deň", "Noc",
+  "Otvoriť panel",
 ];

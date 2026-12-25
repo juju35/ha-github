@@ -206,3 +206,22 @@ test("a card limited to some repositories does not redraw when another repositor
   card.hass = { ...card.hass, states: { ...card.hass.states, [parcelId]: { ...h.states[parcelId], state: "2" } } };
   assert.equal(draws, 1);
 });
+
+test("the header's button opens the panel on My repositories, only with the panel (administrators)", () => {
+  const link = /<a class="open-panel" href="\/github-config\/owned" title="Open the panel" aria-label="Open the panel">/;
+  const admin = { ...hass(), panels: { "github-config": {} } };
+  for (const config of [{}, { illustration: false }]) {
+    assert.match(render(lib.GitHubCard, config, admin).html, link);
+    // Before the mini card's zoom button.
+    assert.match(render(lib.GitHubMiniCard, config, admin).html, /class="open-panel"[\s\S]*?<\/a><button class="zoom"/);
+    assert.doesNotMatch(render(lib.GitHubCard, config, hass()).html, /open-panel" href/);
+  }
+});
+
+test("the header's button comes and goes with the panel, without waiting for a new state", () => {
+  const { card } = render(lib.GitHubCard, {}, hass());
+  card.hass = { ...hass(), panels: { "github-config": {} } };
+  assert.match(card._html, /class="open-panel"/);
+  card.hass = { ...hass(), panels: {} };
+  assert.doesNotMatch(card._html, /class="open-panel" href/);
+});

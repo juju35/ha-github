@@ -245,7 +245,18 @@ export class GitHubBase extends HTMLElement {
     return n ? { cls: "open", text: this._t("open_n").replace("{n}", fmtFull(n, this._loc())) } : { cls: "good", text: this._t("open_none") };
   }
 
-  _header(repos, aside = "") {
+  /**
+   * The header's round button that opens the panel, on My repositories. Nothing without the panel: Home Assistant leaves
+   * out of `hass.panels` the ones the user cannot open (this one is for administrators).
+   */
+  _openPanel() {
+    if (!this._hass?.panels?.["github-config"]) return "";
+    const title = esc(this._t("open_panel"));
+    return `<a class="open-panel" href="/github-config/owned" title="${title}" aria-label="${title}">${svgIcon(ICONS.open)}</a>`;
+  }
+
+  _header(repos, buttons = "") {
+    const aside = this._openPanel() + buttons;
     const st = this._status(repos);
     // Without a repository, the message under the header says so: no pill.
     const chip = repos.length

@@ -301,6 +301,8 @@ With **Notify new issues**, **Notify new pull requests** or **Notify new release
 
 
 
+The round button at the top right of the header opens the panel on **My repositories** (administrators, like the panel).
+
 ### Visual editor
 
 Edit a dashboard, click **Add card** and search for **GitHub Card** or **GitHub Mini Card**. Set an optional title, pick the repositories, the sort order, the sections to display and the language. The preview updates live, and options left at their default are kept out of the generated YAML.
