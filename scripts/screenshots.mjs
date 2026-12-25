@@ -326,7 +326,7 @@ async function openCard(s) {
       }
       const el = document.createElement(type);
       el.setConfig({ type: `custom:${type}`, ...config });
-      el.hass = { states, entities, devices, language: "en", locale: { language: "en" }, themes: { darkMode: dark } };
+      el.hass = { states, entities, devices, language: "en", locale: { language: "en" }, panels: { "github-config": {} }, themes: { darkMode: dark } };
       document.getElementById("root").appendChild(el);
       // The repository shown unfolded, or the zoom of the mini card on a repository (as a click on its line does).
       // A pull request just merged: the merge drawn for ten minutes, as when the merged count goes up.

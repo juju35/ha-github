@@ -11,4 +11,5 @@ export default [
   "Dépôts dans la vue compacte", "Bouton zoom", "Bascule la carte en carte complète, et inversement", "Langue", "Automatique",
   "Aucun dépôt suivi", "Ajoutez vos dépôts à l’intégration GitHub pour les afficher ici.", "Aucun des dépôts de la carte n’est suivi par l’intégration GitHub.", "Ouvrir l’intégration GitHub",
   "Illustration animée", "Thème de l’illustration", "Automatique (suit le thème)", "Jour", "Nuit",
+  "Ouvrir le panneau",
 ];

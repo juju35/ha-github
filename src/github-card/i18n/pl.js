@@ -11,4 +11,5 @@ export default [
   "Repozytoria w widoku kompaktowym", "Przycisk powiększenia", "Przełącza między pełną kartą a widokiem kompaktowym", "Język", "Automatyczny",
   "Brak śledzonych repozytoriów", "Dodaj swoje repozytoria do integracji GitHub, aby zobaczyć je tutaj.", "Integracja GitHub nie śledzi żadnego z repozytoriów karty.", "Otwórz integrację GitHub",
   "Animowana ilustracja", "Motyw ilustracji", "Automatycznie (według motywu)", "Dzień", "Noc",
+  "Otwórz panel",
 ];

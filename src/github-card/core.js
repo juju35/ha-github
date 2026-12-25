@@ -65,4 +65,6 @@ export const KEYS = [
   "no_repos", "no_repos_hint", "no_match", "open_integration",
   // Illustrated header (editor)
   "illustration", "illustration_theme", "theme_auto", "theme_day", "theme_night",
+  // Header button to the panel
+  "open_panel",
 ];

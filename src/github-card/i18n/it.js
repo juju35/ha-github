@@ -11,4 +11,5 @@ export default [
   "Repository nella vista compatta", "Pulsante zoom", "Alterna tra la scheda completa e la vista compatta", "Lingua", "Automatica",
   "Nessun repository seguito", "Aggiungi i tuoi repository all’integrazione GitHub per vederli qui.", "L’integrazione GitHub non segue nessuno dei repository della scheda.", "Apri l’integrazione GitHub",
   "Illustrazione animata", "Tema dell’illustrazione", "Automatico (segue il tema)", "Giorno", "Notte",
+  "Apri il pannello",
 ];

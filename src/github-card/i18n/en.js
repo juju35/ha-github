@@ -11,4 +11,5 @@ export default [
   "Repositories in the compact view", "Zoom button", "Switches the card to the full card and back", "Language", "Automatic",
   "No repository followed", "Add your repositories to the GitHub integration to see them here.", "None of the repositories of the card is followed by the GitHub integration.", "Open the GitHub integration",
   "Animated illustration", "Illustration theme", "Automatic (follows the theme)", "Day", "Night",
+  "Open the panel",
 ];

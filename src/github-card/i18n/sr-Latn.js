@@ -11,4 +11,5 @@ export default [
   "Repozitorijumi u kompaktnom prikazu", "Dugme za zumiranje", "Prebacuje između cele kartice i kompaktnog prikaza", "Jezik", "Automatski",
   "Nijedan repozitorijum se ne prati", "Dodajte svoje repozitorijume u integraciju GitHub da biste ih videli ovde.", "Integracija GitHub ne prati nijedan repozitorijum kartice.", "Otvori integraciju GitHub",
   "Animirana ilustracija", "Tema ilustracije", "Automatski (prati temu)", "Dan", "Noć",
+  "Otvori panel",
 ];

@@ -38,11 +38,11 @@ export const BASE_STYLE = `
   }
   @container gh-header (max-width: 131px) { .header .logo { display: none; } }
   .warning { padding: 16px; color: color-mix(in srgb, var(--gh-warn) 45%, var(--primary-text-color)); }
-  .zoom { all: unset; flex: none; cursor: pointer; width: 24px; height: 24px; margin: -4px -4px -4px 0; border-radius: 50%;
+  :is(.zoom, .open-panel) { all: unset; flex: none; cursor: pointer; width: 24px; height: 24px; margin: -4px -4px -4px 0; border-radius: 50%;
           display: grid; place-items: center; color: var(--secondary-text-color); align-self: flex-start; margin-top: 0; }
-  .zoom .icon { width: 16px; height: 16px; }
-  .zoom:hover { background: color-mix(in srgb, var(--secondary-text-color) 16%, transparent); color: var(--primary-text-color); }
-  .zoom:focus-visible { outline: 2px solid var(--gh-focus); outline-offset: 1px; }
+  :is(.zoom, .open-panel) .icon { width: 16px; height: 16px; }
+  :is(.zoom, .open-panel):hover { background: color-mix(in srgb, var(--secondary-text-color) 16%, transparent); color: var(--primary-text-color); }
+  :is(.zoom, .open-panel):focus-visible { outline: 2px solid var(--gh-focus); outline-offset: 1px; }
   .content { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; container: gh-content / inline-size; }
   /* Counter tiles: icon in its colour, label, value. */
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; }
@@ -164,9 +164,9 @@ export const BANNER_STYLE = `${ghSceneStyle()}
   /* The width the text leaves the picture, which fades in after it: the title row keeps at least 250 px, so the pill stays beside the title; with the detail button in the
      corner, the picture stands a little left of the edge. */
   .banner { --gh-scene-w: min(200px, 54%, max(40%, 100% - 250px)); }
-  .banner:has(> .zoom) { --gh-scene-w: min(135px, 40%); }
+  .banner:has(> :is(.zoom, .open-panel)) { --gh-scene-w: min(135px, 40%); }
   .gh-scene { position: absolute; right: 0; bottom: 10px; width: 230px; height: 80px; }
-  .banner:has(> .zoom) .gh-scene { right: 8px; --sf2: 6px; }
+  .banner:has(> :is(.zoom, .open-panel)) .gh-scene { right: 8px; --sf2: 6px; }
   /* The floor: a 10 px strip under the whole banner, edge to edge. */
   .gh-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: linear-gradient(#b98a5c, #b98a5c) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #dcb077 0 40px, #c79a5f 40px 41px); }
   .night .gh-ground { background: linear-gradient(#6b5335, #6b5335) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #5b4630 0 40px, #4a3825 40px 41px); }
@@ -189,11 +189,12 @@ export const BANNER_STYLE = `${ghSceneStyle()}
   .banner .chip { --c: var(--ic); background: color-mix(in srgb, var(--c) 18%, rgba(255,255,255,.78)); color: color-mix(in srgb, var(--c) 45%, #0d2a45); }
   .banner.night .chip { background: color-mix(in srgb, var(--c) 30%, rgba(8,18,38,.55)); color: color-mix(in srgb, var(--c) 35%, #ffffff); }
   .banner .chip .dot { width: 7px; height: 7px; }
-  .banner .zoom { position: absolute; z-index: 2; top: 5px; right: 5px; margin: 0; color: #33506b; background: rgba(255,255,255,.55);
+  .banner :is(.zoom, .open-panel) { position: absolute; z-index: 2; top: 5px; right: 5px; margin: 0; color: #33506b; background: rgba(255,255,255,.55);
                   box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); backdrop-filter: blur(4px); }
-  .banner.night .zoom { color: #fff; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
-  .banner .zoom:hover { color: #33506b; background: rgba(255,255,255,.75); }
-  .banner.night .zoom:hover { color: #fff; background: rgba(255,255,255,.22); }
+  .banner .open-panel:has(+ .zoom) { right: 33px; }
+  .banner.night :is(.zoom, .open-panel) { color: #fff; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+  .banner :is(.zoom, .open-panel):hover { color: #33506b; background: rgba(255,255,255,.75); }
+  .banner.night :is(.zoom, .open-panel):hover { color: #fff; background: rgba(255,255,255,.22); }
   /* The whole title and the pill's whole label do not fit on one row (measured, see _fitPill): the pill on a line of
      its own under the subtitle, which keeps one line; when that does not fit above the desk, its dot alone; on a very
      narrow card, its dot alone too. */

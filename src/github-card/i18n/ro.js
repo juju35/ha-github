@@ -11,4 +11,5 @@ export default [
   "Depozite în vizualizarea compactă", "Buton de zoom", "Comută între cardul complet și vizualizarea compactă", "Limbă", "Automat",
   "Niciun depozit urmărit", "Adaugă depozitele tale în integrarea GitHub pentru a le vedea aici.", "Integrarea GitHub nu urmărește niciunul dintre depozitele cardului.", "Deschide integrarea GitHub",
   "Ilustrație animată", "Tema ilustrației", "Automat (urmează tema)", "Zi", "Noapte",
+  "Deschide panoul",
 ];

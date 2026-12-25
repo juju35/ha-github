@@ -11,4 +11,5 @@ export default [
   "Repozitoriji v strnjenem pogledu", "Gumb za povečavo", "Preklaplja med celotno kartico in strnjenim pogledom", "Jezik", "Samodejno",
   "Noben repozitorij ni spremljan", "Dodajte svoje repozitorije v integracijo GitHub, da jih vidite tukaj.", "Integracija GitHub ne spremlja nobenega repozitorija kartice.", "Odpri integracijo GitHub",
   "Animirana ilustracija", "Tema ilustracije", "Samodejno (sledi temi)", "Dan", "Noč",
+  "Odpri ploščo",
 ];
