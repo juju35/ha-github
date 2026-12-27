@@ -67,4 +67,5 @@ export default [
   "nya commits sedan visningen: uppdatera och kontrollera dem",
   "Inget att städa", "Ingen gren äldre än en dag, förutom standardgrenarna.",
   "Din egen prompt från inställningarna.", "Promptar", "Regler för issues och pull requests", "Egen text", "Standardprompt", "Panelen lägger till listan över det som berörs och ditt språk. Tomt: standardprompten.", "Läggs till i de två föregående promptarna. Tomt: standardreglerna.",
+  "Ofullständig lista: några av dina pull requests saknas.",
 ];

@@ -1872,3 +1872,26 @@ test("A redraw in the background keeps the caret of the field being typed in", (
   lib.githubPanelKeepView(host, () => {});
   assert.deepEqual(caret, [2, 4]);
 });
+
+test("My pull requests given in part: said so, and a new part replaces a former one but never the whole list", async () => {
+  const p = panel();
+  const host = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  const list = (title, more) => ({ pulls: [{ repo: "a/a", number: 1, title }], fetched_at: 1, error: null, partial: false, ...more });
+  const part = { error: "limits", partial: true };
+  const load = async (answer) => {
+    p._hass.callWS = async () => answer;
+    await p._loadMine(true);
+    p._drawMine(host);
+    return p._mine.pulls[0].title;
+  };
+  assert.equal(await load(list("part 1", part)), "part 1");
+  assert.match(host.innerHTML, /note warn[^>]*>Liste incomplète[^<]*\(limits\)</);
+  assert.equal(await load(list("part 2", part)), "part 2");
+  assert.equal(await load({ pulls: [], fetched_at: null, error: "http_403", partial: false }), "part 2");
+  assert.equal(await load(list("whole")), "whole");
+  assert.doesNotMatch(host.innerHTML, /class="note/);
+  assert.equal(await load(list("part 3", part)), "whole");
+  assert.match(host.innerHTML, /note bad[^>]*>GitHub n’a pas pu/);
+  assert.equal(await load(list("first 500", { partial: true })), "first 500");
+  assert.match(host.innerHTML, /note warn[^>]*>Liste incomplète[^<(]*</);
+});

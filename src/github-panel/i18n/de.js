@@ -67,4 +67,5 @@ export default [
   "neue Commits seit der Anzeige: aktualisieren und prüfen",
   "Nichts aufzuräumen", "Kein Branch älter als ein Tag, außer den Standard-Branches.",
   "Ihr eigener Prompt aus den Einstellungen.", "Prompts", "Regeln für Issues und Pull Requests", "Eigener Text", "Standard-Prompt", "Das Panel ergänzt die betroffenen Einträge und Ihre Sprache. Leer: der Standard-Prompt.", "Werden den beiden vorherigen Prompts hinzugefügt. Leer: die Standardregeln.",
+  "Unvollständige Liste: Einige Ihrer Pull Requests fehlen.",
 ];

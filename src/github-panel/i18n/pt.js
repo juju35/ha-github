@@ -67,4 +67,5 @@ export default [
   "novos commits desde a apresentação: atualize e verifique-os",
   "Nada para limpar", "Nenhum branch com mais de um dia, além dos predefinidos.",
   "O seu próprio prompt, escrito nas definições.", "Prompts", "Regras para issues e pull requests", "Texto próprio", "Prompt padrão", "O painel acrescenta a lista do que está em causa e o seu idioma. Vazio: o prompt padrão.", "Acrescentadas aos dois prompts anteriores. Vazio: as regras padrão.",
+  "Lista incompleta: faltam alguns dos seus pull requests.",
 ];

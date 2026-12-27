@@ -164,4 +164,6 @@ export const GITHUB_PANEL_KEYS = [
   "b_moved",
   "b_clean", "b_none_day",
   "ai_own_intro", "s_ai_prompts", "s_ai_rules", "s_ai_own", "s_ai_standard", "s_ai_prompts_hint", "s_ai_rules_hint",
+  // My pull requests: GitHub gave only a part of them
+  "mine_partial",
 ];

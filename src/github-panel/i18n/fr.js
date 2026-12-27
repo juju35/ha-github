@@ -67,4 +67,5 @@ export default [
   "nouveaux commits depuis l’affichage : actualisez et vérifiez-les",
   "Rien à nettoyer", "Aucune branche de plus d’un jour, hors branches par défaut.",
   "Ton propre prompt, écrit dans les réglages.", "Prompts", "Règles des issues et des pull requests", "Ton propre texte", "Prompt standard", "Le panneau ajoute la liste de ce qui est concerné et ta langue. Vide : le prompt standard.", "Ajoutées aux deux prompts précédents. Vide : les règles standards.",
+  "Liste incomplète : il manque certaines de vos pull requests.",
 ];

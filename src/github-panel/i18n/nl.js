@@ -67,4 +67,5 @@ export default [
   "nieuwe commits sinds de weergave: vernieuw en controleer ze",
   "Niets op te ruimen", "Geen branch ouder dan één dag, behalve de standaardbranches.",
   "Je eigen prompt uit de instellingen.", "Prompts", "Regels voor issues en pull requests", "Eigen tekst", "Standaardprompt", "Het paneel voegt de lijst met betrokken items en je taal toe. Leeg: de standaardprompt.", "Toegevoegd aan de twee vorige prompts. Leeg: de standaardregels.",
+  "Onvolledige lijst: sommige van je pull requests ontbreken.",
 ];

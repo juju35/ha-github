@@ -67,4 +67,5 @@ export default [
   "nye commits siden visningen: opdater og kontrollér dem",
   "Intet at rydde op", "Ingen gren ældre end én dag, bortset fra standardgrenene.",
   "Din egen prompt fra indstillingerne.", "Prompts", "Regler for issues og pull requests", "Egen tekst", "Standardprompt", "Panelet tilføjer listen over det, det gælder, og dit sprog. Tom: standardprompten.", "Føjes til de to foregående prompts. Tom: standardreglerne.",
+  "Ufuldstændig liste: nogle af dine pull requests mangler.",
 ];

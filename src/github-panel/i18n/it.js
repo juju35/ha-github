@@ -67,4 +67,5 @@ export default [
   "nuovi commit da quando è stato mostrato: aggiorna e controllali",
   "Niente da ripulire", "Nessun branch più vecchio di un giorno, a parte quelli predefiniti.",
   "Il tuo prompt, scritto nelle impostazioni.", "Prompt", "Regole per issue e pull request", "Testo tuo", "Prompt standard", "Il pannello aggiunge l'elenco degli elementi interessati e la tua lingua. Vuoto: il prompt standard.", "Aggiunte ai due prompt precedenti. Vuoto: le regole standard.",
+  "Elenco incompleto: mancano alcune delle tue pull request.",
 ];

@@ -67,4 +67,5 @@ export default [
   "jauni commiti kopš parādīšanas: atjaunojiet un pārbaudiet tos",
   "Nav ko tīrīt", "Nav zaru, kas vecāki par vienu dienu, izņemot noklusējuma zarus.",
   "Jūsu paša uzvedne no iestatījumiem.", "Uzvednes", "Noteikumi issues un pull requests", "Pašu teksts", "Standarta uzvedne", "Panelis pievieno attiecīgo vienumu sarakstu un jūsu valodu. Tukšs: standarta uzvedne.", "Pievieno abām iepriekšējām uzvednēm. Tukšs: standarta noteikumi.",
+  "Nepilnīgs saraksts: trūkst dažu jūsu pull request.",
 ];

@@ -67,4 +67,5 @@ export default [
   "novi komiti od prikaza: osvežite i proverite ih",
   "Nema šta da se čisti", "Nema grana starijih od jednog dana, osim podrazumevanih.",
   "Vaš sopstveni prompt iz podešavanja.", "Prompt-ovi", "Pravila za issue-e i pull request-ove", "Sopstveni tekst", "Standardni prompt", "Panel dodaje spisak stavki i vaš jezik. Prazno: standardni prompt.", "Dodaju se prethodna dva prompt-a. Prazno: standardna pravila.",
+  "Nepotpuna lista: nedostaju neki od vaših pull request-ova.",
 ];

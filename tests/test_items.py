@@ -378,9 +378,46 @@ async def test_mine_reads_every_page(hass, github):
     with patch("custom_components.github_card.items._graphql", AsyncMock(side_effect=deepcopy([first, "http_403"]))):
         hass.data[DOMAIN].pop("mine")
         mine = await async_mine(hass)
-    # The list is short: said in the tab, and asked again next time
-    assert mine.error == "http_403" and len(mine.pulls) == 2
-    assert "mine" not in hass.data[DOMAIN]
+    assert mine.error == "http_403" and mine.partial and len(mine.pulls) == 2
+
+
+async def test_mine_says_when_more_may_follow(hass, github):
+    """An error and no pageInfo, on any page, or more pages than read: a part of the list, never taken for all."""
+    first, last = _listed(2), _listed(2)
+    first["data"]["search"]["pageInfo"] = {"hasNextPage": True, "endCursor": "c1"}
+    blind = {**last, "errors": [RESOURCE_LIMITS]}
+    limits = "graphql: Resource limits for this query exceeded."
+    for answers, error in (([blind], limits), ([first, blind], limits), ([first] * items.MINE_PAGES, None)):
+        pages = deepcopy(answers)
+
+        async def graphql(_session, _token, query, pages=pages):
+            return pages.pop(0) if "search(" in query else {"data": {"nodes": []}}
+
+        with patch("custom_components.github_card.items._graphql", graphql):
+            mine = await async_mine(hass, refresh=True)
+        assert mine.partial and mine.error == error and not pages
+        assert mine.as_dict()["partial"] is True
+
+
+async def test_a_part_of_mine_is_kept_a_minute(hass, github):
+    """The polls ask for the list again and again: a part of it is not read from GitHub each time."""
+    answer = {**_listed(1), "errors": [RESOURCE_LIMITS]}
+
+    async def graphql(_session, _token, query):
+        nonlocal asked
+        asked += "search(" in query
+        return deepcopy(answer) if "search(" in query else {"data": {"nodes": []}}
+
+    asked = 0
+    with patch("custom_components.github_card.items._graphql", graphql):
+        await async_mine(hass)
+        await async_mine(hass)
+        assert asked == 1
+        await async_mine(hass, refresh=True)
+        assert asked == 2
+        hass.data[DOMAIN]["mine"].fetched_at -= items.MINE_PARTIAL_SECONDS
+        await async_mine(hass)
+        assert asked == 3
 
 
 RESOURCE_LIMITS = {"type": "RESOURCE_LIMITS_EXCEEDED", "message": "Resource limits for this query exceeded."}

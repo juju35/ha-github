@@ -67,4 +67,5 @@ export default [
   "novi commiti od prikaza: osvežite in jih preverite",
   "Ni ničesar za čiščenje", "Nobena veja ni starejša od enega dne, razen privzetih.",
   "Vaš lastni poziv iz nastavitev.", "Pozivi", "Pravila za issue in pull requeste", "Lastno besedilo", "Standardni poziv", "Plošča doda seznam elementov in vaš jezik. Prazno: standardni poziv.", "Dodajo se prejšnjima dvema pozivoma. Prazno: standardna pravila.",
+  "Nepopoln seznam: manjkajo nekateri od vaših pull requestov.",
 ];

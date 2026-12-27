@@ -19,8 +19,9 @@ class GitHubPanelMine {
     } catch (err) {
       this._mine = this._dropped(err) ? former : { pulls: [], error: this._errorText(err) };
     }
-    // Not read this time: the former list stays, with why
-    if (this._mine?.error && former?.fetched_at) this._mine = { ...former, error: this._mine.error };
+    // Not read this time, or only a part of what was: the former list stays, with why (a former part gives way to a new one)
+    const { error, fetched_at: read, partial } = this._mine || {};
+    if (error && former?.fetched_at && (!read || (partial && !former.partial))) this._mine = { ...former, error };
     this._mineBusy = false;
     this._renderMine();
     this._updateTabBadges();
@@ -45,8 +46,9 @@ class GitHubPanelMine {
     const pulls = this._mine.pulls || [];
     const { rows, pager } = this._page("mine", pulls);
     const bot = this._botHtml();
-    const { error } = this._mine;
-    const note = error ? `<div class="note bad" role="status">${esc(this._t("items_error", { error }))}</div>` : "";
+    const { error, partial } = this._mine;
+    const why = partial ? `${this._t("mine_partial")}${error ? ` (${error})` : ""}` : error && this._t("items_error", { error });
+    const note = why ? `<div class="note ${partial ? "warn" : "bad"}" role="status">${esc(why)}</div>` : "";
     // Never read: how many there are is unknown
     const unread = error && !this._mine.fetched_at;
     const pill = unread ? null : { tone: error ? "bad" : pulls.length ? "" : "muted", text: this._t("open_n", { n: pulls.length }) };
