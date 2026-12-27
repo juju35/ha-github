@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.8.2 - 2026-12-27
+
+### Fixes
+- **My pull requests**: beyond 50 open pull requests, when GitHub does not give the next ones, the tab says that the list is incomplete and asks again next time, instead of showing the first 50 as if they were all.
+
 ## 3.8.1 - 2026-12-27
 
 ### Fixes

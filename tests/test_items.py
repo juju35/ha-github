@@ -362,19 +362,25 @@ async def test_subscribe_totals_pushes_the_counts_only(hass, aioclient_mock, git
 
 
 async def test_mine_reads_every_page(hass, github):
-    """More than a page of my open pull requests: the next ones follow; a failed page keeps what was read."""
+    """More than a page of my open pull requests: the next ones follow; a failed page keeps the first, and is said."""
     first, second = _mine_answer(), _mine_answer()
     first["data"]["search"]["pageInfo"] = {"hasNextPage": True, "endCursor": "c1"}
     for node in second["data"]["search"]["nodes"]:
         node["number"] += 1000
+        node["url"] += "000"
+    # Updated between the two pages: given twice, listed once
+    second["data"]["search"]["nodes"].append(deepcopy(first["data"]["search"]["nodes"][0]))
     with patch(
         "custom_components.github_card.items._graphql", AsyncMock(side_effect=deepcopy([first, second]))
     ) as graphql:
         assert len((await async_mine(hass)).pulls) == 4
     assert 'after: "c1"' in graphql.await_args_list[1].args[2]
     with patch("custom_components.github_card.items._graphql", AsyncMock(side_effect=deepcopy([first, "http_403"]))):
-        mine = await async_mine(hass, refresh=True)
-    assert mine.error is None and len(mine.pulls) == 2
+        hass.data[DOMAIN].pop("mine")
+        mine = await async_mine(hass)
+    # The list is short: said in the tab, and asked again next time
+    assert mine.error == "http_403" and len(mine.pulls) == 2
+    assert "mine" not in hass.data[DOMAIN]
 
 
 RESOURCE_LIMITS = {"type": "RESOURCE_LIMITS_EXCEEDED", "message": "Resource limits for this query exceeded."}

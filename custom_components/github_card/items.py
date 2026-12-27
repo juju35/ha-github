@@ -381,7 +381,7 @@ def current_items(hass: HomeAssistant) -> Items:
 
 # The issue search returns only pull requests (is:pr); each node carries its repository and, when available, the
 # review decision and the rolled-up state of its checks. `author:@me` is the token's own user.
-MINE_SEARCH = "is:pr is:open author:@me archived:false"
+MINE_SEARCH = "is:pr is:open author:@me archived:false sort:updated-desc"
 MINE_PAGES = 10  # of PER_REPO: 500 pull requests
 # The checks, the conflicts and the linked issues of 50 pull requests at once are more than GitHub accepts to compute
 # ("Resource limits for this query exceeded", with empty pull requests): the search only lists them, and these are read
@@ -503,10 +503,12 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
     errors = body.get("errors") or []
     if errors and not data.get("search"):
         return Mine(error=f"graphql: {(errors[0] or {}).get('message') or 'error'}")
-    await _more_nodes(hass, token, data, "search", build_mine_query, MINE_PAGES)
+    missing = await _more_nodes(hass, token, data, "search", build_mine_query, MINE_PAGES)
     found = (data.get("search") or {}).get("nodes") or []
     # GitHub also answers with empty pull requests when it gives up on some of them
-    nodes = [n for n in found if n]
+    given = [n for n in found if n]
+    # One updated between two pages moves in the search, and may come twice
+    nodes = list({(n.get("id") or n.get("url")): n for n in given}.values())
     viewer = (data.get("viewer") or {}).get("login")
     if found and not nodes:
         return Mine(error=_graphql_error(body, "incomplete"))
@@ -516,8 +518,8 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
     items = (_pull_item(n, viewer) for n in nodes)
     pulls = [p for p in items if (p["repo"].casefold(), p["number"]) not in gone]
     pulls.sort(key=_newest, reverse=True)
-    if len(nodes) < len(found):  # listed with the reason why some lack, and asked again next time
-        return Mine(pulls, viewer, now, _graphql_error(body, "incomplete"))
+    if missing or len(given) < len(found):  # listed with the reason why some lack, and asked again next time
+        return Mine(pulls, viewer, now, missing or _graphql_error(body, "incomplete"))
     mine = Mine(pulls, viewer, now)
     cache["mine"] = mine
     return mine
@@ -707,9 +709,10 @@ async def _owned_todo(hass: HomeAssistant, refresh: bool) -> Items:
 
 async def _more_nodes(
     hass: HomeAssistant, token: str, data: dict[str, Any], key: str, query: Callable[[str], str], pages: int
-) -> None:
+) -> str | None:
     """Add the next pages of the search ``key`` to ``data``, up to ``pages`` in all (a failed page keeps what was read
-    so far); ``query(cursor)`` asks for the page after a cursor."""
+    so far, and why it failed is returned); ``query(cursor)`` asks for the page after a cursor."""
+    why = None
     search = data.get(key) or {}
     nodes = list(search.get("nodes") or [])
     page = search.get("pageInfo") or {}
@@ -726,6 +729,7 @@ async def _more_nodes(
         page = more.get("pageInfo") or {}
     if search:
         search["nodes"] = nodes
+    return why
 
 
 def current_todo(hass: HomeAssistant) -> Items | None:
