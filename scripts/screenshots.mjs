@@ -10,6 +10,7 @@ import { chromium } from "playwright";
 import { accountOnly, devices, entities, states } from "./mock-states.mjs";
 import { shots } from "./screenshot-shots.mjs";
 import { writeIfChanged } from "./screenshot-write.mjs";
+import { mine } from "./shard.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 // Every page reads the same fixed moment, whatever the day of the run: the ages drawn (branches, "3 weeks ago") would
@@ -346,7 +347,7 @@ async function openCard(s) {
   return page;
 }
 
-for (const s of shots) {
+for (const s of shots.filter(mine)) {
   const page = await openCard(s);
   const box = await page.locator("#root").boundingBox();
   // A card with the 16 px of theme background around it; a panel edge to edge, as the other ha-* panels
@@ -419,7 +420,7 @@ const freeze = (page, frac) =>
   );
 
 for (const g of GIFS) {
-  for (const theme of ["light", "dark"]) {
+  for (const theme of ["light", "dark"].filter(mine)) {
     const file = `${g.name}${theme === "dark" ? "-dark" : ""}`;
     const s = g.panel
       ? { file, theme, panel: g.panel, width: g.width }
