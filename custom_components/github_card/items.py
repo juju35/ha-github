@@ -51,10 +51,11 @@ _ISSUE_FIELDS = (
     "{ nodes { number title url state isDraft repository { nameWithOwner } } }"
 )
 # The other way round: the issues a pull request closes once merged
-_PULL_FIELDS = (
-    f"{_FIELDS} linked: closingIssuesReferences(first: {LINKED_FIRST}) "
+_PULL_LINKED = (
+    f"linked: closingIssuesReferences(first: {LINKED_FIRST}) "
     "{ nodes { number title url state repository { nameWithOwner } } }"
 )
+_PULL_FIELDS = f"{_FIELDS} {_PULL_LINKED}"
 _LINKED_ORDER = {"open": 0, "draft": 1, "merged": 2, "closed": 3}
 _ORDER = f"states: OPEN, first: {PER_REPO}, orderBy: {{field: UPDATED_AT, direction: DESC}}"
 
@@ -382,6 +383,10 @@ def current_items(hass: HomeAssistant) -> Items:
 # review decision and the rolled-up state of its checks. `author:@me` is the token's own user.
 MINE_SEARCH = "is:pr is:open author:@me archived:false"
 MINE_PAGES = 10  # of PER_REPO: 500 pull requests
+# The checks, the conflicts and the linked issues of 50 pull requests at once are more than GitHub accepts to compute
+# ("Resource limits for this query exceeded", with empty pull requests): the search only lists them, and these are read
+# next, a few at a time, then fewer for those GitHub did not give.
+MINE_DETAILS = (10, 2)
 
 
 def _cursor(after: str | None) -> str:
@@ -394,9 +399,37 @@ def build_mine_query(after: str | None = None) -> str:
         "query { viewer { login } "
         f"search(query: {json.dumps(MINE_SEARCH)}, type: ISSUE, first: {PER_REPO}{_cursor(after)}) {{ "
         f"pageInfo {{ hasNextPage endCursor }} nodes {{ "
-        f"... on PullRequest {{ {_PULL_FIELDS} isDraft reviewDecision {MERGE_FIELDS} "
+        f"... on PullRequest {{ id {_FIELDS} isDraft reviewDecision "
         f"repository {{ nameWithOwner {MERGE_REPO_FIELDS} }} }} }} }} }}"
     )
+
+
+def build_details_query(ids: list[str]) -> str:
+    """The linked issues, the checks and the conflicts of these pull requests (GitHub's node ids)."""
+    return f"query {{ nodes(ids: {json.dumps(ids)}) {{ ... on PullRequest {{ id {_PULL_LINKED} {MERGE_FIELDS} }} }} }}"
+
+
+async def _add_details(hass: HomeAssistant, token: str, nodes: list[dict[str, Any]]) -> None:
+    """Complete the pull requests of my search with their details; one GitHub did not give stays listed without them
+    (and without its Merge button, which needs its last commit)."""
+    by_id = {n["id"]: n for n in nodes if n.get("id")}
+    unread, why = list(by_id), ""
+    for size in MINE_DETAILS:
+        chunks = [unread[s : s + size] for s in range(0, len(unread), size)]
+        bodies = await asyncio.gather(*(_answer(hass, token, build_details_query(chunk)) for chunk in chunks))
+        for body in bodies:
+            if isinstance(body, Items):
+                why = body.error or why
+                continue
+            if body.get("errors"):
+                why = _graphql_error(body)
+            for node in (body.get("data") or {}).get("nodes") or []:
+                if node and node.get("id") in by_id and node.get("headRefOid"):
+                    by_id[node["id"]].update(node)
+        unread = [i for i in unread if not by_id[i].get("headRefOid")]
+        if not unread:
+            return
+    _LOGGER.warning("GitHub did not give the checks of %d of my %d pull requests: %s", len(unread), len(by_id), why)
 
 
 def _pull_item(node: dict[str, Any], viewer: str | None) -> dict[str, Any]:
@@ -449,9 +482,16 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
     if errors and not data.get("search"):
         return Mine(error=f"graphql: {(errors[0] or {}).get('message') or 'error'}")
     await _more_nodes(hass, token, data, "search", build_mine_query, MINE_PAGES)
-    nodes = (data.get("search") or {}).get("nodes") or []
+    found = (data.get("search") or {}).get("nodes") or []
+    # GitHub also answers with empty pull requests when it gives up on some of them
+    nodes = [n for n in found if n]
     viewer = (data.get("viewer") or {}).get("login")
-    pulls = sorted((_pull_item(n, viewer) for n in nodes if n), key=_newest, reverse=True)
+    if errors and not nodes:
+        return Mine(error=_graphql_error(body))
+    await _add_details(hass, token, nodes)
+    pulls = sorted((_pull_item(n, viewer) for n in nodes), key=_newest, reverse=True)
+    if len(nodes) < len(found):  # listed with the reason why some lack, and asked again next time
+        return Mine(pulls, viewer, now, _graphql_error(body, "incomplete"))
     mine = Mine(pulls, viewer, now)
     cache["mine"] = mine
     return mine

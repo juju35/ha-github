@@ -16,6 +16,7 @@ from custom_components.github_card.items import (
     GRAPHQL_URL,
     async_items,
     async_mine,
+    build_details_query,
     build_mine_query,
     build_query,
     parse,
@@ -319,6 +320,7 @@ def _balanced(query: str) -> bool:
 def test_queries_are_balanced():
     """The answers are mocked, so a query GitHub would refuse goes unnoticed elsewhere: its braces are checked."""
     assert _balanced(build_mine_query("c1"))
+    assert _balanced(build_details_query(["PR_1", "PR_2"]))
     assert _balanced(build_query(["juju35/ha-parcel", "juju35/ha-github"]))
 
 
@@ -372,6 +374,47 @@ async def test_mine_reads_every_page(hass, github):
     with patch("custom_components.github_card.items._graphql", AsyncMock(side_effect=deepcopy([first, "http_403"]))):
         mine = await async_mine(hass, refresh=True)
     assert mine.error is None and len(mine.pulls) == 2
+
+
+RESOURCE_LIMITS = {"type": "RESOURCE_LIMITS_EXCEEDED", "message": "Resource limits for this query exceeded."}
+
+
+async def test_mine_is_not_empty_when_github_gives_up(hass, github):
+    """GitHub answers a search it finds too costly with empty pull requests: an error, not "no pull requests"."""
+    answer = {"data": {"viewer": {"login": "juju35"}, "search": {"nodes": [None, None]}}, "errors": [RESOURCE_LIMITS]}
+    with patch("custom_components.github_card.items._graphql", AsyncMock(return_value=answer)) as graphql:
+        mine = await async_mine(hass)
+        assert mine.error == "graphql: Resource limits for this query exceeded." and mine.fetched_at is None
+        await async_mine(hass)
+        assert graphql.await_count == 2  # not cached
+
+
+async def test_mine_reads_the_details_apart(hass, github, caplog):
+    """The checks are read a few pull requests at a time, then fewer; one GitHub never gives stays listed."""
+    base = _mine_answer()["data"]["search"]["nodes"][1]
+    base = {k: v for k, v in base.items() if k != "commits"}
+    nodes = [{**base, "id": f"PR_{n}", "number": n} for n in range(12)]
+    asked = []
+
+    async def graphql(_session, _token, query):
+        if "search(" in query:
+            assert "statusCheckRollup" not in query and "closingIssuesReferences" not in query
+            return deepcopy({"data": {"viewer": {"login": "juju35"}, "search": {"nodes": nodes}}})
+        ids = json.loads(query[query.index("[") : query.index("]") + 1])
+        asked.append(len(ids))
+        if len(ids) == 10 or "PR_3" in ids:
+            return {"data": {"nodes": [None] * len(ids)}, "errors": [RESOURCE_LIMITS]}
+        commits = {"nodes": [{"commit": {"statusCheckRollup": {"state": "SUCCESS"}}}]}
+        return {"data": {"nodes": [{"id": i, "headRefOid": "abc", "commits": commits} for i in ids]}}
+
+    with patch("custom_components.github_card.items._graphql", graphql):
+        mine = await async_mine(hass)
+    assert mine.error is None and len(mine.pulls) == 12
+    assert asked == [10, 2, 2, 2, 2, 2, 2]
+    unread = {p["number"] for p in mine.pulls if p["sha"] is None}
+    assert unread == {2, 3}  # asked together
+    assert all(p["checks"] == "SUCCESS" for p in mine.pulls if p["sha"])
+    assert "checks of 2 of my 12 pull requests" in caplog.text
 
 
 def test_dependabot_pull_requests_are_the_bots_only():
