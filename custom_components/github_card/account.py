@@ -21,6 +21,7 @@ ACCOUNT_CACHES = (
     "items",
     "items_read",
     "mine",
+    "gone_pulls",
     "owned",
     "owned_todo",
     "unreleased",

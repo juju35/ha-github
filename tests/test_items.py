@@ -1,5 +1,6 @@
 """Open issues and pull requests of the followed repositories (GitHub GraphQL API, cached)."""
 
+import asyncio
 import json
 from copy import deepcopy
 from datetime import timedelta
@@ -415,6 +416,83 @@ async def test_mine_reads_the_details_apart(hass, github, caplog):
     assert unread == {2, 3}  # asked together
     assert all(p["checks"] == "SUCCESS" for p in mine.pulls if p["sha"])
     assert "checks of 2 of my 12 pull requests" in caplog.text
+
+
+def _listed(count):
+    """The search answer of my pull requests PR_0, PR_1…, without their details."""
+    base = {k: v for k, v in _mine_answer()["data"]["search"]["nodes"][1].items() if k != "commits"}
+    nodes = [{**base, "id": f"PR_{n}", "number": n} for n in range(count)]
+    return {"data": {"viewer": {"login": "juju35"}, "search": {"nodes": nodes}}}
+
+
+@pytest.mark.parametrize(
+    "refusal", ["http_403", "http_429", {"errors": [{"type": "RATE_LIMITED", "message": "API rate limit exceeded"}]}]
+)
+async def test_mine_stops_asking_when_github_refuses(hass, github, refusal):
+    """The rate limit or the token: a few queries at a time, none after the refusal, the list kept."""
+    asked = running = most = 0
+
+    async def graphql(_session, _token, query):
+        nonlocal asked, running, most
+        if "search(" in query:
+            return deepcopy(_listed(200))
+        asked, running = asked + 1, running + 1
+        most = max(most, running)
+        await asyncio.sleep(0)
+        running -= 1
+        return refusal
+
+    with patch("custom_components.github_card.items._graphql", graphql):
+        mine = await async_mine(hass)
+    assert len(mine.pulls) == 200 and mine.error is None
+    assert most == items.MINE_PARALLEL and asked <= 2 * items.MINE_PARALLEL
+
+
+@pytest.mark.parametrize("path", [["nodes", 0, "commits"], None])
+async def test_mine_unread_checks_are_not_no_checks(hass, github, path):
+    """A pull request given without its checks, with an error: read again, then left without its Merge button."""
+    node = {"id": "PR_0", "headRefOid": "abc", "mergeable": "MERGEABLE", "commits": None}
+    answer = {"data": {"nodes": [node]}, "errors": [{**RESOURCE_LIMITS, **({"path": path} if path else {})}]}
+    whole = {**node, "commits": {"nodes": [{"commit": {"statusCheckRollup": {"state": "FAILURE"}}}]}}
+    for answers, sha, checks in (
+        ([answer, answer], None, None),
+        ([answer, {"data": {"nodes": [whole]}}], "abc", "FAILURE"),
+    ):
+        with patch(
+            "custom_components.github_card.items._graphql", AsyncMock(side_effect=deepcopy([_listed(1), *answers]))
+        ):
+            mine = await async_mine(hass, refresh=True)
+        assert mine.pulls[0]["sha"] == sha and mine.pulls[0]["checks"] == checks
+
+
+async def test_mine_keeps_the_checks_when_only_the_linked_issues_fail(hass, github):
+    node = {"id": "PR_0", "headRefOid": "abc", "linked": None, "commits": {"nodes": []}}
+    answer = {"data": {"nodes": [node]}, "errors": [{"type": "FORBIDDEN", "path": ["nodes", 0, "linked"]}]}
+    with patch("custom_components.github_card.items._graphql", AsyncMock(side_effect=[_listed(1), answer])):
+        mine = await async_mine(hass)
+    assert mine.pulls[0]["sha"] == "abc" and mine.pulls[0]["linked"] == []
+
+
+async def test_mine_empty_pull_requests_without_a_reason(hass, github):
+    """Only empty pull requests, and no `errors` either: still not "no pull requests"."""
+    answer = {"data": {"viewer": {"login": "juju35"}, "search": {"nodes": [None]}}}
+    with patch("custom_components.github_card.items._graphql", AsyncMock(return_value=answer)):
+        mine = await async_mine(hass)
+    assert mine.error == "incomplete" and mine.fetched_at is None
+
+
+async def test_mine_merged_while_reading_does_not_come_back(hass, github):
+    """A pull request merged during a refresh is still in the search's answer: it stays out of the list."""
+
+    async def graphql(_session, _token, query):
+        if "search(" in query:
+            return deepcopy(_listed(2))
+        items.update_pull(hass, "Home-Assistant/core", 0, None)
+        return {"data": {"nodes": []}}
+
+    with patch("custom_components.github_card.items._graphql", graphql):
+        mine = await async_mine(hass)
+    assert [p["number"] for p in mine.pulls] == [1]
 
 
 def test_dependabot_pull_requests_are_the_bots_only():

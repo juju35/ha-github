@@ -234,14 +234,14 @@ def parse(
 
 
 async def _graphql(session: aiohttp.ClientSession, token: str, query: str) -> dict[str, Any] | str:
-    """One GraphQL query with the GitHub integration's token: its answer, or ``http_401`` / ``http_403``."""
+    """One GraphQL query with the GitHub integration's token: its answer, or ``http_401``, ``_403`` or ``_429``."""
     async with session.post(
         GRAPHQL_URL,
         json={"query": query},
         headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
         timeout=aiohttp.ClientTimeout(total=30),
     ) as resp:
-        if resp.status in (401, 403):
+        if resp.status in (401, 403, 429):
             return f"http_{resp.status}"
         resp.raise_for_status()
         return await resp.json()
@@ -387,6 +387,8 @@ MINE_PAGES = 10  # of PER_REPO: 500 pull requests
 # ("Resource limits for this query exceeded", with empty pull requests): the search only lists them, and these are read
 # next, a few at a time, then fewer for those GitHub did not give.
 MINE_DETAILS = (10, 2)
+GONE_CACHE = "gone_pulls"  # when the pull requests merged or closed from the panel left the lists
+MINE_PARALLEL = 4  # queries of these details at a time
 
 
 def _cursor(after: str | None) -> str:
@@ -409,27 +411,47 @@ def build_details_query(ids: list[str]) -> str:
     return f"query {{ nodes(ids: {json.dumps(ids)}) {{ ... on PullRequest {{ id {_PULL_LINKED} {MERGE_FIELDS} }} }} }}"
 
 
+def _whole_details(body: dict[str, Any]) -> list[dict[str, Any]]:
+    """The pull requests of a details answer whose checks and conflicts were read: one GitHub reports an error on may
+    lack its checks, which is not a pull request without any. Its linked issues alone may be missing."""
+    paths = [e.get("path") or [] for e in body.get("errors") or [] if e]
+    failed = {path[1] for path in paths if path[:1] == ["nodes"] and len(path) > 1 and path[2:3] != ["linked"]}
+    nodes = (body.get("data") or {}).get("nodes") or []
+    return [n for i, n in enumerate(nodes) if n and i not in failed and n.get("commits") and n.get("headRefOid")]
+
+
 async def _add_details(hass: HomeAssistant, token: str, nodes: list[dict[str, Any]]) -> None:
     """Complete the pull requests of my search with their details; one GitHub did not give stays listed without them
     (and without its Merge button, which needs its last commit)."""
     by_id = {n["id"]: n for n in nodes if n.get("id")}
-    unread, why = list(by_id), ""
-    for size in MINE_DETAILS:
-        chunks = [unread[s : s + size] for s in range(0, len(unread), size)]
-        bodies = await asyncio.gather(*(_answer(hass, token, build_details_query(chunk)) for chunk in chunks))
-        for body in bodies:
-            if isinstance(body, Items):
-                why = body.error or why
-                continue
-            if body.get("errors"):
-                why = _graphql_error(body)
-            for node in (body.get("data") or {}).get("nodes") or []:
-                if node and node.get("id") in by_id and node.get("headRefOid"):
-                    by_id[node["id"]].update(node)
-        unread = [i for i in unread if not by_id[i].get("headRefOid")]
-        if not unread:
+    unread, why, refused = list(by_id), "", False
+    gate = asyncio.Semaphore(MINE_PARALLEL)
+
+    async def read(ids: list[str]) -> None:
+        nonlocal why, refused
+        async with gate:
+            if refused:
+                return
+            body = await _answer(hass, token, build_details_query(ids))
+        if isinstance(body, Items):
+            why = body.error or why
+            # The token or the rate limit, not the cost of the query: asking for less would not help
+            refused = refused or why.startswith("http_")
             return
-    _LOGGER.warning("GitHub did not give the checks of %d of my %d pull requests: %s", len(unread), len(by_id), why)
+        if errors := body.get("errors"):
+            why = _graphql_error(body)
+            refused = refused or any((e or {}).get("type") == "RATE_LIMITED" for e in errors)
+        for node in _whole_details(body):
+            if node.get("id") in by_id:
+                by_id[node["id"]].update(node)
+
+    for size in MINE_DETAILS:
+        await asyncio.gather(*(read(unread[s : s + size]) for s in range(0, len(unread), size)))
+        unread = [i for i in unread if not by_id[i].get("headRefOid")]
+        if refused or not unread:
+            break
+    if unread:
+        _LOGGER.warning("GitHub did not give the checks of %d of my %d pull requests: %s", len(unread), len(by_id), why)
 
 
 def _pull_item(node: dict[str, Any], viewer: str | None) -> dict[str, Any]:
@@ -486,10 +508,14 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
     # GitHub also answers with empty pull requests when it gives up on some of them
     nodes = [n for n in found if n]
     viewer = (data.get("viewer") or {}).get("login")
-    if errors and not nodes:
-        return Mine(error=_graphql_error(body))
+    if found and not nodes:
+        return Mine(error=_graphql_error(body, "incomplete"))
     await _add_details(hass, token, nodes)
-    pulls = sorted((_pull_item(n, viewer) for n in nodes), key=_newest, reverse=True)
+    # One merged or closed from the panel since the search was asked is still in its answer
+    gone = {key for key, at in cache.get(GONE_CACHE, {}).items() if at >= now}
+    items = (_pull_item(n, viewer) for n in nodes)
+    pulls = [p for p in items if (p["repo"].casefold(), p["number"]) not in gone]
+    pulls.sort(key=_newest, reverse=True)
     if len(nodes) < len(found):  # listed with the reason why some lack, and asked again next time
         return Mine(pulls, viewer, now, _graphql_error(body, "incomplete"))
     mine = Mine(pulls, viewer, now)
@@ -746,6 +772,10 @@ def update_pull(hass: HomeAssistant, repo: str, number: int, changes: dict[str, 
     """Apply ``changes`` to this pull request in every cached list; None: merged, it leaves the lists and the counts."""
     data = hass.data.get(DOMAIN, {})
     name = repo.casefold()
+    if changes is None:
+        now = time.time()
+        gone = {key: at for key, at in data.get(GONE_CACHE, {}).items() if now - at < CACHE_SECONDS}
+        hass.data.setdefault(DOMAIN, {})[GONE_CACHE] = gone | {(name, number): now}
     followed_items = data.get("items")
     lists = [data.get("mine"), data.get(TODO_CACHE), data.get(REPO_CACHE, {}).get(name)]
     lists.append(followed_items[1] if followed_items else None)
