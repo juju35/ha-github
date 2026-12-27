@@ -67,4 +67,5 @@ export default [
   "nové commity od zobrazenia: obnovte a skontrolujte ich",
   "Nie je čo upratať", "Žiadna vetva staršia ako jeden deň, okrem predvolených.",
   "Váš vlastný prompt z nastavení.", "Prompty", "Pravidlá pre issues a pull requesty", "Vlastný text", "Štandardný prompt", "Panel pridá zoznam položiek a váš jazyk. Prázdne: štandardný prompt.", "Pridajú sa k dvom predchádzajúcim promptom. Prázdne: štandardné pravidlá.",
+  "Neúplný zoznam: chýbajú niektoré z vašich pull requestov.",
 ];

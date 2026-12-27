@@ -67,4 +67,5 @@ export default [
   "new commits since it was listed: refresh and check them",
   "Nothing to clean up", "No branch older than one day, apart from the default branches.",
   "Your own prompt, written in Settings.", "Prompts", "Rules for issues and pull requests", "Your own text", "Standard prompt", "The panel adds the list of what is concerned and your language. Empty: the standard prompt.", "Added to the two prompts above. Empty: the standard rules.",
+  "Incomplete list: some of your pull requests are missing.",
 ];

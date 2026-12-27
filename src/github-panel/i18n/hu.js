@@ -67,4 +67,5 @@ export default [
   "új commitok a megjelenítés óta: frissítse és ellenőrizze őket",
   "Nincs mit takarítani", "Nincs egy napnál régebbi ág az alapértelmezetteken kívül.",
   "Saját prompt a beállításokból.", "Promptok", "A hibajegyek és pull requestek szabályai", "Saját szöveg", "Szabványos prompt", "A panel hozzáadja az érintett elemek listáját és a nyelvét. Üresen: a szabványos prompt.", "Az előző két prompthoz adódnak. Üresen: a szabványos szabályok.",
+  "Hiányos lista: néhány pull requested hiányzik.",
 ];

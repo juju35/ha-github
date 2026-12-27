@@ -67,4 +67,5 @@ export default [
   "commituri noi de la afișare: actualizați și verificați-le",
   "Nimic de curățat", "Nicio ramură mai veche de o zi, în afara celor implicite.",
   "Promptul dvs., scris în setări.", "Prompturi", "Reguli pentru issue-uri și pull request-uri", "Text propriu", "Prompt standard", "Panoul adaugă lista elementelor vizate și limba dvs. Gol: promptul standard.", "Adăugate la cele două prompturi anterioare. Gol: regulile standard.",
+  "Listă incompletă: lipsesc unele dintre pull request-urile tale.",
 ];

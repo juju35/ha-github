@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.8.2 - 2026-12-27
+
+### Fixes
+- **My pull requests**: when GitHub gives only a part of your open pull requests (they are read 50 at a time, up to 500), the tab says that the list is incomplete, instead of showing it as if it were whole, and asks again after a minute.
+
 ## 3.8.1 - 2026-12-27
 
 ### Fixes

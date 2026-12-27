@@ -67,4 +67,5 @@ export default [
   "nowe commity od czasu wyświetlenia: odśwież i sprawdź je",
   "Nie ma czego sprzątać", "Brak gałęzi starszych niż jeden dzień, poza domyślnymi.",
   "Twój własny prompt z ustawień.", "Prompty", "Zasady dla zgłoszeń i pull requestów", "Własny tekst", "Standardowy prompt", "Panel dodaje listę elementów i Twój język. Puste: standardowy prompt.", "Dodawane do dwóch poprzednich promptów. Puste: standardowe zasady.",
+  "Niepełna lista: brakuje niektórych Twoich pull requestów.",
 ];
