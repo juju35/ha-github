@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.8.1 - 2026-12-27
+
+### Fixes
+- **My pull requests**: with many open pull requests, the tab no longer comes up empty when GitHub finds the query too costly ("Resource limits for this query exceeded"): the list is read first, then the checks, conflicts and linked issues a few pull requests at a time. If GitHub still refuses, the tab says so.
+- **My pull requests**: one merged while the list is being refreshed no longer comes back in it for a few minutes.
+
 ## 3.8.0 - 2026-12-25
 
 ### Features
