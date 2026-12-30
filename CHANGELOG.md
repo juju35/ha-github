@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.8.5 - 2026-12-30
+
+### Fixes
+- **Branches** tab: the search keeps its focus when the data is read again, after a reconnection for instance
+
 ## 3.8.4 - 2026-12-30
 
 ### Fixes
