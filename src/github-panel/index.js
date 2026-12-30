@@ -9,6 +9,7 @@ import "./fold-css.js";
 import "./fold.js";
 import "./phone.js";
 import "./panel-style.js";
+import "./keep-drawn.js";
 import "./panel.js";
 import "./panel-shared.js";
 import "./panel-pages.js";
