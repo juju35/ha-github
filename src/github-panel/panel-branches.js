@@ -124,7 +124,11 @@ class GitHubPanelBranches {
   _renderBranches() {
     this._syncScene();
     const host = this.shadowRoot?.getElementById?.("branches");
-    if (!host) return;
+    // The search keeps its focus and its caret, whatever draws the tab again (the settings read again, GitHub's answer)
+    if (host) githubPanelKeepView(host, () => this._drawBranches(host));
+  }
+
+  _drawBranches(host) {
     const esc = githubPanelEsc;
     const days = this._branchAge();
     const head = (pill, sub, tools, action) =>
@@ -202,20 +206,20 @@ class GitHubPanelBranches {
     const search = host.querySelector("input[data-branch-search]");
     search?.addEventListener("input", () => {
       this._branchQuery = search.value;
-      githubPanelKeepView(host, () => this._renderBranches());
+      this._renderBranches();
     });
     for (const button of host.querySelectorAll("[data-branch-filter]"))
       button.addEventListener("click", () => {
         this._branchFilter = button.dataset.branchFilter;
         this._branchConfirm = false;
-        githubPanelKeepView(host, () => this._renderBranches());
+        this._renderBranches();
       });
     for (const box of host.querySelectorAll("input[data-branch]"))
       box.addEventListener("change", () => {
         if (box.checked) this._branchSel.add(box.dataset.branch);
         else this._branchSel.delete(box.dataset.branch);
         this._branchConfirm = false;
-        githubPanelKeepView(host, () => this._renderBranches());
+        this._renderBranches();
       });
     host.querySelector("[data-action=branch-all]")?.addEventListener("change", (ev) => {
       // Deleting the branch of an open pull request closes it: those are left for a tick of their own
@@ -223,7 +227,7 @@ class GitHubPanelBranches {
         if (ev.target.checked) this._branchSel.add(this._branchKey(b));
         else this._branchSel.delete(this._branchKey(b));
       }
-      githubPanelKeepView(host, () => this._renderBranches());
+      this._renderBranches();
     });
     host.querySelector("[data-action=branch-delete]")?.addEventListener("click", () => {
       this._branchConfirm = true;
