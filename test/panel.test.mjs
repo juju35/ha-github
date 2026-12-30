@@ -28,7 +28,7 @@ const load = () => {
     navigator: { clipboard: { writeText: async (text) => clipboard.push(text) } },
   };
   vm.createContext(context);
-  return vm.runInContext(`${src}\n;({ GITHUB_PANEL_SCENES, GITHUB_PANEL_TABS, GITHUB_PANEL_KEYS, GITHUB_PANEL_TRANSLATIONS, GITHUB_PANEL_STRINGS, GITHUB_PANEL_AI_PROMPTS, GitHubPanel, githubPanelKeepView, githubPanelFocusKey, githubPanelSetHtml })`, context);
+  return vm.runInContext(`${src}\n;({ GITHUB_PANEL_SCENES, GITHUB_PANEL_TABS, GITHUB_PANEL_STRINGS, GITHUB_PANEL_AI_PROMPTS, GitHubPanel, githubPanelKeepView, githubPanelFocusKey, githubPanelSetHtml })`, context);
 };
 
 const lib = load();
@@ -36,10 +36,11 @@ const LANGS = ["en", "fr", "de", "es", "sr", "sr-Latn", "it", "nl", "pt", "pl", 
 const placeholders = (s) => (String(s).match(/\{\w+\}/g) || []).sort();
 
 test("every language has one string per key, with the English placeholders", () => {
-  assert.deepEqual([...Object.keys(lib.GITHUB_PANEL_TRANSLATIONS)].sort(), [...LANGS].sort());
+  const keys = Object.keys(lib.GITHUB_PANEL_STRINGS.en);
+  assert.deepEqual([...Object.keys(lib.GITHUB_PANEL_STRINGS)].sort(), [...LANGS].sort());
   for (const l of LANGS) {
-    assert.equal(lib.GITHUB_PANEL_TRANSLATIONS[l].length, lib.GITHUB_PANEL_KEYS.length, l);
-    for (const k of lib.GITHUB_PANEL_KEYS) {
+    assert.deepEqual([...Object.keys(lib.GITHUB_PANEL_STRINGS[l])], [...keys], l);
+    for (const k of keys) {
       assert.ok(String(lib.GITHUB_PANEL_STRINGS[l][k]).trim(), `${l}.${k}`);
       assert.deepEqual(placeholders(lib.GITHUB_PANEL_STRINGS[l][k]), placeholders(lib.GITHUB_PANEL_STRINGS.en[k]), `${l}.${k}`);
     }

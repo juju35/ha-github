@@ -136,3 +136,7 @@ jobs:
         run: npm test
         env:
           REQUIRE_BROWSER: "1"
+
+      # The split the release makes before the zip, on a copy: every table is rebuilt from its files and compared.
+      - name: Check the translation split
+        run: node scripts/split-frontend.mjs --check

@@ -1,10 +1,3 @@
-import { GITHUB_PANEL_TRANSLATIONS } from "./i18n/github-panel-translations.js";
-import { GITHUB_PANEL_KEYS } from "./core.js";
-
-export const GITHUB_PANEL_STRINGS = Object.fromEntries(
-  Object.entries(GITHUB_PANEL_TRANSLATIONS).map(([l, list]) => [l, Object.fromEntries(GITHUB_PANEL_KEYS.map((k, i) => [k, list[i]]))]),
-);
-
 // The top bar choice: off, all (hidden for everyone) or non_admin; a switch saved by an older version: on, for everyone
 export const githubPanelHideMode = (value) =>
   value === true ? "all" : value === "all" || value === "non_admin" ? value : "off";

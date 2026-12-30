@@ -1,5 +1,5 @@
-// One file per language; scripts/bundle.mjs inlines them back into a single object literal at build (each language
-// a list of strings in the order of the keys, as before the split).
+// One file per language; scripts/bundle.mjs inlines them back into a single object literal at build, which
+// scripts/split-frontend.mjs splits again for the release.
 import en from "./en.js";
 import fr from "./fr.js";
 import de from "./de.js";
@@ -23,7 +23,7 @@ import sl from "./sl.js";
 import lv from "./lv.js";
 import el from "./el.js";
 
-export const GITHUB_PANEL_TRANSLATIONS = {
+export const GITHUB_PANEL_STRINGS = {
   en,
   fr,
   de,
