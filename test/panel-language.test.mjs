@@ -1,7 +1,7 @@
 // A panel split from its languages (scripts/i18n-split.mjs) is defined at once, as Home Assistant hands it its values as
 // soon as its file has run, and is drawn again once its language file is in.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { after, test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -66,4 +66,12 @@ test("languageReady takes a regional language, and does not wait for English", a
   await ns.languageReady("fr-CA");
   await ns.languageReady("en");
   await ns.languageReady(undefined);
+});
+
+test("a module finds its language file by its own address, however many files the page has loaded", async () => {
+  const { code } = splitI18n(TABLE, { stem: "some-module", version: "1.0.0", outDir: dir, module: true });
+  writeFileSync(`${dir}/some-module.mjs`, `${code}\nexport const ns = __i18n_some_module;\nexport const hi = () => T.fr.hi;\n`);
+  const { ns, hi } = await import(pathToFileURL(`${dir}/some-module.mjs`).href);
+  await ns.languageReady("fr");
+  assert.equal(hi(), "Bonjour");
 });
