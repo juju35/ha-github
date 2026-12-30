@@ -1,5 +1,6 @@
 import { GITHUB_PANEL_HOME, GITHUB_PANEL_OWNED_SORTS, GITHUB_PANEL_SORTS, GITHUB_PANEL_TABS } from "./core.js";
-import { GITHUB_PANEL_ICONS, GITHUB_PANEL_STRINGS, githubPanelEsc, githubPanelHideMode } from "./helpers.js";
+import { GITHUB_PANEL_ICONS, githubPanelEsc, githubPanelHideMode } from "./helpers.js";
+import { GITHUB_PANEL_STRINGS } from "./i18n/github-panel-translations.js";
 import { fitScene } from "../github-card/desk-scene.js";
 import { GITHUB_PANEL_SCENES } from "./tab-scenes.js";
 import { githubPanelFold } from "./fold.js";
@@ -163,6 +164,11 @@ export class GitHubPanel extends HTMLElement {
     if (head) this._renderHead();
     if (first) this._start();
     else if (this._lang() !== before) this._render();
+  }
+
+  /** Drawn in English until its language file is in (scripts/i18n-split.mjs), then again in that language. */
+  languageLoaded() {
+    if (this._hass) this._render();
   }
 
   connectedCallback() {

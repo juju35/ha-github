@@ -78,13 +78,14 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 - Modules share one scope, so top-level names stay unique across modules; a new module must be listed in its `index.js`.
 - The panel is split per tab: `panel.js` (the element: lifecycle, tabs, top bar), `panel-style.js` (its stylesheet), `panel-shared.js` (what several tabs draw alike) and one `panel-<tab>.js` per tab, each a class of methods joined to `GitHubPanel` with `githubPanelMixin`; `panel-define.js` defines the element last.
 - Python: background fetches in `pollers.py`; the settings helpers in `settings.py`; the GitHub token in `account.py` — read it with `access_token()` (never `entry.data` directly), so the caches of another token are forgotten, and add every new cache key of account data to `ACCOUNT_CACHES`.
-- Translations: one file per language in `src/<stem>/i18n/<lang>.js` (`export default [ … ];`, one string per key in the order of the keys), gathered by the table file next to them and rebuilt into a single literal at build.
+- Translations: one file per language in `src/<stem>/i18n/<lang>.js` (`export default { … };` for the panel; for the card a list, `export default [ … ];`, one string per key in the order of the keys), gathered by the table file next to them and rebuilt into a single literal at build.
 - `github-badge.js` (under 40 KB) stays committed as it is.
 - `keep-drawn.js` draws the panel in place (`githubPanelDraw`): never set `innerHTML` nor remove by hand a part it draws, or the next
   drawing starts from markup that is no longer there; it draws the CI tab, whose listeners are given once per element (`githubPanelUnbound`).
 - The release adds a `.gz` next to each JavaScript file: Home Assistant serves it in the file's place. Replacing a file of an
   installed release by hand means removing its `.gz` too.
 - The release minifies the frontend with `scripts/minify.mjs` (esbuild) before the zip; sources, tests and screenshots keep the readable files.
+- **Only English is in the panel once released**, each other language is its own file (`scripts/split-frontend.mjs`). The panel is defined at once, never after its language file (Home Assistant would lose its values), and draws itself again in `languageLoaded()`: a text kept from an earlier drawing must be made again there.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.

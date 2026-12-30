@@ -1,5 +1,6 @@
 import { GITHUB_PANEL_MAX_TOPICS, GITHUB_PANEL_PROTECTION_DEFAULTS, GITHUB_PANEL_PROTECTIONS } from "./core.js";
-import { GITHUB_PANEL_STRINGS, githubPanelEsc, githubPanelIcon, githubPanelKeepView } from "./helpers.js";
+import { githubPanelEsc, githubPanelIcon, githubPanelKeepView } from "./helpers.js";
+import { GITHUB_PANEL_STRINGS } from "./i18n/github-panel-translations.js";
 import { githubPanelMixin } from "./helpers.js";
 import { GitHubPanel } from "./panel.js";
 

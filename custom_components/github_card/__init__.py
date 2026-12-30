@@ -16,7 +16,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .account import forget_account
-from .const import BADGE_URL, CARD_URL, DEFAULTS, DOMAIN, LEGACY_CARD_PATH, PANEL_PATH, PANEL_URL, VERSION
+from .const import BADGE_URL, CARD_URL, DEFAULTS, DOMAIN, LEGACY_CARD_PATH, PANEL_PATH, URL_BASE, VERSION
 from .kept import async_remove
 from .legacy_dashboard import async_check_legacy_dashboard
 from .notify import NewItemNotifier
@@ -36,13 +36,8 @@ BADGE_LOADED = f"{DOMAIN}_badge_loaded"
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Serve the card and the panel files, and register the actions."""
     base = Path(__file__).parent / "frontend"
-    await hass.http.async_register_static_paths(
-        [
-            StaticPathConfig(CARD_URL, str(base / "github-card.js"), True),
-            StaticPathConfig(PANEL_URL, str(base / "github-panel.js"), True),
-            StaticPathConfig(BADGE_URL, str(base / "github-badge.js"), True),
-        ]
-    )
+    # The whole folder: the panel fetches its language file next to it (scripts/split-frontend.mjs)
+    await hass.http.async_register_static_paths([StaticPathConfig(URL_BASE, str(base), True)])
     async_register_services(hass)
     return True
 
