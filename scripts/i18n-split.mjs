@@ -143,7 +143,7 @@ const COMPOSE = `(tables, own, spreads, data, lang, n) => {
     Object.assign(t[lang], ...(spreads[n] || []).map((m) => tables[m]?.[lang] || {}), data[lang]?.[n] || {}, own[n]?.[lang] || {});
   }`;
 
-const prelude = ({ ns, stem, version, langs, spreads, names, waitDefine, panels }) => `// ── Translations loaded on demand (scripts/i18n-split.mjs) ──
+const prelude = ({ ns, stem, version, langs, spreads, names, waitDefine, panels, module }) => `// ── Translations loaded on demand (scripts/i18n-split.mjs) ──
 // English is inline; every other language is in ${stem}.i18n.<lang>.js next to this file, fetched when needed.
 var ${ns} = (() => {
   const LANGS = new Set(${JSON.stringify(langs)});
@@ -152,7 +152,7 @@ var ${ns} = (() => {
   const data = {};
   const loads = {};
   const tags = new Set(${JSON.stringify(panels)});
-  let base;
+  let base${module ? " = import.meta.url" : ""};
   const baseUrl = () => {
     if (base !== undefined) return base;
     base = null;
@@ -353,8 +353,10 @@ const ownText = (code, part) => `{ ${part.own.map((p) => code.slice(p.start, p.e
  * `waitDefine: false` is for a panel: Home Assistant creates it as soon as its file has run and hands it its values
  * right away, so it must be defined at once. It is drawn in English if its language is not in yet, then again by its
  * `languageLoaded()`. `panels` names the panels of other files that show this one's texts, to draw again as well.
+ * `module`: the file is always loaded as a module, so it knows its own address. Without it, the address is looked for
+ * among the resources of the page, a list the browser stops filling at 250: past it, English would stay.
  */
-export function splitI18n(code, { stem, version, outDir, aliases = [], waitDefine = true, panels = [] }) {
+export function splitI18n(code, { stem, version, outDir, aliases = [], waitDefine = true, panels = [], module = false }) {
   // One global name per bundle: a bundle injected as a classic script shares the page's global scope.
   const ns = `__i18n_${stem.replace(/[^\w$]/g, "_")}`;
   const tables = findTables(parseScript(code));
@@ -381,7 +383,7 @@ export function splitI18n(code, { stem, version, outDir, aliases = [], waitDefin
   // The bundle's customElements.define calls go through the proxy that records the element names.
   out = out.replace(/(^|[^.\w$])customElements\.define\(/g, `$1${ns}.customElements.define(`);
   const header = out.match(/^\/\*![\s\S]*?\*\/\n/)?.[0] ?? "";
-  out = header + prelude({ ns, stem, version, langs, spreads, names: [stem, ...aliases], waitDefine, panels }) + out.slice(header.length);
+  out = header + prelude({ ns, stem, version, langs, spreads, names: [stem, ...aliases], waitDefine, panels, module }) + out.slice(header.length);
   for (const lang of langs) {
     const body = `// ${stem} ${version}: "${lang}" translations, loaded by ${stem}.js when needed.\nexport default {\n${files[lang].join(",\n")}\n};\n`;
     writeFileSync(`${outDir}/${stem}.i18n.${lang}.js`, body);

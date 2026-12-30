@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 3.8.6 - 2026-12-30
 
 ### Performance
-- The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster. Nothing else changes.
+- The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster.
 - **Lighter panel**: it loads only the language shown, instead of carrying the 22 of them: about half less to download. On a slow connection, its first opening may show English for an instant.
 
 ## 3.8.5 - 2026-12-30
