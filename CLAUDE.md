@@ -84,6 +84,7 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
   drawing starts from markup that is no longer there; it draws the CI tab, whose listeners are given once per element (`githubPanelUnbound`).
 - The release adds a `.gz` next to each JavaScript file: Home Assistant serves it in the file's place. Replacing a file of an
   installed release by hand means removing its `.gz` too.
+- The release minifies the frontend with `scripts/minify.mjs` (esbuild) before the zip; sources, tests and screenshots keep the readable files.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
