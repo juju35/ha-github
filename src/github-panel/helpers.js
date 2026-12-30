@@ -18,6 +18,8 @@ export const githubPanelFocusKey = (el) => {
   const q = (v) => String(v).replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a ");
   const attrs = [...(el.attributes || [])].filter((a) => a.name.startsWith("data-")).map((a) => `[${a.name}="${q(a.value)}"]`);
   const cls = el.classList?.[0] ? `[class~="${q(el.classList[0])}"]` : "";
+  // A search field, the only one of its tab
+  if (!attrs.length && !cls && el.type === "search") return `${el.localName}[type="search"]`;
   return attrs.length || cls ? `${el.localName}${cls}${attrs.join("")}` : null;
 };
 
@@ -39,11 +41,11 @@ export const githubPanelKeepView = (host, draw) => {
   for (let n = host; n; n = n.parentNode || n.host) if (n.nodeType === 1 && n.scrollTop > 0) scrolled.push([n, n.scrollTop]);
   const root = host.getRootNode?.();
   const active = root?.activeElement;
-  const key = active && host.contains?.(active) && active.type !== "search" ? githubPanelFocusKey(active) : null;
+  const key = active && host.contains?.(active) ? githubPanelFocusKey(active) : null;
   const caret = key ? [active.selectionStart, active.selectionEnd] : [];
   draw();
   const again = key && host.querySelector?.(key);
-  again?.focus?.({ preventScroll: true });
+  if (again && again !== root.activeElement) again.focus?.({ preventScroll: true });
   // The caret too, in a field being typed in (null on a control without one, a number field included)
   if (again && caret[0] != null) again.setSelectionRange?.(...caret);
   if (!scrolled.length) return;

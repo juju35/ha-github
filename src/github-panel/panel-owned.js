@@ -269,15 +269,8 @@ class GitHubPanelOwned {
     this._syncScene();
     const host = this.shadowRoot?.getElementById?.("owned");
     if (!host) return;
-    // A redraw that does not come from typing (an unfolded repository's items, a background fetch) keeps the
-    // search field's focus and caret: githubPanelKeepView leaves search fields alone
-    const search = host.querySelector?.("input[data-owned-search]");
-    const typing = search && host.getRootNode?.()?.activeElement === search ? [search.selectionStart, search.selectionEnd] : null;
+    // The search field keeps its focus and its caret, whatever draws the tab again
     githubPanelKeepView(host, () => this._drawOwned(host));
-    if (!typing) return;
-    const again = host.querySelector?.("input[data-owned-search]");
-    again?.focus?.({ preventScroll: true });
-    again?.setSelectionRange?.(...typing);
   }
 
   _drawOwned(host) {

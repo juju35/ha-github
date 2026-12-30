@@ -127,14 +127,14 @@ class GitHubPanelRuns {
     const state = this._t(running ? "r_running" : "r_queued");
     const stop = this._gh?.authenticated ? `<button class="act quiet stop" data-run-stop="${esc(r.id)}" title="${esc(this._t("r_cancel"))}" aria-label="${esc(this._t("r_cancel"))}"${this._runKill ? " disabled" : ""}>${githubPanelIcon("close")}<span>${esc(this._t("r_cancel"))}</span></button>` : "";
     const ask = this._runAsk === r.id
-      ? `<div class="row confirm"><div class="note">${esc(this._t(r.release ? "r_ask_release" : "r_ask", { workflow: r.workflow, repo }))}</div><div class="b"><button class="act quiet" data-run-keep>${esc(this._t("r_keep"))}</button><button class="act bad" data-run-kill="${esc(r.id)}">${esc(this._t("r_cancel_run"))}</button></div></div>`
+      ? `<div class="row confirm" data-run="${esc(r.id)}"><div class="note">${esc(this._t(r.release ? "r_ask_release" : "r_ask", { workflow: r.workflow, repo }))}</div><div class="b"><button class="act quiet" data-run-keep>${esc(this._t("r_keep"))}</button><button class="act bad" data-run-kill="${esc(r.id)}">${esc(this._t("r_cancel_run"))}</button></div></div>`
       : "";
-    return `<div class="row${open ? " open" : ""}${r.release ? " rel" : ""}"><button class="chev" data-run-open="${esc(r.id)}" aria-expanded="${open}" aria-label="${esc(this._t("details"))}">${githubPanelIcon("chevron")}</button>
+    return `<div class="row${open ? " open" : ""}${r.release ? " rel" : ""}" data-run="${esc(r.id)}"><button class="chev" data-run-open="${esc(r.id)}" aria-expanded="${open}" aria-label="${esc(this._t("details"))}">${githubPanelIcon("chevron")}</button>
         <span class="ic ${running ? "run" : "wait"}" title="${esc(state)}">${githubPanelIcon(running ? "spin" : "clock")}</span>
         <button class="who" data-run-open="${esc(r.id)}"><span class="n">${esc(repo)} · ${esc(r.workflow)}</span><span class="s" title="${esc(r.title)}">${esc(r.title === r.workflow ? event : r.title)}</span></button>
         <span class="rmeta">${r.release ? `<span class="rev info2">${githubPanelIcon("release")}${esc(r.version || this._t("release"))}</span>` : ""}${ref}<span class="rev muted ev">${esc(event)}</span><span class="dur" title="${esc(state)}">${esc(this._runTime(r.started))}</span></span>
         ${stop}<a class="link" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer" title="${esc(this._t("open_github"))}" aria-label="${esc(this._t("open_github"))}">${githubPanelIcon("open")}</a></div>${ask}
-      ${open ? `<div class="detail jobs">${this._jobsHtml(r.id)}</div>` : ""}`;
+      ${open ? `<div class="detail jobs" data-run="${esc(r.id)}">${this._jobsHtml(r.id)}</div>` : ""}`;
   }
 
   _renderRuns() {
@@ -155,11 +155,13 @@ class GitHubPanelRuns {
     const pill = !this._runs || (this._runs.error && !all.length) ? null : { tone: all.length ? "warn" : "good", text: all.length ? this._t("r_summary", { n: running, m: all.length - running }) : "0" };
     const { rows, pager } = this._page("runs", this._runRows());
     const list = rows.length ? `<div class="rows">${rows.map((r) => this._runHtml(r)).join("")}</div>${pager}` : !this._runs ? `<div class="note">${esc(this._t("loading"))}</div>` : pill ? this._emptyHtml(this._t("r_none")) : "";
-    host.innerHTML = `<div class="card list view">${this._viewHead(this._banner("play", this._t("runs"), pill, this._t("r_sub")), "", "refresh", this._runsBusy)}${notes}
+    // In place: a run that goes on keeps its spinner turning and the button its focus
+    const html = `<div class="card list view">${this._viewHead(this._banner("play", this._t("runs"), pill, this._t("r_sub")), "", "refresh", this._runsBusy)}${notes}
       ${all.length ? `<div class="chips bfilter" role="group">${filters}</div>` : ""}${list}</div>`;
+    githubPanelDraw(host, html);
     const redraw = () => githubPanelKeepView(host, () => this._renderRuns());
     const on = (sel, act) => {
-      for (const b of host.querySelectorAll(sel)) b.addEventListener("click", () => { act(b.dataset); redraw(); });
+      for (const b of host.querySelectorAll(sel)) if (githubPanelUnbound(b, sel)) b.addEventListener("click", () => { act(b.dataset); redraw(); });
     };
     on("[data-run-filter]", (d) => { this._runFilter = d.runFilter; this._firstPage("runs"); });
     on("[data-run-open]", (d) => {
@@ -169,8 +171,12 @@ class GitHubPanelRuns {
     });
     on("[data-run-stop]", (d) => { this._runAsk = Number(d.runStop); this._runNote = null; });
     on("[data-run-keep]", () => { this._runAsk = null; });
-    host.querySelector("[data-run-kill]")?.addEventListener("click", (ev) => this._cancelRun(Number(ev.currentTarget.dataset.runKill)));
-    host.querySelector("[data-action=refresh]")?.addEventListener("click", () => this._loadRuns(true));
+    const once = (sel, act) => {
+      const b = host.querySelector(sel);
+      if (b && githubPanelUnbound(b, sel)) b.addEventListener("click", () => act(b.dataset));
+    };
+    once("[data-run-kill]", (d) => this._cancelRun(Number(d.runKill)));
+    once("[data-action=refresh]", () => this._loadRuns(true));
   }
 }
 

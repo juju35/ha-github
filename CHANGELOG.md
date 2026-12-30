@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.8.4 - 2026-12-30
+
+### Fixes
+- **CI** tab: only what changed is drawn again every 30 seconds, so that the spinners keep turning
+- **Repositories** tab: the search keeps its focus when the data is read again
+
 ## 3.8.3 - 2026-12-29
 
 ### Performance
