@@ -5,7 +5,8 @@ Home Assistant custom integration (domain `github_card`, repository juju35/ha-gi
 integration: an admin sidebar panel to follow repositories and read their open issues / pull requests (and the viewer's own
 open pull requests across every repository), the bundled Lovelace cards (`github-card`, `github-mini-card`), and
 optional notifications of new issues / pull requests.
-It has no token of its own and creates no entity.
+It has no token of its own (it reads with the GitHub integration's, or with the sign-in of `gh` on the host when it is the
+same account) and creates no entity.
 
 ## Architecture
 ```

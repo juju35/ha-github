@@ -42,6 +42,7 @@ export default {
   no_pulls: "Ninguna pull request abierta en los repositorios seguidos.",
   no_followed: "Siga repositorios en la pestaña Repositorios o Mis repositorios para ver aquí sus issues y pull requests.",
   items_error: "No se pudo consultar GitHub ({error}). Inténtalo más tarde.",
+  items_wait: "GitHub limita las solicitudes por el momento. Inténtalo a partir de las {time}.",
   draft: "Borrador",
   approved: "Aprobada",
   changes_requested: "Cambios solicitados",

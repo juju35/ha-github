@@ -42,6 +42,7 @@ export default {
   no_pulls: "Nincs nyitott pull request a követett tárolókban.",
   no_followed: "Kövess tárolókat a Tárolók vagy a Saját tárolók lapon, hogy itt lásd a hibajegyeiket és pull requestjeiket.",
   items_error: "A GitHub nem volt lekérdezhető ({error}). Próbáld újra később.",
+  items_wait: "A GitHub jelenleg korlátozza a kéréseket. Próbáld újra ekkortól: {time}.",
   draft: "Piszkozat",
   approved: "Jóváhagyva",
   changes_requested: "Módosítás kérve",

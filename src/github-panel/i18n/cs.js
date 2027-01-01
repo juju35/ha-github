@@ -42,6 +42,7 @@ export default {
   no_pulls: "Žádný otevřený pull request ve sledovaných repozitářích.",
   no_followed: "Sledujte repozitáře na kartě Repozitáře nebo Moje repozitáře, abyste zde viděli jejich problémy a pull requesty.",
   items_error: "GitHub se nepodařilo dotázat ({error}). Zkuste to později.",
+  items_wait: "GitHub momentálně omezuje požadavky. Zkuste to znovu od {time}.",
   draft: "Koncept",
   approved: "Schváleno",
   changes_requested: "Požadovány změny",

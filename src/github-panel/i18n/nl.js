@@ -42,6 +42,7 @@ export default {
   no_pulls: "Geen open pull request in de gevolgde repositories.",
   no_followed: "Volg repositories in het tabblad Repositories of Mijn repositories om hier hun issues en pull requests te zien.",
   items_error: "GitHub kon niet worden bevraagd ({error}). Probeer het later opnieuw.",
+  items_wait: "GitHub beperkt de verzoeken op dit moment. Probeer het opnieuw vanaf {time}.",
   draft: "Concept",
   approved: "Goedgekeurd",
   changes_requested: "Wijzigingen gevraagd",

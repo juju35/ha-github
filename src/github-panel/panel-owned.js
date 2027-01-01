@@ -61,9 +61,29 @@ class GitHubPanelOwned {
   _ownedHandleHtml() {
     const t = this._ownedTodo;
     if (!t || t.busy) return "";
-    const error = t.error ? `<div class="card list"><div class="note bad" role="status">${githubPanelEsc(this._t("items_error", { error: t.error }))}</div></div>` : "";
-    if (error && !t.fetched_at) return error;
+    const why = this._todoError("pulls");
+    const error = why ? `<div class="card list"><div class="note bad" role="status">${githubPanelEsc(why)}</div></div>` : "";
+    if (error && this._todoUnread("pulls")) return error;
     return error + this._handleCardHtml(this._ownedPulls(), Infinity, "copy-owned-handle", "nothing_to_handle_owned", "handle");
+  }
+
+  /** Why these lists of To handle (issues, pulls, closed) were not read this time; "" when they were. */
+  _todoError(...kinds) {
+    const t = this._ownedTodo;
+    const error = t?.error || kinds.map((kind) => t?.failed?.[kind]).find(Boolean);
+    if (!error) return "";
+    // GitHub limits the requests: when it can be asked again
+    const at = (t.retry_at || 0) * 1000;
+    if (at <= Date.now()) return this._t("items_error", { error });
+    // The next whole minute: at the time shown, GitHub can be asked
+    const time = new Date(Math.ceil(at / 60000) * 60000).toLocaleTimeString(this._lang(), { hour: "2-digit", minute: "2-digit" });
+    return this._t("items_wait", { time });
+  }
+
+  /** This list of To handle was never read: how many there are is unknown. */
+  _todoUnread(kind) {
+    const t = this._ownedTodo;
+    return Boolean((t?.error && !t.fetched_at) || t?.unread?.includes(kind));
   }
 
   /** To handle's items without the issues (in My issues). */
@@ -82,13 +102,18 @@ class GitHubPanelOwned {
     if (!this._hass) return;
     this._ownedTodo = { ...(this._ownedTodo || {}), busy: !this._ownedTodo?.fetched_at };
     const former = this._ownedTodo;
+    if (refresh) {
+      this._todoBusy = (this._todoBusy || 0) + 1;
+      this._renderMyIssues();
+    }
     try {
       this._ownedTodo = await this._hass.callWS({ type: "github_card/owned_todo", refresh });
     } catch (err) {
       this._ownedTodo = this._dropped(err) ? former : { issues: [], pulls: [], error: this._errorText(err) };
     }
     // Not read this time: the former lists stay, with why
-    if (this._ownedTodo.error && former?.fetched_at) this._ownedTodo = { ...former, busy: false, error: this._ownedTodo.error };
+    if (this._ownedTodo.error && former?.fetched_at) this._ownedTodo = { ...former, busy: false, error: this._ownedTodo.error, retry_at: this._ownedTodo.retry_at };
+    if (refresh) this._todoBusy -= 1;
     const slot = this.shadowRoot?.getElementById?.("owned-handle");
     if (slot && githubPanelSetHtml(slot, this._ownedHandleHtml())) this._bindOwnedHandle(slot);
     this._renderMyIssues();

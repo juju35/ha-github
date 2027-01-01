@@ -15,7 +15,7 @@ from homeassistant.core import CoreState, Event, HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
-from .account import forget_account
+from .account import GH_TOKEN, forget_account
 from .const import BADGE_URL, CARD_URL, DEFAULTS, DOMAIN, LEGACY_CARD_PATH, PANEL_PATH, URL_BASE, VERSION
 from .kept import async_remove
 from .legacy_dashboard import async_check_legacy_dashboard
@@ -97,6 +97,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     removed."""
     frontend.async_remove_panel(hass, PANEL_PATH)
     forget_account(hass)
+    hass.data.get(DOMAIN, {}).pop(GH_TOKEN, None)
     return True
 
 

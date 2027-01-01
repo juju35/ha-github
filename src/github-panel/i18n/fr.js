@@ -42,6 +42,7 @@ export default {
   no_pulls: "Aucune pull request ouverte dans les dépôts suivis.",
   no_followed: "Suivez des dépôts dans l’onglet Dépôts ou Mes dépôts pour voir ici leurs issues et pull requests.",
   items_error: "GitHub n’a pas pu être interrogé ({error}). Réessayez plus tard.",
+  items_wait: "GitHub limite les requêtes pour le moment. Réessayez à partir de {time}.",
   draft: "Brouillon",
   approved: "Approuvée",
   changes_requested: "Modifications demandées",

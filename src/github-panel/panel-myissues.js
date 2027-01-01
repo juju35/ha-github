@@ -81,22 +81,23 @@ class GitHubPanelMyIssues {
   _drawMyIssues(host) {
     const esc = githubPanelEsc;
     const t = this._ownedTodo;
-    const head = (pill, sub, tools, action) => this._viewHead(this._banner("issue", this._t("myissues"), pill, sub), tools, action);
+    const head = (pill, sub, tools, action) => this._viewHead(this._banner("issue", this._t("myissues"), pill, sub), tools, action, Boolean(this._todoBusy));
     if (!t || t.busy) {
       host.innerHTML = `<div class="card list view">${head(null, this._t("loading"))}</div>`;
       return;
     }
     const issues = this._myIssues();
     const { rows, pager } = this._page("my-issues", issues);
-    const notes = t.error ? `<div class="note bad" role="status">${esc(this._t("items_error", { error: t.error }))}</div>` : "";
+    const error = this._todoError("issues", "closed");
+    const notes = error ? `<div class="note bad" role="status">${esc(error)}</div>` : "";
     // Never read: how many there are is unknown
-    const unread = t.error && !t.fetched_at;
-    const pill = unread ? null : { tone: t.error ? "bad" : issues.length ? "" : "muted", text: this._t("open_n", { n: issues.length }) };
+    const unread = this._todoUnread("issues");
+    const pill = unread ? null : { tone: error ? "bad" : issues.length ? "" : "muted", text: this._t("open_n", { n: issues.length }) };
     const tools = issues.length
       ? `${this._aiButton("issues", this._t("ai_issues"))}<button class="act quiet" data-action="copy-myissues">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>`
       : "";
     host.innerHTML = `
-      <div class="card list view">${head(pill, this._fetchedLine(t), tools, "myissues-refresh")}${this._aiSheetHtml("issues")}${notes}
+      <div class="card list view">${head(pill, unread ? "" : this._fetchedLine(t), tools, "myissues-refresh")}${this._aiSheetHtml("issues")}${notes}
         ${issues.length ? `<div class="rows">${rows.map((i) => this._itemHtml(i, "issues")).join("")}</div>${pager}` : unread ? "" : this._emptyHtml(this._t("no_myissues"))}
       </div>
       ${this._closedHtml()}`;

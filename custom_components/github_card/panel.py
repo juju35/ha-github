@@ -95,7 +95,8 @@ from .const import (
     SIGNAL_OWNED_UPDATED,
     VERSION,
 )
-from .gh_cli import MAX_DESCRIPTION, MAX_HOMEPAGE, MAX_TOPICS, VISIBILITIES, async_create, async_status
+from .gh_account import async_use_gh
+from .gh_cli import MAX_DESCRIPTION, MAX_HOMEPAGE, MAX_TOPICS, VISIBILITIES, async_create
 from .items import async_items, async_mine, async_owned_todo, async_repo_items, current_items, current_todo
 from .merge import MAX_STATES, async_merge, async_states, async_update_branch
 from .owned import async_owned, current_owned
@@ -532,8 +533,9 @@ async def _ws_pull_states(hass: HomeAssistant, connection: websocket_api.ActiveC
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _ws_gh_status(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
-    """Whether gh is installed and signed in: the panel shows its Create tab only then."""
-    connection.send_result(msg["id"], await async_status(hass, refresh=msg["refresh"]))
+    """Whether gh is installed and signed in: the panel shows its Create tab only then, and the lists
+    are read with its account."""
+    connection.send_result(msg["id"], await async_use_gh(hass, refresh=msg["refresh"]))
 
 
 @websocket_api.websocket_command(

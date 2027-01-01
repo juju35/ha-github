@@ -162,6 +162,12 @@ async def async_graphql(query: str, **variables: str | int) -> tuple[dict[str, A
     return (body.get("data") if isinstance(body, dict) else None) or {}, None
 
 
+async def async_token() -> str | None:
+    """The token gh is signed in with on github.com (read on the host, without asking GitHub), or None."""
+    code, out, _err = await _run("auth", "token", "--hostname", "github.com")
+    return out if code == 0 and out else None
+
+
 async def async_status(hass: HomeAssistant, refresh: bool = False) -> dict[str, Any]:
     """Whether gh is installed and signed in on github.com, with the account's login. Cached a minute."""
     data = hass.data.setdefault(DOMAIN, {})

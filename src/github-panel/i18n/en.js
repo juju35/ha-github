@@ -43,6 +43,7 @@ export default {
   no_pulls: "No open pull request in the followed repositories.",
   no_followed: "Follow repositories in the Repositories or My repositories tab to see their issues and pull requests here.",
   items_error: "GitHub could not be queried ({error}). Try again later.",
+  items_wait: "GitHub is limiting the requests for now. Try again from {time}.",
   draft: "Draft",
   approved: "Approved",
   changes_requested: "Changes requested",

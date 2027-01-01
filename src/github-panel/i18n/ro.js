@@ -42,6 +42,7 @@ export default {
   no_pulls: "Niciun pull request deschis în depozitele urmărite.",
   no_followed: "Urmăriți depozite în fila Depozite sau Depozitele mele pentru a vedea aici issue-urile și pull request-urile lor.",
   items_error: "GitHub nu a putut fi interogat ({error}). Încearcă mai târziu.",
+  items_wait: "GitHub limitează cererile pentru moment. Încearcă din nou de la {time}.",
   draft: "Ciornă",
   approved: "Aprobat",
   changes_requested: "Modificări solicitate",

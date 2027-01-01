@@ -42,6 +42,7 @@ export default {
   no_pulls: "Nema otvorenih pull zahteva u praćenim repozitorijumima.",
   no_followed: "Pratite spremišta u kartici Spremišta ili Moja spremišta da biste ovde videli njihove probleme i pull zahteve.",
   items_error: "GitHub nije mogao da se upita ({error}). Pokušajte kasnije.",
+  items_wait: "GitHub trenutno ograničava zahteve. Pokušajte ponovo od {time}.",
   draft: "Nacrt",
   approved: "Odobren",
   changes_requested: "Tražene izmene",

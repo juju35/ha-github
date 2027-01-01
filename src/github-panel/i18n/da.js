@@ -42,6 +42,7 @@ export default {
   no_pulls: "Ingen åbne pull requests i de fulgte repositories.",
   no_followed: "Følg repositories under fanen Repositories eller Mine repositories for at se deres issues og pull requests her.",
   items_error: "GitHub kunne ikke forespørges ({error}). Prøv igen senere.",
+  items_wait: "GitHub begrænser forespørgslerne i øjeblikket. Prøv igen fra kl. {time}.",
   draft: "Kladde",
   approved: "Godkendt",
   changes_requested: "Ændringer ønsket",
