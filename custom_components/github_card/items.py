@@ -15,7 +15,7 @@ import logging
 import re
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import aiohttp
@@ -233,6 +233,29 @@ def parse(
     return sorted(issues, key=_newest, reverse=True), sorted(pulls, key=_newest, reverse=True), totals
 
 
+WAIT_SECONDS = 60  # before asking again when GitHub limits the requests without saying for how long
+MAX_WAIT_SECONDS = 3600
+
+
+class Refused(str):
+    """``http_401``, ``http_403`` or ``http_429``, with the seconds GitHub asks to wait."""
+
+    wait: float = WAIT_SECONDS
+
+
+def _refused(resp: aiohttp.ClientResponse) -> Refused:
+    why = Refused(f"http_{resp.status}")
+    try:
+        if after := resp.headers.get("Retry-After"):
+            why.wait = float(after)
+        elif resp.headers.get("X-RateLimit-Remaining") == "0":
+            why.wait = float(resp.headers["X-RateLimit-Reset"]) - time.time()
+    except (KeyError, ValueError):
+        pass
+    why.wait = min(MAX_WAIT_SECONDS, max(1, why.wait))
+    return why
+
+
 async def _graphql(session: aiohttp.ClientSession, token: str, query: str) -> dict[str, Any] | str:
     """One GraphQL query with the GitHub integration's token: its answer, or ``http_401``, ``_403`` or ``_429``."""
     async with session.post(
@@ -242,7 +265,7 @@ async def _graphql(session: aiohttp.ClientSession, token: str, query: str) -> di
         timeout=aiohttp.ClientTimeout(total=30),
     ) as resp:
         if resp.status in (401, 403, 429):
-            return f"http_{resp.status}"
+            return _refused(resp)
         resp.raise_for_status()
         return await resp.json()
 
@@ -255,6 +278,12 @@ class Items:
     fetched_at: float | None = None
     error: str | None = None
     closed: list[dict] = field(default_factory=list)  # closed issues commented after closing (To handle only)
+    # To handle only: the searches GitHub did not answer (issues, pulls, closed) and why, their former list kept;
+    # those never read; until when GitHub is not asked again; when it was last asked
+    failed: dict[str, str] = field(default_factory=dict)
+    unread: list[str] = field(default_factory=list)
+    retry_at: float | None = None
+    tried_at: float | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -262,6 +291,9 @@ class Items:
             "pulls": self.pulls,
             "totals": self.totals,
             "closed": self.closed,
+            "failed": self.failed,
+            "unread": self.unread,
+            "retry_at": self.retry_at,
             "fetched_at": self.fetched_at,
             "error": self.error,
             # Never fetched yet (the first background poll has not landed): the panel keeps showing "loading"
@@ -541,18 +573,20 @@ async def async_mine(hass: HomeAssistant, refresh: bool = False) -> Mine:
 # (`is:pr -author:<login>`; their own are in My pull requests). Two searches, not one filtered afterwards: many open
 # pull requests of the user's own would fill the page and hide the issues. Kept a few minutes; the My repositories
 # background fetch refreshes it too.
+# Asked one after the other, each in smaller pages when GitHub finds it too costly ("Resource limits for this query
+# exceeded"): one GitHub does not answer keeps its former list, without holding back the others.
 TODO_CACHE = "owned_todo"
-TODO_FIRST = 30
-TODO_PULLS_PAGES = 10  # of TODO_FIRST: 300 pull requests
-TODO_ISSUES_PAGE = 100
-TODO_ISSUES_PAGES = 10  # a GitHub search returns at most 1,000 results
+TODO_WAIT = "owned_todo_wait"  # until when GitHub is not asked again, and why
+TODO_PARTIAL_SECONDS = 60  # with a search missing, asked again sooner
+TODO_SIZES = {"issues": (100, 40, 10), "pulls": (30, 10, 3), "closed": (50, 20, 5)}
+TODO_MOST = {"issues": 1000, "pulls": 300, "closed": 50}  # a GitHub search returns at most 1,000 results
 _LOGIN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 
 
-def _todo_issues_search(login: str, after: str | None = None) -> str:
+def _todo_issues_search(login: str, size: int, after: str | None = None) -> str:
     query = f"user:{login} is:open archived:false is:issue sort:updated-desc"
     return (
-        f"issues: search(query: {json.dumps(query)}, type: ISSUE, first: {TODO_ISSUES_PAGE}{_cursor(after)}) {{ "
+        f"issues: search(query: {json.dumps(query)}, type: ISSUE, first: {size}{_cursor(after)}) {{ "
         f"issueCount pageInfo {{ hasNextPage endCursor }} "
         f"nodes {{ ... on Issue {{ {_ISSUE_FIELDS} repository {{ nameWithOwner }} }} }} }}"
     )
@@ -560,40 +594,38 @@ def _todo_issues_search(login: str, after: str | None = None) -> str:
 
 # Closed issues commented after their closing (My issues tab): the most recently updated closed issues of the user's
 # repositories — a new comment updates an issue, so the commented ones come first — with their latest comments.
-CLOSED_FIRST = 50
 CLOSED_COMMENTS = 10
 
 
-def _closed_search(login: str) -> str:
+def _closed_search(login: str, size: int, after: str | None = None) -> str:
     query = f"user:{login} is:closed archived:false is:issue sort:updated-desc"
     return (
-        f"closed: search(query: {json.dumps(query)}, type: ISSUE, first: {CLOSED_FIRST}) {{ nodes {{ ... on Issue {{ "
+        f"closed: search(query: {json.dumps(query)}, type: ISSUE, first: {size}{_cursor(after)}) {{ "
+        f"pageInfo {{ hasNextPage endCursor }} nodes {{ ... on Issue {{ "
         f"id {_ISSUE_FIELDS} closedAt repository {{ nameWithOwner }} "
         f"recent: comments(last: {CLOSED_COMMENTS}) {{ nodes {{ createdAt url author {{ __typename login }} }} }} "
         "} } }"
     )
 
 
-def _todo_pulls_search(login: str, after: str | None = None) -> str:
+def _todo_pulls_search(login: str, size: int, after: str | None = None) -> str:
     query = f"user:{login} is:open archived:false is:pr -author:{login} sort:updated-desc"
     return (
-        f"pulls: search(query: {json.dumps(query)}, type: ISSUE, first: {TODO_FIRST}{_cursor(after)}) {{ "
+        f"pulls: search(query: {json.dumps(query)}, type: ISSUE, first: {size}{_cursor(after)}) {{ "
         f"issueCount pageInfo {{ hasNextPage endCursor }} nodes {{ "
         f"... on PullRequest {{ {_PULL_FIELDS} isDraft reviewDecision {MERGE_FIELDS} "
         f"repository {{ nameWithOwner {MERGE_REPO_FIELDS} }} }} }} }}"
     )
 
 
-def build_todo_query(login: str, after: str | None = None, kind: str = "issues") -> str:
-    """The searches of the open issues and of the open pull requests not authored by ``login`` in ``login``'s
-    repositories (a validated login), each with the count of all of them (the tab's and the sidebar's badges), and
-    of the latest closed issues with their latest comments. With ``after`` (the cursor of the previous page): the
-    next page of the open issues only, or of the pull requests only (``kind``)."""
-    if after:
-        search = _todo_pulls_search if kind == "pulls" else _todo_issues_search
-        return f"query {{ {search(login, after)} }}"
-    searches = f"{_todo_issues_search(login)} {_todo_pulls_search(login)} {_closed_search(login)}"
-    return f"query {{ viewer {{ login }} {searches} }}"
+TODO_SEARCHES = {"issues": _todo_issues_search, "pulls": _todo_pulls_search, "closed": _closed_search}
+
+
+def build_todo_query(login: str, kind: str, size: int | None = None, after: str | None = None) -> str:
+    """One page of a search in ``login``'s repositories (a validated login): the open ``issues``, the open ``pulls``
+    not authored by ``login`` — each with the count of all of them (the tab's and the sidebar's badges) — or the latest
+    ``closed`` issues with their latest comments. ``after``: the cursor of the previous page."""
+    return f"query {{ viewer {{ login }} {TODO_SEARCHES[kind](login, size or TODO_SIZES[kind][0], after)} }}"
 
 
 def parse_closed(data: dict[str, Any]) -> list[dict]:
@@ -667,7 +699,10 @@ async def _answer(hass: HomeAssistant, token: str, query: str) -> dict[str, Any]
         body = await _graphql(async_get_clientsession(hass), token, query)
     except (aiohttp.ClientError, TimeoutError, ValueError, KeyError) as err:
         return Items(error=type(err).__name__)
-    return Items(error=body) if isinstance(body, str) else body
+    if isinstance(body, str):
+        limited = body in ("http_403", "http_429")
+        return Items(error=str(body), retry_at=time.time() + getattr(body, "wait", WAIT_SECONDS) if limited else None)
+    return body
 
 
 def _graphql_error(body: dict[str, Any], default: str = "error") -> str:
@@ -680,9 +715,13 @@ async def async_owned_todo(hass: HomeAssistant, refresh: bool = False, max_age: 
     ago is kept even so: both background fetches ask for it, one after the other."""
     async with hass.data.setdefault(DOMAIN, {}).setdefault("owned_todo_lock", asyncio.Lock()):
         cached = current_todo(hass)
-        if cached and cached.fetched_at and time.time() - cached.fetched_at < max_age and _token(hass)[0]:
+        if cached and time.time() - _tried(cached) < max_age and _token(hass)[0]:
             refresh = False
         return await _owned_todo(hass, refresh)
+
+
+def _tried(items: Items) -> float:
+    return items.tried_at or items.fetched_at or 0
 
 
 async def _owned_todo(hass: HomeAssistant, refresh: bool) -> Items:
@@ -690,30 +729,115 @@ async def _owned_todo(hass: HomeAssistant, refresh: bool) -> Items:
     if failed:
         return failed
     cache = hass.data.setdefault(DOMAIN, {})
-    if _fresh(cached := cache.get(TODO_CACHE), refresh):
-        return cached
+    former: Items | None = cache.get(TODO_CACHE)
+    kept = TODO_PARTIAL_SECONDS if former and former.failed else CACHE_SECONDS
+    if not refresh and former and time.time() - _tried(former) < kept:
+        return former
+    # GitHub limits the requests: asking on would only make it last
+    until, why = cache.get(TODO_WAIT, (0, None))
+    if time.time() < until:
+        return replace(former or Items(), error=why, retry_at=until)
     owner = await async_account_login(hass, github_entry(hass))
     if not owner or not _LOGIN.match(owner):
         return Items(error="no_login")
-    body = await _answer(hass, token, build_todo_query(owner))
-    if isinstance(body, Items):
-        return body
-    data = body.get("data") or {}
-    # One of the two missing is an error too: not taken for nothing open
-    if not data.get("issues") or not data.get("pulls"):
-        return Items(error=_graphql_error(body))
-    await _more_nodes(hass, token, data, "issues", lambda after: build_todo_query(owner, after), TODO_ISSUES_PAGES)
-    await _more_nodes(
-        hass, token, data, "pulls", lambda after: build_todo_query(owner, after, "pulls"), TODO_PULLS_PAGES
-    )
-    issues, pulls = parse_todo(data)
-    # The counts of all of them, under the account's login (the lists stop at TODO_ISSUES_PAGES and TODO_PULLS_PAGES)
-    counts = {
-        "issues": int((data.get("issues") or {}).get("issueCount") or len(issues)),
-        "pulls": int((data.get("pulls") or {}).get("issueCount") or len(pulls)),
-    }
-    items = cache[TODO_CACHE] = Items(issues, pulls, {owner: counts}, time.time(), closed=parse_closed(data))
+    data: dict[str, Any] = {"viewer": {"login": owner}}
+    errors: dict[str, str] = {}
+    retry_at = None
+    for kind in TODO_SIZES:
+        if retry_at is None:
+            search, error, retry_at = await _read_search(hass, token, owner, kind)
+            if search is not None:
+                data[kind] = search
+        if error:  # once GitHub limits the requests, the next searches are not asked, for the same reason
+            errors[kind] = error
+            _LOGGER.warning(
+                "GitHub did not give all the results of the search %s of my repositories (%d read): %s",
+                kind,
+                len((data.get(kind) or {}).get("nodes") or []),
+                error,
+            )
+    if _token(hass)[0] != token:
+        return Items(error="no_token")
+    if retry_at:
+        cache[TODO_WAIT] = (retry_at, next(iter(errors.values())))
+    if "issues" not in data and "pulls" not in data:
+        return Items(error=errors["issues"], retry_at=retry_at)
+    items = cache[TODO_CACHE] = _merge_todo(data, errors, former, owner)
+    items.retry_at = retry_at
     return items
+
+
+def _merge_todo(data: dict[str, Any], errors: dict[str, str], former: Items | None, owner: str) -> Items:
+    """The searches just read, and the former list of those GitHub did not answer."""
+    now = time.time()
+    issues, pulls = parse_todo(data)
+    lists = {"issues": issues, "pulls": pulls, "closed": parse_closed(data)}
+    # The counts of all of them, under the account's login (the lists stop at TODO_MOST)
+    counts = {kind: int((data.get(kind) or {}).get("issueCount") or len(lists[kind])) for kind in ("issues", "pulls")}
+    fetched_at, unread = now, []
+    for kind in lists:
+        if kind in data:
+            continue
+        if former is None or kind in former.unread:
+            unread.append(kind)
+            continue
+        lists[kind] = getattr(former, kind)
+        if kind in counts:
+            counts[kind] = next(iter(former.totals.values()), {}).get(kind, len(lists[kind]))
+        if kind == "issues":  # the age shown is the one of the issues
+            fetched_at = former.fetched_at
+    return Items(
+        lists["issues"],
+        lists["pulls"],
+        {owner: counts},
+        fetched_at,
+        closed=lists["closed"],
+        failed=errors,
+        unread=unread,
+        tried_at=now,
+    )
+
+
+async def _read_search(
+    hass: HomeAssistant, token: str, login: str, kind: str
+) -> tuple[dict[str, Any] | None, str | None, float | None]:
+    """Every page of one of the searches of To handle (None: not even one), why some are missing, and until when GitHub
+    is not to be asked again. A page too costly for GitHub is asked again in smaller ones."""
+    sizes = list(TODO_SIZES[kind])
+    search: dict[str, Any] | None = None
+    after = None
+    while True:
+        body = await _answer(hass, token, build_todo_query(login, kind, sizes[0], after))
+        found: dict[str, Any] = {}
+        types: set[Any] = set()
+        if isinstance(body, Items):
+            why = body.error
+            # The token or the rate limit, not the cost of the query: asking for less would not help
+            if body.retry_at or (why or "").startswith("http_"):
+                return search, why, body.retry_at
+        else:
+            why = _graphql_error(body, "incomplete")
+            types = {(e or {}).get("type") for e in body.get("errors") or []}
+            if "RATE_LIMITED" in types:
+                return search, why, time.time() + WAIT_SECONDS
+            found = (body.get("data") or {}).get(kind) or {}
+        nodes = found.get("nodes") or []
+        # GitHub also answers with empty results when it gives up on some of them
+        whole = bool(found) and all(nodes) and "RESOURCE_LIMITS_EXCEEDED" not in types
+        if not whole and len(sizes) > 1:
+            sizes.pop(0)
+            continue
+        if not found or (nodes and not any(nodes)):
+            return search, why, None
+        if search is None:
+            search = {"issueCount": found.get("issueCount"), "nodes": []}
+        search["nodes"] += nodes
+        page = found.get("pageInfo") or {}
+        if not whole:
+            return search, why, None
+        if not page.get("hasNextPage") or not page.get("endCursor") or len(search["nodes"]) >= TODO_MOST[kind]:
+            return search, None, None
+        after = page["endCursor"]
 
 
 async def _more_nodes(

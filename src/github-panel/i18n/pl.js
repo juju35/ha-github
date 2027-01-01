@@ -42,6 +42,7 @@ export default {
   no_pulls: "Brak otwartych pull requestów w śledzonych repozytoriach.",
   no_followed: "Obserwuj repozytoria w karcie Repozytoria lub Moje repozytoria, aby zobaczyć tu ich zgłoszenia i pull requesty.",
   items_error: "Nie udało się odpytać GitHub ({error}). Spróbuj później.",
+  items_wait: "GitHub chwilowo ogranicza zapytania. Spróbuj ponownie od {time}.",
   draft: "Szkic",
   approved: "Zatwierdzony",
   changes_requested: "Wymagane zmiany",

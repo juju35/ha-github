@@ -570,7 +570,7 @@ async def test_turned_off_before_the_first_fetch_runs(hass):
 
 def test_todo_query_and_parse_leave_out_my_pull_requests():
 
-    query = items.build_todo_query("juju35")
+    query = items.build_todo_query("juju35", "issues")
     assert '"user:juju35 is:open archived:false is:issue sort:updated-desc"' in query
     node = {
         "title": "T",
@@ -616,12 +616,20 @@ async def test_owned_todo_cached_and_login_from_github(hass, github, aioclient_m
 
     # No account device: the login is asked from GitHub first, then the search
     aioclient_mock.post(
-        GRAPHQL_URL, json={"data": {"viewer": {"login": "juju35"}, "issues": {"nodes": []}, "pulls": {"nodes": []}}}
+        GRAPHQL_URL,
+        json={
+            "data": {
+                "viewer": {"login": "juju35"},
+                "issues": {"nodes": []},
+                "pulls": {"nodes": []},
+                "closed": {"nodes": []},
+            }
+        },
     )
     result = await items.async_owned_todo(hass)
-    assert result.error is None and result.issues == [] and aioclient_mock.call_count == 2
+    assert result.error is None and result.issues == [] and aioclient_mock.call_count == 4
     await items.async_owned_todo(hass)
-    assert aioclient_mock.call_count == 2
+    assert aioclient_mock.call_count == 4
     aioclient_mock.clear_requests()
     aioclient_mock.post(GRAPHQL_URL, status=401)
     assert (await items.async_owned_todo(hass, refresh=True)).error == "http_401"
@@ -667,7 +675,7 @@ async def test_todo_counts_all_open_items_under_the_login(hass, github, aioclien
     result = await items.async_owned_todo(hass)
     assert result.totals == {"juju35": {"issues": 42, "pulls": 7}}
     assert items.current_todo(hass) is result
-    query = items.build_todo_query("juju35")
+    query = items.build_todo_query("juju35", "pulls")
     assert '"user:juju35 is:open archived:false is:pr -author:juju35 sort:updated-desc"' in query
 
 
@@ -711,7 +719,8 @@ async def test_todo_reads_every_page_of_issues(hass, github, aioclient_mock: Aio
         }
     }
     second = {"data": {"issues": {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": [issue(3)]}}}
-    answers = iter([{"data": {"viewer": {"login": "juju35"}}}, first, second])
+    rest = {"data": {"pulls": {"issueCount": 0, "nodes": []}, "closed": {"nodes": []}}}
+    answers = iter([{"data": {"viewer": {"login": "juju35"}}}, first, second, rest, rest])
     queries = []
 
     async def answer(method, url, data):
@@ -722,7 +731,7 @@ async def test_todo_reads_every_page_of_issues(hass, github, aioclient_mock: Aio
     result = await items.async_owned_todo(hass)
     assert [i["number"] for i in result.issues] == [3, 2, 1]
     assert result.totals == {"juju35": {"issues": 3, "pulls": 0}}
-    assert 'after: "c1"' in queries[-1] and "pulls:" not in queries[-1]
+    assert 'after: "c1"' in queries[2] and "pulls:" not in queries[2]
 
 
 @pytest.mark.parametrize(("assets", "expected"), [({}, None), ({"card.js": 0}, 0), ({"card.js": 42}, 42)])
@@ -752,10 +761,10 @@ async def test_todo_read_once_by_both_background_fetches(hass, github):
 
 def test_closed_issues_commented_after_closing():
 
-    query = items.build_todo_query("juju35")
+    query = items.build_todo_query("juju35", "closed")
     assert '"user:juju35 is:closed archived:false is:issue sort:updated-desc"' in query
     assert "recent: comments(last: 10)" in query and "closedAt" in query
-    assert "closed:" not in items.build_todo_query("juju35", "c1")
+    assert "closed:" not in items.build_todo_query("juju35", "issues", after="c1")
 
     def issue(n, comments, closed="2026-12-01T00:00:00Z"):
         recent = [{"createdAt": at, "url": f"c{n}", "author": {"login": who}} for at, who in comments]
@@ -1037,12 +1046,105 @@ async def test_a_partial_list_forgets_nothing(hass, github, aioclient_mock, monk
     assert set(kept["downloads"]) == {"juju35/ha-a"}
 
 
-async def test_todo_missing_a_search_is_an_error(hass, github, monkeypatch):
+def _todo_github(monkeypatch, answers):
+    """GitHub, by the search asked and its page size: ``answers`` gives a body or a refusal; returns what was asked."""
+    asked = []
+
+    async def graphql(_session, _token, query):
+        kind = next(k for k in ("issues", "pulls", "closed") if f"{k}: search(" in query)
+        size = int(query.split("type: ISSUE, first: ")[1].split(",")[0].split(")")[0])
+        asked.append((kind, size))
+        found = answers(kind, size)
+        return found if found is not None else {"data": {kind: {"issueCount": 1, "nodes": [_todo_node(kind)]}}}
+
     monkeypatch.setattr(items, "async_account_login", AsyncMock(return_value="juju35"))
-    body = {"data": {"issues": {"issueCount": 0, "nodes": []}, "pulls": None}, "errors": [{"message": "resources"}]}
-    monkeypatch.setattr(items, "_graphql", AsyncMock(return_value=body))
+    monkeypatch.setattr(items, "_graphql", graphql)
+    return asked
+
+
+def _todo_node(kind, number=1):
+    return {"id": f"{kind}{number}", "number": number, "author": {"login": "octo"}, "title": kind,
+            "updatedAt": "2026-12-01T00:00:00Z", "repository": {"nameWithOwner": "juju35/a"}}  # fmt: skip
+
+
+COSTLY = {"data": None, "errors": [{"type": "RESOURCE_LIMITS_EXCEEDED", "message": "resources"}]}
+
+
+async def test_todo_asks_for_less_when_too_costly(hass, github, monkeypatch):
+    empty = {"data": {"issues": {"nodes": [{}, None]}}, "errors": COSTLY["errors"]}
+    asked = _todo_github(
+        monkeypatch, lambda kind, size: {100: COSTLY, 40: empty}.get(size) if kind == "issues" else None
+    )
+    todo = await items.async_owned_todo(hass, refresh=True)
+    assert asked == [("issues", 100), ("issues", 40), ("issues", 10), ("pulls", 30), ("closed", 50)]
+    assert len(todo.issues) == 1 and todo.error is None and not todo.failed
+
+
+async def test_todo_keeps_the_issues_without_the_pull_requests(hass, github, monkeypatch, caplog):
+    _todo_github(monkeypatch, lambda kind, _size: COSTLY if kind == "pulls" else None)
+    todo = await items.async_owned_todo(hass, refresh=True)
+    assert len(todo.issues) == 1 and todo.error is None
+    assert todo.failed == {"pulls": "graphql: resources"} and todo.unread == ["pulls"]
+    assert "search pulls of my repositories (0 read): graphql: resources" in caplog.text
+    # Read once, then refused: the former ones stay, with their count, and their age for the issues
+    _todo_github(monkeypatch, lambda _kind, _size: None)
+    before = await items.async_owned_todo(hass, refresh=True)
+    assert not before.failed and not before.unread
+    before.fetched_at -= 100
+    _todo_github(monkeypatch, lambda kind, _size: COSTLY if kind == "issues" else None)
+    todo = await items.async_owned_todo(hass, refresh=True)
+    assert len(todo.issues) == 1 and todo.totals == {"juju35": {"issues": 1, "pulls": 1}}
+    assert todo.fetched_at == before.fetched_at and not todo.unread
+
+
+async def test_todo_not_read_at_all_is_an_error(hass, github, monkeypatch):
+    _todo_github(monkeypatch, lambda _kind, _size: COSTLY)
     assert (await items.async_owned_todo(hass, refresh=True)).error == "graphql: resources"
     assert items.current_todo(hass) is None
+
+
+async def test_todo_waits_when_github_limits_the_requests(hass, github, monkeypatch):
+    _todo_github(monkeypatch, lambda _kind, _size: None)
+    await items.async_owned_todo(hass, refresh=True)
+    refused = items.Refused("http_403")
+    refused.wait = 300
+    asked = _todo_github(monkeypatch, lambda _kind, _size: refused)
+    todo = await items.async_owned_todo(hass, refresh=True)
+    assert todo.error == "http_403" and 290 < todo.retry_at - items.time.time() <= 300
+    assert asked == [("issues", 100)]
+    # Asked again too soon: GitHub is left alone, the former list stays
+    todo = await items.async_owned_todo(hass, refresh=True)
+    assert len(asked) == 1 and todo.error == "http_403" and len(todo.issues) == 1
+    assert items.current_todo(hass).error is None
+    # Once the wait is over
+    hass.data[owned.DOMAIN][items.TODO_WAIT] = (items.time.time() - 1, "http_403")
+    asked = _todo_github(monkeypatch, lambda _kind, _size: None)
+    todo = await items.async_owned_todo(hass, refresh=True)
+    assert len(asked) == 3 and todo.error is None and todo.retry_at is None
+
+
+async def test_todo_limited_halfway_keeps_what_was_read(hass, github, monkeypatch):
+    limited = {"errors": [{"type": "RATE_LIMITED", "message": "limit"}]}
+    asked = _todo_github(monkeypatch, lambda kind, _size: limited if kind == "pulls" else None)
+    todo = await items.async_owned_todo(hass, refresh=True)
+    assert [kind for kind, _size in asked] == ["issues", "pulls"]
+    assert len(todo.issues) == 1 and set(todo.failed) == {"pulls", "closed"} and todo.retry_at
+
+
+@pytest.mark.parametrize(
+    ("headers", "low", "high"),
+    [
+        ({"Retry-After": "120"}, 120, 120),
+        ({"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "99999999999"}, 3600, 3600),
+        ({"X-RateLimit-Remaining": "0"}, 60, 60),
+        ({"Retry-After": "soon"}, 60, 60),
+        ({}, 60, 60),
+    ],
+)
+async def test_how_long_github_asks_to_wait(hass, aioclient_mock, headers, low, high):
+    aioclient_mock.post(GRAPHQL_URL, status=403, headers=headers)
+    why = await items._graphql(async_get_clientsession(hass), "t", "q")
+    assert why == "http_403" and low <= why.wait <= high
 
 
 async def test_the_stored_data_goes_with_the_integration(hass, hass_storage):

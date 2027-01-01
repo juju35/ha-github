@@ -42,6 +42,7 @@ export default {
   no_pulls: "Sekotajās krātuvēs nav atvērtu pull pieprasījumu.",
   no_followed: "Sekojiet repozitorijiem cilnē Repozitoriji vai Mani repozitoriji, lai šeit redzētu to problēmas un pull pieprasījumus.",
   items_error: "GitHub nevarēja vaicāt ({error}). Mēģiniet vēlāk.",
+  items_wait: "GitHub pašlaik ierobežo pieprasījumus. Mēģiniet vēlreiz no plkst. {time}.",
   draft: "Melnraksts",
   approved: "Apstiprināts",
   changes_requested: "Pieprasītas izmaiņas",

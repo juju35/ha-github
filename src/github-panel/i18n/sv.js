@@ -42,6 +42,7 @@ export default {
   no_pulls: "Inga öppna pull requests i de följda repona.",
   no_followed: "Följ repositorier under fliken Repositorier eller Mina repositorier för att se deras ärenden och pull requests här.",
   items_error: "GitHub kunde inte frågas ({error}). Försök igen senare.",
+  items_wait: "GitHub begränsar förfrågningarna just nu. Försök igen från kl. {time}.",
   draft: "Utkast",
   approved: "Godkänd",
   changes_requested: "Ändringar begärda",

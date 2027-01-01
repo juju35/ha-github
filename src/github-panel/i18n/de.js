@@ -42,6 +42,7 @@ export default {
   no_pulls: "Kein offener Pull Request in den verfolgten Repositorys.",
   no_followed: "Verfolge Repositorys im Tab Repositorys oder Meine Repositories, um hier ihre Issues und Pull Requests zu sehen.",
   items_error: "GitHub konnte nicht abgefragt werden ({error}). Versuche es später erneut.",
+  items_wait: "GitHub begrenzt die Anfragen im Moment. Versuche es ab {time} erneut.",
   draft: "Entwurf",
   approved: "Genehmigt",
   changes_requested: "Änderungen angefordert",

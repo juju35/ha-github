@@ -1238,6 +1238,33 @@ test("one card per tab: the counter once, Refresh as a named icon", () => {
   assert.match(host.innerHTML, /data-action="myissues-refresh" title="Actualiser" aria-label="Actualiser"/);
 });
 
+test("My issues: Refresh turns while GitHub is asked, and a refusal says when to try again", async () => {
+  const p = panel();
+  const host = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  p.shadowRoot.getElementById = (id) => (id === "myissues" ? host : null);
+  const issue = { repo: "juju35/ha-a", number: 1, title: "kept", url: "https://github.com/juju35/ha-a/issues/1", updated: "2026-10-01T00:00:00Z", labels: [] };
+  p._ownedTodo = { issues: [issue], pulls: [], closed: [], fetched_at: 1, error: null };
+  let answer;
+  p._hass.callWS = () => new Promise((resolve) => { answer = resolve; });
+  const loading = p._loadOwnedTodo(true);
+  assert.match(host.innerHTML, /class="act quiet rf spin" data-action="myissues-refresh"[^>]* disabled/);
+  answer({ issues: [], pulls: [], error: "http_403", fetched_at: null, retry_at: Date.now() / 1000 + 300 });
+  await loading;
+  assert.doesNotMatch(host.innerHTML, /rf spin|http_403/);
+  assert.match(host.innerHTML, /kept/);
+  assert.match(host.innerHTML, /GitHub limite les requêtes pour le moment\. Réessayez à partir de \d\d:\d\d/);
+  // The wait over: why it was not read
+  p._ownedTodo.retry_at = 1;
+  p._drawMyIssues(host);
+  assert.match(host.innerHTML, /http_403/);
+  // Only the pull requests missing: nothing to say here; in My repositories, not taken for none
+  p._ownedTodo = { issues: [issue], pulls: [], closed: [], fetched_at: 1, error: null, failed: { pulls: "graphql: x" }, unread: ["pulls"] };
+  p._drawMyIssues(host);
+  assert.doesNotMatch(host.innerHTML, /graphql/);
+  assert.match(p._ownedHandleHtml(), /graphql: x/);
+  assert.doesNotMatch(p._ownedHandleHtml(), /À traiter/);
+});
+
 test("My repositories: a filter shows that it is on, and how many it leaves", () => {
   const p = panel();
   const host = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };

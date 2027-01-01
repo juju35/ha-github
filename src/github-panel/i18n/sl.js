@@ -42,6 +42,7 @@ export default {
   no_pulls: "V spremljanih repozitorijih ni odprtih pull requestov.",
   no_followed: "Spremljajte repozitorije na zavihku Repozitoriji ali Moji repozitoriji, da tukaj vidite njihove težave in pull requeste.",
   items_error: "GitHuba ni bilo mogoče poizvedeti ({error}). Poskusite pozneje.",
+  items_wait: "GitHub trenutno omejuje zahteve. Poskusite znova od {time}.",
   draft: "Osnutek",
   approved: "Odobreno",
   changes_requested: "Zahtevane spremembe",

@@ -24,6 +24,7 @@ ACCOUNT_CACHES = (
     "gone_pulls",
     "owned",
     "owned_todo",
+    "owned_todo_wait",
     "unreleased",
     "repo_items",
     "branches",

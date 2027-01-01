@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.9.1 - 2027-01-01
+
+### Fixes
+- **My issues**: the list refreshes again when GitHub finds the query too costly ("Resource limits for this query exceeded"): the issues, the pull requests and the closed issues are asked apart, in smaller pages if needed, and one GitHub does not answer no longer holds back the others.
+- **My issues**: Refresh turns while GitHub is asked.
+- When GitHub limits the requests, My issues says when to try again, and To handle is not asked again until then. What GitHub did not give is written in the log.
+
 ## 3.9.0 - 2027-01-01
 
 ### Features
