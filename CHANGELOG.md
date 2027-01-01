@@ -1,6 +1,9 @@
 # Changelog
 
-## 3.9.1 - 2027-01-01
+## 3.10.0 - 2027-01-01
+
+### Features
+- **Private repositories**: with the GitHub CLI (`gh`) signed in on the Home Assistant host with the same account as the GitHub integration, My repositories, My issues, My pull requests, CI and Branches are read with its sign-in, private repositories included. The GitHub integration's own token only reads what is public. Without `gh`, or with another account, nothing changes.
 
 ### Fixes
 - **My issues**: the list refreshes again when GitHub finds the query too costly ("Resource limits for this query exceeded"): the issues, the pull requests and the closed issues are asked apart, in smaller pages if needed, and one GitHub does not answer no longer holds back the others.

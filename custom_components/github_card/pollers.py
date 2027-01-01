@@ -21,6 +21,7 @@ from .const import (
     SIGNAL_ITEMS_UPDATED,
     SIGNAL_OWNED_UPDATED,
 )
+from .gh_account import async_use_gh
 from .items import async_items, async_owned_todo
 from .notify import async_dismiss, async_notify
 from .owned import CI, CI_SETTING, NOTIFY, async_owned, ci_news, marks, news, owned_interval
@@ -102,6 +103,7 @@ class IntervalPoller:
     async def _poll(self, _now: Any = None) -> None:
         self._soon = None
         try:
+            await async_use_gh(self._hass)
             await self._fetch()
         except Exception:  # noqa: BLE001 - a scheduled fetch must never break the integration
             _LOGGER.exception("GitHub Card: the background fetch of %s failed", self.name)

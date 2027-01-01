@@ -29,7 +29,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .account import TOKEN_SEEN, access_token
+from .account import TOKEN_SEEN, access_token, own_token
 from .archived import async_archived
 from .const import (
     CONF_FILTER,
@@ -351,7 +351,8 @@ async def async_add_repository(hass: HomeAssistant, text: str) -> dict[str, Any]
     entry = github_entry(hass)
     if entry is None:
         return {"ok": False, "error": "github_not_configured"}
-    token = access_token(hass, entry)
+    # The GitHub integration's own token: it is the one that will read the repository followed
+    token = own_token(entry)
     if not token:
         return {"ok": False, "error": "no_token"}
     try:

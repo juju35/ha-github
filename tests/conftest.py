@@ -54,6 +54,13 @@ def no_deprecated_calls():
 
 
 @pytest.fixture(autouse=True)
+def no_gh_of_the_host():
+    """The background fetches never read with the gh of the computer that runs the tests."""
+    with patch("custom_components.github_card.pollers.async_use_gh"):
+        yield
+
+
+@pytest.fixture(autouse=True)
 def stub_frontend():
     """The real frontend needs the hass_frontend package, which tests don't install."""
     with (
