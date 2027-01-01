@@ -10,6 +10,6 @@ export default [
   "Tárolók rendezése", "Név szerint", "Csillagok szerint", "Nyitott hibajegyek és pull requestek szerint", "Cím megjelenítése", "Alcím megjelenítése",
   "Tárolók a kompakt nézetben", "Nagyítás gomb", "Vált a teljes kártya és a kompakt nézet között", "Nyelv", "Automatikus",
   "Nincs követett tároló", "Add hozzá a tárolóidat a GitHub integrációhoz, hogy itt lásd őket.", "A GitHub integráció a kártya egyik tárolóját sem követi.", "GitHub integráció megnyitása",
-  "Animált illusztráció", "Az illusztráció témája", "Automatikus (a témát követi)", "Nappal", "Éjszaka",
+  "Animált illusztráció", "Animációk", "Az illusztráció témája", "Automatikus (a témát követi)", "Nappal", "Éjszaka",
   "Panel megnyitása",
 ];

@@ -8,7 +8,7 @@
  * entity registry (platform "github", translation key, device), whatever the language.
  */
 
-export const VERSION = "3.8.6";
+export const VERSION = "3.9.0";
 
 // Material Design Icons paths.
 // The width of an element's whole text in its own font, in fractional pixels (scrollWidth is rounded).
@@ -64,7 +64,7 @@ export const KEYS = [
   // Empty state
   "no_repos", "no_repos_hint", "no_match", "open_integration",
   // Illustrated header (editor)
-  "illustration", "illustration_theme", "theme_auto", "theme_day", "theme_night",
+  "illustration", "animations", "illustration_theme", "theme_auto", "theme_day", "theme_night",
   // Header button to the panel
   "open_panel",
 ];

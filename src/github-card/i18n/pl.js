@@ -10,6 +10,6 @@ export default [
   "Sortowanie repozytoriów", "Według nazwy", "Według gwiazdek", "Według otwartych zgłoszeń i pull requestów", "Pokaż tytuł", "Pokaż podtytuł",
   "Repozytoria w widoku kompaktowym", "Przycisk powiększenia", "Przełącza między pełną kartą a widokiem kompaktowym", "Język", "Automatyczny",
   "Brak śledzonych repozytoriów", "Dodaj swoje repozytoria do integracji GitHub, aby zobaczyć je tutaj.", "Integracja GitHub nie śledzi żadnego z repozytoriów karty.", "Otwórz integrację GitHub",
-  "Animowana ilustracja", "Motyw ilustracji", "Automatycznie (według motywu)", "Dzień", "Noc",
+  "Animowana ilustracja", "Animacje", "Motyw ilustracji", "Automatycznie (według motywu)", "Dzień", "Noc",
   "Otwórz panel",
 ];

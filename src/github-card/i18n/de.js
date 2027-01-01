@@ -10,6 +10,6 @@ export default [
   "Sortierung der Repositorys", "Nach Name", "Nach Sternen", "Nach offenen Issues und Pull Requests", "Titel anzeigen", "Untertitel anzeigen",
   "Repositorys in der kompakten Ansicht", "Zoom-Schaltfläche", "Schaltet zwischen kompakter und vollständiger Karte um", "Sprache", "Automatisch",
   "Kein Repository verfolgt", "Füge deine Repositorys in der GitHub-Integration hinzu, um sie hier zu sehen.", "Keines der Repositorys der Karte wird von der GitHub-Integration verfolgt.", "GitHub-Integration öffnen",
-  "Animierte Illustration", "Thema der Illustration", "Automatisch (folgt dem Design)", "Tag", "Nacht",
+  "Animierte Illustration", "Animationen", "Thema der Illustration", "Automatisch (folgt dem Design)", "Tag", "Nacht",
   "Panel öffnen",
 ];

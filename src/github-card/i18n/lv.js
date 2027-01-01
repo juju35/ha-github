@@ -10,6 +10,6 @@ export default [
   "Krātuvju kārtošana", "Pēc nosaukuma", "Pēc zvaigznēm", "Pēc atvērtajām problēmām un pull pieprasījumiem", "Rādīt virsrakstu", "Rādīt apakšvirsrakstu",
   "Krātuves kompaktajā skatā", "Tālummaiņas poga", "Pārslēdz starp pilno karti un kompakto skatu", "Valoda", "Automātiski",
   "Netiek sekots nevienai krātuvei", "Pievienojiet savas krātuves GitHub integrācijai, lai tās redzētu šeit.", "GitHub integrācija neseko nevienai kartes krātuvei.", "Atvērt GitHub integrāciju",
-  "Animēta ilustrācija", "Ilustrācijas motīvs", "Automātiski (pēc tēmas)", "Diena", "Nakts",
+  "Animēta ilustrācija", "Animācijas", "Ilustrācijas motīvs", "Automātiski (pēc tēmas)", "Diena", "Nakts",
   "Atvērt paneli",
 ];
