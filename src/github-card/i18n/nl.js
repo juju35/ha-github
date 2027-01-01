@@ -10,6 +10,6 @@ export default [
   "Sortering van repositories", "Op naam", "Op sterren", "Op open issues en pull requests", "Titel tonen", "Ondertitel tonen",
   "Repositories in de compacte weergave", "Zoomknop", "Schakelt tussen de volledige kaart en de compacte weergave", "Taal", "Automatisch",
   "Geen repository gevolgd", "Voeg je repositories toe aan de GitHub-integratie om ze hier te zien.", "De GitHub-integratie volgt geen enkele repository van de kaart.", "GitHub-integratie openen",
-  "Geanimeerde illustratie", "Thema van de illustratie", "Automatisch (volgt het thema)", "Dag", "Nacht",
+  "Geanimeerde illustratie", "Animaties", "Thema van de illustratie", "Automatisch (volgt het thema)", "Dag", "Nacht",
   "Paneel openen",
 ];

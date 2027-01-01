@@ -96,13 +96,13 @@ export class GitHubEditorBase extends HTMLElement {
 
 export class GitHubCardEditor extends GitHubEditorBase {
   static get toggles() {
-    return ["illustration", "show_title", "show_subtitle", "show_latest", "show_account"];
+    return ["illustration", "animations", "show_title", "show_subtitle", "show_latest", "show_account"];
   }
 }
 
 export class GitHubMiniCardEditor extends GitHubEditorBase {
   static get toggles() {
-    return ["illustration", "show_title", "show_subtitle", "show_latest", "show_account", "zoom"];
+    return ["illustration", "animations", "show_title", "show_subtitle", "show_latest", "show_account", "zoom"];
   }
 
   static get defaults() {

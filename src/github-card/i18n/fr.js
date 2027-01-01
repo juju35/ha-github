@@ -10,6 +10,6 @@ export default [
   "Tri des dépôts", "Par nom", "Par étoiles", "Par issues et pull requests ouvertes", "Afficher le titre", "Afficher le sous-titre",
   "Dépôts dans la vue compacte", "Bouton zoom", "Bascule la carte en carte complète, et inversement", "Langue", "Automatique",
   "Aucun dépôt suivi", "Ajoutez vos dépôts à l’intégration GitHub pour les afficher ici.", "Aucun des dépôts de la carte n’est suivi par l’intégration GitHub.", "Ouvrir l’intégration GitHub",
-  "Illustration animée", "Thème de l’illustration", "Automatique (suit le thème)", "Jour", "Nuit",
+  "Illustration animée", "Animations", "Thème de l’illustration", "Automatique (suit le thème)", "Jour", "Nuit",
   "Ouvrir le panneau",
 ];

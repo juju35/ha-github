@@ -10,6 +10,6 @@ export default [
   "Orden de los repositorios", "Por nombre", "Por estrellas", "Por issues y pull requests abiertas", "Mostrar el título", "Mostrar el subtítulo",
   "Repositorios en la vista compacta", "Botón de zoom", "Alterna entre la tarjeta completa y la vista compacta", "Idioma", "Automático",
   "Ningún repositorio seguido", "Añade tus repositorios a la integración GitHub para verlos aquí.", "La integración GitHub no sigue ninguno de los repositorios de la tarjeta.", "Abrir la integración GitHub",
-  "Ilustración animada", "Tema de la ilustración", "Automático (sigue el tema)", "Día", "Noche",
+  "Ilustración animada", "Animaciones", "Tema de la ilustración", "Automático (sigue el tema)", "Día", "Noche",
   "Abrir el panel",
 ];

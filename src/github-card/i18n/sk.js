@@ -10,6 +10,6 @@ export default [
   "Zoradenie repozitárov", "Podľa názvu", "Podľa hviezdičiek", "Podľa otvorených problémov a pull requestov", "Zobraziť názov", "Zobraziť podnázov",
   "Repozitáre v kompaktnom zobrazení", "Tlačidlo priblíženia", "Prepína medzi celou kartou a kompaktným zobrazením", "Jazyk", "Automaticky",
   "Žiadny sledovaný repozitár", "Pridajte svoje repozitáre do integrácie GitHub, aby ste ich videli tu.", "Integrácia GitHub nesleduje žiadny z repozitárov karty.", "Otvoriť integráciu GitHub",
-  "Animovaná ilustrácia", "Téma ilustrácie", "Automaticky (podľa témy)", "Deň", "Noc",
+  "Animovaná ilustrácia", "Animácie", "Téma ilustrácie", "Automaticky (podľa témy)", "Deň", "Noc",
   "Otvoriť panel",
 ];
