@@ -298,6 +298,13 @@ test("My pull requests render: repository, review and checks, no redundant autho
   assert.match(host.innerHTML, /Revue requise/); // review state
   assert.match(host.innerHTML, /Tests réussis/); // checks state
   assert.match(host.innerHTML, /Actualiser/); // Refresh button
+  // Copy the links: every pull request of the list, whatever the page shown
+  assert.match(host.innerHTML, /data-action="copy-mine">[\s\S]*Copier les liens/);
+  const clicks = {};
+  host.querySelector = (sel) => ({ addEventListener: (_type, fn) => (clicks[sel] = fn) });
+  p._renderMine();
+  clicks["[data-action=copy-mine]"]({ currentTarget: null });
+  assert.equal(clipboard.at(-1), "https://github.com/home-assistant/core/pull/155412");
   // The author is the viewer, so "by me" is not shown
   assert.doesNotMatch(host.innerHTML, /juju35</);
 });
@@ -313,6 +320,7 @@ test("My pull requests: the empty and pending states", () => {
   p._mine = { pulls: [], viewer: "juju35", fetched_at: 1, error: null, pending: false };
   p._renderMine();
   assert.match(host.innerHTML, /aucune pull request ouverte/);
+  assert.doesNotMatch(host.innerHTML, /copy-mine/);
 });
 
 test("title bar hidden: from the panel's registration until the settings arrive, then from the settings; menu where HA shows it", () => {
@@ -1158,10 +1166,19 @@ test("My issues: closed issues commented after closing, hidden once read, the un
   assert.match(html, /issues\/1#c/);
   assert.doesNotMatch(html, />C2</);
   assert.match(html, /Afficher les lues \(1\)/);
+  // Copy the links: to the comments of the issues listed, the read ones only when shown
+  assert.match(html, /data-action="copy-closed">[\s\S]*Copier les liens/);
+  const links = () => [...p._closedLinks().map((i) => i.url)];
+  assert.deepEqual(links(), ["https://github.com/juju35/a/issues/1#c"]);
   p._showRead = true;
+  assert.deepEqual(links(), ["https://github.com/juju35/a/issues/1#c", "https://github.com/juju35/a/issues/2#c"]);
   html = p._closedHtml();
   assert.match(html, />C2</);
   assert.match(html, /Masquer les lues/);
+  // All read and hidden: nothing to copy
+  p._showRead = false;
+  p._ownedTodo.closed = [closed(2, true)];
+  assert.doesNotMatch(p._closedHtml(), /copy-closed/);
   // Nothing commented after closing: no card
   p._ownedTodo = { issues: [], pulls: [], closed: [], fetched_at: 1 };
   assert.equal(p._closedHtml(), "");
