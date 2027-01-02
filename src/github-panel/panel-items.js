@@ -303,10 +303,13 @@ class GitHubPanelItems {
     if (!ok || !button?.isConnected) return;
     const label = githubPanelEsc(this._t(done));
     button.innerHTML = `${githubPanelIcon("check")}${label}`;
-    clearTimeout(this._copyTimer);
-    this._copyTimer = setTimeout(() => {
+    // One timer per button: a tab may have two of them
+    this._copyTimers ||= new WeakMap();
+    clearTimeout(this._copyTimers.get(button));
+    const timer = setTimeout(() => {
       if (button.isConnected) button.innerHTML = `${githubPanelIcon("copy")}${githubPanelEsc(this._t(again))}`;
     }, 2000);
+    this._copyTimers.set(button, timer);
   }
 }
 

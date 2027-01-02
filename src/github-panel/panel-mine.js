@@ -37,7 +37,7 @@ class GitHubPanelMine {
 
   _drawMine(host) {
     const esc = githubPanelEsc;
-    const head = (pill, sub, action) => this._viewHead(this._banner("pr", this._t("mine"), pill, sub), "", action, this._mineBusy);
+    const head = (pill, sub, action, tools = "") => this._viewHead(this._banner("pr", this._t("mine"), pill, sub), tools, action, this._mineBusy);
     // Not opened yet, or the fetch is in flight: show loading.
     if (!this._mine || this._mine.pending || (this._mineBusy && !this._mine.pulls)) {
       host.innerHTML = `<div class="card list view">${head(null, this._t("loading"))}</div>`;
@@ -52,14 +52,18 @@ class GitHubPanelMine {
     // Never read: how many there are is unknown
     const unread = error && !this._mine.fetched_at;
     const pill = unread ? null : { tone: error ? "bad" : pulls.length ? "" : "muted", text: this._t("open_n", { n: pulls.length }) };
+    const copy = pulls.length
+      ? `<button class="act quiet" data-action="copy-mine">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>`
+      : "";
     host.innerHTML = `
-      <div class="card list view">${head(pill, this._fetchedLine(this._mine), "refresh")}${note}${bot}
+      <div class="card list view">${head(pill, this._fetchedLine(this._mine), "refresh", copy)}${note}${bot}
         ${pulls.length ? `<div class="rows">${rows.map((i) => this._pullHtml(i, "mine", true)).join("")}</div>${pager}` : unread ? "" : this._emptyHtml(this._t("no_mine"))}
       </div>`;
     host.querySelector("[data-action=refresh]")?.addEventListener("click", () => {
       this._loadMine(true);
       this._loadOwnedTodo(true);
     });
+    host.querySelector("[data-action=copy-mine]")?.addEventListener("click", (ev) => this._copyLinks(this._mine?.pulls || [], ev.currentTarget));
   }
 }
 

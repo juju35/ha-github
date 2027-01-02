@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.11.0 - 2027-01-02
+
+### Features
+- **My pull requests**: **Copy the links** puts the links of all your open pull requests on the clipboard, one per line.
+- **My issues**: **Commented after closing** has its own **Copy the links**, with the links to the comments of the issues listed (the read ones too when they are shown).
+
 ## 3.10.0 - 2027-01-01
 
 ### Features

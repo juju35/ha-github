@@ -21,6 +21,12 @@ class GitHubPanelMyIssues {
     return (this._ownedTodo?.closed || []).filter((i) => Boolean(i.read) === read);
   }
 
+  /** The closed issues listed (the read ones when shown), each linking to its latest comment, as its row does. */
+  _closedLinks() {
+    const listed = [...this._closedCommented(), ...(this._showRead ? this._closedCommented(true) : [])];
+    return listed.map((i) => ({ ...i, url: i.comment?.url || i.url }));
+  }
+
   _closedHtml() {
     const esc = githubPanelEsc;
     const unread = this._closedCommented();
@@ -41,9 +47,12 @@ class GitHubPanelMyIssues {
     const toggle = read.length
       ? `<button class="act quiet" data-action="closed-show-read">${githubPanelIcon(this._showRead ? "eyeoff" : "eye")}${esc(this._t(this._showRead ? "hide_read" : "show_read", { n: read.length }))}</button>`
       : "";
+    const copy = unread.length || this._showRead
+      ? `<button class="act quiet" data-action="copy-closed">${githubPanelIcon("copy")}${esc(this._t("copy_links"))}</button>`
+      : "";
     const body = unread.length ? rows(unread, false) : `<div class="note">${esc(this._t("no_closed_comments"))}</div>`;
     return `<div class="card list">
-        <div class="lhead"><h2 class="lname">${esc(this._t("closed_comments"))}${unread.length ? ` · ${unread.length}` : ""}</h2><span class="grow"></span>${toggle}</div>
+        <div class="lhead"><h2 class="lname">${esc(this._t("closed_comments"))}${unread.length ? ` · ${unread.length}` : ""}</h2><span class="grow"></span>${toggle}${copy}</div>
         <div class="rows">${body}${this._showRead ? rows(read, true) : ""}</div>
       </div>`;
   }
@@ -114,6 +123,7 @@ class GitHubPanelMyIssues {
       });
     }
     host.querySelector("[data-action=copy-myissues]")?.addEventListener("click", (ev) => this._copyLinks(this._myIssues(), ev.currentTarget));
+    host.querySelector("[data-action=copy-closed]")?.addEventListener("click", (ev) => this._copyLinks(this._closedLinks(), ev.currentTarget));
   }
 }
 
